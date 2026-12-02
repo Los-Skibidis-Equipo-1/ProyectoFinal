@@ -5,6 +5,7 @@ Imitan lo mínimo de DB-API 2.0 y dejan un registro de lo que pasó
 después la consulta y al final commit" sin necesitar una base de datos.
 """
 
+import threading
 from collections import deque
 
 
@@ -105,6 +106,11 @@ class ConexionFalsa:
         self.falla_al_cerrar = None
         self.falla_al_cerrar_cursor = None
         self.autocommit = False
+        # Para probar el plazo del commit: un commit que espera hasta que
+        # alguien llame a cancel() (como la espera de un suscriptor).
+        self.commit_se_queda_esperando = False
+        self.falla_al_cancelar = None
+        self._cancelada = threading.Event()
 
     def cursor(self):
         self.eventos.append(("cursor",))
@@ -112,8 +118,17 @@ class ConexionFalsa:
 
     def commit(self):
         self.eventos.append(("commit",))
+        if self.commit_se_queda_esperando:
+            # Si nadie cancela, la prueba no se cuelga: se rinde a los 5 s.
+            self._cancelada.wait(timeout=5)
         if self.falla_en_commit:
             raise self.falla_en_commit
+
+    def cancel(self):
+        self.eventos.append(("cancel",))
+        self._cancelada.set()
+        if self.falla_al_cancelar:
+            raise self.falla_al_cancelar
 
     def rollback(self):
         self.eventos.append(("rollback",))

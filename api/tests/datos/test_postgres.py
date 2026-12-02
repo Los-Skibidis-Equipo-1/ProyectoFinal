@@ -2,6 +2,8 @@
 
 import sqlite3
 import sys
+import threading
+import time
 from uuid import UUID, uuid4
 
 import pytest
@@ -691,3 +693,70 @@ def test_los_errores_de_infraestructura_se_pueden_atrapar_juntos():
         with pytest.raises(ErrorDeInfraestructura):
             with transaccion(ConexionFalsa(), region_id=1, usuario_id=QUIEN):
                 raise ProgrammingError("x", sqlstate)
+
+
+# --- plazo del commit (el directorio espera a un suscriptor) ----------------
+
+
+def test_un_commit_que_se_confirma_a_tiempo_no_es_un_error():
+    conexion = ConexionFalsa()
+    with transaccion(
+        conexion, region_id=1, usuario_id=QUIEN, plazo_commit=5.0
+    ):
+        pass
+    assert "commit" in conexion.nombres
+    assert "cancel" not in conexion.nombres
+
+
+def test_un_commit_que_no_termina_a_tiempo_se_cancela_y_es_directorio_caido():
+    conexion = ConexionFalsa()
+    conexion.commit_se_queda_esperando = True
+    with pytest.raises(DirectorioNoDisponible):
+        with transaccion(
+            conexion, region_id=1, usuario_id=QUIEN, plazo_commit=0.05
+        ):
+            pass
+    assert "cancel" in conexion.nombres
+
+
+def test_si_cancelar_falla_igual_se_avisa_que_el_directorio_no_confirmo():
+    conexion = ConexionFalsa()
+    conexion.commit_se_queda_esperando = True
+    conexion.falla_al_cancelar = InterfaceError("no se pudo cancelar")
+    with pytest.raises(DirectorioNoDisponible):
+        with transaccion(
+            conexion, region_id=1, usuario_id=QUIEN, plazo_commit=0.05
+        ):
+            pass
+
+
+def test_sin_plazo_el_commit_no_arranca_ningun_temporizador():
+    conexion = ConexionFalsa()
+    hilos_antes = threading.active_count()
+    with transaccion(conexion, region_id=1, usuario_id=QUIEN):
+        assert threading.active_count() == hilos_antes
+    assert "cancel" not in conexion.nombres
+
+
+def test_el_temporizador_se_apaga_al_terminar_el_commit():
+    conexion = ConexionFalsa()
+    with transaccion(
+        conexion, region_id=1, usuario_id=QUIEN, plazo_commit=0.05
+    ):
+        pass
+    time.sleep(0.2)  # más que el plazo: si siguiera vivo, cancelaría
+    assert "cancel" not in conexion.nombres
+
+
+def test_un_error_del_commit_con_plazo_se_traduce_como_siempre():
+    conexion = ConexionFalsa()
+    conexion.falla_en_commit = OperationalError("se cayó", "08006")
+    with pytest.raises(NodoNoDisponible):
+        with transaccion(
+            conexion, region_id=1, usuario_id=QUIEN, plazo_commit=5.0
+        ):
+            pass
+
+
+def test_el_plazo_del_directorio_es_corto_pero_razonable():
+    assert 1 <= postgres.PLAZO_COMMIT_DIRECTORIO <= 15
