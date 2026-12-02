@@ -90,3 +90,10 @@ Cada uno se verifica aquí en el mismo pull request que lo agrega, nunca antes.
 ## Dependencias indirectas
 
 Cada paquete trae otros (por ejemplo `pydantic` y `starlette` con FastAPI, y `numpy` con pandas). `pip-audit` revisa también esas. Cuando el proyecto esté estable se puede guardar `pip freeze` como `api/requirements.lock` para reproducir la instalación exacta.
+
+
+## Revision de imagenes
+| Componente | Imagen/Paquete | Fuente oficial | Para qué se usa |
+|------------|----------------|----------------|-----------------|
+|debian:12-slim| Imagen       |Docker Hub (hub.docker.com/_/debian)| Contenedor de debian para servidor|
+|openssh-server|Paquete       |repositorios oficiales de Debian| generar y leer llaves para ssh|

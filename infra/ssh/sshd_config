@@ -1,0 +1,45 @@
+# C10 - Configuracion de sshd del contenedor de seguridad.
+# Regla general: solo entra el usuario admin_nodo y solo con llave.
+
+# --- Red ---
+# Escucha en todas las interfaces para que despues funcione por la VPN (C9).
+# Quien puede llegar lo decide el firewall (C11) y el puerto publicado.
+Port 22
+ListenAddress 0.0.0.0
+
+# --- Llave del servidor (identifica a ESTE nodo ante los clientes) ---
+HostKey /etc/ssh/llaves_host/ssh_host_ed25519_key
+
+# --- Quien puede entrar ---
+PermitRootLogin no
+AllowUsers admin_nodo
+AuthorizedKeysFile /etc/ssh/authorized_keys/%u
+StrictModes yes
+
+# --- Como se autentica: solo llave publica ---
+PubkeyAuthentication yes
+AuthenticationMethods publickey
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitEmptyPasswords no
+UsePAM yes
+
+# --- Limites contra fuerza bruta ---
+MaxAuthTries 3
+MaxSessions 2
+LoginGraceTime 30
+
+# --- Cerrar sesiones abandonadas (5 min sin respuesta x 2) ---
+ClientAliveInterval 300
+ClientAliveCountMax 2
+
+# --- Funciones que no necesitamos: apagadas ---
+X11Forwarding no
+AllowAgentForwarding no
+AllowTcpForwarding no
+PermitTunnel no
+PermitUserEnvironment no
+
+# --- Bitacora de accesos ---
+# VERBOSE registra la huella de la llave con la que entro cada quien.
+LogLevel VERBOSE
