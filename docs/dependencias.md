@@ -30,7 +30,7 @@ Las contraseñas se protegen con `scrypt` de la biblioteca estándar (`hashlib`)
 ## Cómo se verificó cada paquete (2026-11-27)
 
 - **Nombre y fuente:** se buscó cada paquete en pypi.org y se comparó el nombre exacto con el de la documentación oficial de la herramienta. Los de la tabla son los que publican los proyectos originales (PyCQA para bandit, PyPA para pip-audit, pytest-dev para pytest-cov, Astral para ruff).
-- **Versión:** las 11 versiones de las tablas existen en PyPI y se instalaron con `pip install -r requirements-dev.txt` en un entorno virtual limpio (Windows, Python 3.13, pip 26.3). Antes de eso, pytest y ruff ya se habían ejecutado sobre `api/` en otro entorno. El código de uvicorn, pandas, matplotlib, PyJWT, fastapi y pymongo todavía no se usa.
+- **Versión:** las 11 versiones de las tablas existen en PyPI y se instalaron con `pip install -r requirements-dev.txt` en un entorno virtual limpio (Windows, Python 3.13, pip 26.3). Antes de eso, pytest y ruff ya se habían ejecutado sobre `api/` en otro entorno. Cuando se escribió esto el código de uvicorn, pandas, matplotlib, PyJWT, fastapi y pymongo todavía no se usaba; PyJWT se usa desde B6 y pandas desde B8 (`numpy` lo instala pandas y no se importa directamente).
 - **Nombres parecidos descartados:** al buscar aparecieron `fastapi-framework`, `fastapi-advanced`, `fastapi-sdk`, `banditrs`, `flake8-bandit`, `pytest-cov-exclude` y `pytest-cov-container`. No son los paquetes que necesitamos y no se usan. En el entorno de prueba también había `httpx2`, que no es `httpx`; cuando B10 necesite el cliente de pruebas de FastAPI se instala `httpx` y se verifica aquí.
 - **Vulnerabilidades (`pip-audit`):** sin hallazgos. Ver la sección siguiente.
 
