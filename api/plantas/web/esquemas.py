@@ -1,0 +1,156 @@
+"""Esquemas (pydantic) de lo que entra y sale por HTTP (B10).
+
+Entrada: **estrictos**. ``strict=True`` no convierte tipos (un ``"5"`` no
+vale como entero ni un ``{"$ne": ""}`` como texto) y ``extra="forbid"``
+rechaza campos que no existen. Con eso un objeto con operadores tipo NoSQL
+(``$ne``, ``$gt``…) nunca llega a la capa de datos: se corta aquí con 422. Las
+reglas de negocio (largos, formatos, opciones) las vuelve a validar el
+dominio; aquí solo se acota el tamaño para no procesar textos enormes.
+
+Salida: solo los campos que se quieren mostrar. Nunca el hash de la
+contraseña ni el HMAC del correo.
+"""
+
+from datetime import date, datetime
+from typing import Annotated
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field
+
+# strict=True: sin conversiones de tipo. extra=forbid: sin campos de más.
+_ESTRICTO = ConfigDict(strict=True, extra="forbid")
+
+Texto = Annotated[str, Field(max_length=500)]
+
+
+class _Entrada(BaseModel):
+    model_config = _ESTRICTO
+
+
+class _Salida(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+
+# --- cuentas ----------------------------------------------------------------
+
+
+class RegistroEntrada(_Entrada):
+    nombre: Annotated[str, Field(max_length=80)]
+    apellidos: Annotated[str, Field(max_length=120)]
+    correo: Annotated[str, Field(max_length=254)]
+    password: Annotated[str, Field(max_length=128)]
+    estado_id: int
+
+
+class SesionEntrada(_Entrada):
+    correo: Annotated[str, Field(max_length=254)]
+    password: Annotated[str, Field(max_length=128)]
+
+
+class UsuarioSalida(_Salida):
+    usuario_id: UUID
+    region_id: int
+    nombre: str
+    apellidos: str
+    correo: str
+    estado_id: int
+    rol: str
+
+
+class SesionSalida(BaseModel):
+    token: str
+    tipo: str = "bearer"
+    usuario: UsuarioSalida
+
+
+# --- catálogo ---------------------------------------------------------------
+
+
+class EspecieSalida(_Salida):
+    especie_id: int | None
+    nombre_cientifico: str
+    nombre_comun: str
+    frecuencia_riego_dias: int
+    luz: str
+    fuente: str
+    cuidados: str | None = None
+
+
+# --- plantas ----------------------------------------------------------------
+
+
+class PlantaEntrada(_Entrada):
+    especie_id: int
+    apodo: Annotated[str, Field(max_length=80)]
+    tipo_espacio: Annotated[str, Field(max_length=30)]
+    ubicacion_descripcion: Annotated[str, Field(max_length=200)] | None = None
+    fecha_adquisicion: date | None = Field(default=None, strict=False)
+
+
+class EstatusEntrada(_Entrada):
+    estatus: Annotated[str, Field(max_length=30)]
+
+
+class PlantaSalida(_Salida):
+    planta_id: UUID
+    especie_id: int
+    apodo: str
+    tipo_espacio: str
+    ubicacion_descripcion: str | None = None
+    fecha_adquisicion: date | None = None
+    estatus: str
+    humedad_actual: float | None = None
+    fecha_ultima_lectura: datetime | None = None
+    tiene_sensor_humedad: bool = False
+
+
+# --- cuidados ---------------------------------------------------------------
+
+
+class CuidadoEntrada(_Entrada):
+    tipo: Annotated[str, Field(max_length=30)]
+    cantidad_ml: int | None = None
+    notas: Texto | None = None
+    fecha_hora: datetime | None = Field(default=None, strict=False)
+
+
+class CuidadoSalida(_Salida):
+    tipo: str
+    fecha_hora: datetime
+    cantidad_ml: int | None = None
+    notas: str | None = None
+
+
+class CuidadoCreado(BaseModel):
+    cuidado_id: UUID
+    planta_id: UUID
+    tipo: str
+    fecha_hora: datetime
+
+
+class ProximoRiegoSalida(BaseModel):
+    planta_id: UUID
+    proximo_riego: datetime | None
+
+
+# --- alertas ----------------------------------------------------------------
+
+
+class AlertaSalida(_Salida):
+    alerta_id: UUID
+    planta_id: UUID
+    tipo: str
+    mensaje: str
+    fecha_generada: datetime
+    estado: str
+    fecha_atendida: datetime | None = None
+
+
+# --- errores ----------------------------------------------------------------
+
+
+class ErrorSalida(BaseModel):
+    """Forma de todos los errores: un mensaje y, a veces, el campo."""
+
+    detalle: str
+    campo: str | None = None
