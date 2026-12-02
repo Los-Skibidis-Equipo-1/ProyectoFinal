@@ -1,0 +1,1701 @@
+{
+  "components": {
+    "schemas": {
+      "ActivoEntrada": {
+        "additionalProperties": false,
+        "properties": {
+          "activo": {
+            "title": "Activo",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "activo"
+        ],
+        "title": "ActivoEntrada",
+        "type": "object"
+      },
+      "AlertaSalida": {
+        "properties": {
+          "alerta_id": {
+            "format": "uuid",
+            "title": "Alerta Id",
+            "type": "string"
+          },
+          "estado": {
+            "title": "Estado",
+            "type": "string"
+          },
+          "fecha_atendida": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fecha Atendida"
+          },
+          "fecha_generada": {
+            "format": "date-time",
+            "title": "Fecha Generada",
+            "type": "string"
+          },
+          "mensaje": {
+            "title": "Mensaje",
+            "type": "string"
+          },
+          "planta_id": {
+            "format": "uuid",
+            "title": "Planta Id",
+            "type": "string"
+          },
+          "tipo": {
+            "title": "Tipo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "alerta_id",
+          "planta_id",
+          "tipo",
+          "mensaje",
+          "fecha_generada",
+          "estado"
+        ],
+        "title": "AlertaSalida",
+        "type": "object"
+      },
+      "CuidadoCreado": {
+        "properties": {
+          "cuidado_id": {
+            "format": "uuid",
+            "title": "Cuidado Id",
+            "type": "string"
+          },
+          "fecha_hora": {
+            "format": "date-time",
+            "title": "Fecha Hora",
+            "type": "string"
+          },
+          "planta_id": {
+            "format": "uuid",
+            "title": "Planta Id",
+            "type": "string"
+          },
+          "tipo": {
+            "title": "Tipo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "cuidado_id",
+          "planta_id",
+          "tipo",
+          "fecha_hora"
+        ],
+        "title": "CuidadoCreado",
+        "type": "object"
+      },
+      "CuidadoEntrada": {
+        "additionalProperties": false,
+        "properties": {
+          "cantidad_ml": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cantidad Ml"
+          },
+          "fecha_hora": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fecha Hora"
+          },
+          "notas": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notas"
+          },
+          "tipo": {
+            "maxLength": 30,
+            "title": "Tipo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tipo"
+        ],
+        "title": "CuidadoEntrada",
+        "type": "object"
+      },
+      "CuidadoSalida": {
+        "properties": {
+          "cantidad_ml": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cantidad Ml"
+          },
+          "fecha_hora": {
+            "format": "date-time",
+            "title": "Fecha Hora",
+            "type": "string"
+          },
+          "notas": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notas"
+          },
+          "tipo": {
+            "title": "Tipo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tipo",
+          "fecha_hora"
+        ],
+        "title": "CuidadoSalida",
+        "type": "object"
+      },
+      "ErrorDeDatos": {
+        "description": "Respuesta 422. Siempre trae `detalle`; `campo` si el error es de un solo campo; `errores` si falló la forma de la petición (campo y tipo de falla, nunca el valor enviado).",
+        "properties": {
+          "campo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "detalle": {
+            "type": "string"
+          },
+          "errores": {
+            "items": {
+              "properties": {
+                "campo": {
+                  "type": "string"
+                },
+                "tipo": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "campo",
+                "tipo"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "detalle"
+        ],
+        "title": "ErrorDeDatos",
+        "type": "object"
+      },
+      "ErrorSalida": {
+        "description": "Forma de todos los errores: un mensaje y, a veces, el campo.",
+        "properties": {
+          "campo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Campo"
+          },
+          "detalle": {
+            "title": "Detalle",
+            "type": "string"
+          }
+        },
+        "required": [
+          "detalle"
+        ],
+        "title": "ErrorSalida",
+        "type": "object"
+      },
+      "EspecieSalida": {
+        "properties": {
+          "cuidados": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cuidados"
+          },
+          "especie_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Especie Id"
+          },
+          "frecuencia_riego_dias": {
+            "title": "Frecuencia Riego Dias",
+            "type": "integer"
+          },
+          "fuente": {
+            "title": "Fuente",
+            "type": "string"
+          },
+          "luz": {
+            "title": "Luz",
+            "type": "string"
+          },
+          "nombre_cientifico": {
+            "title": "Nombre Cientifico",
+            "type": "string"
+          },
+          "nombre_comun": {
+            "title": "Nombre Comun",
+            "type": "string"
+          }
+        },
+        "required": [
+          "especie_id",
+          "nombre_cientifico",
+          "nombre_comun",
+          "frecuencia_riego_dias",
+          "luz",
+          "fuente"
+        ],
+        "title": "EspecieSalida",
+        "type": "object"
+      },
+      "EstatusEntrada": {
+        "additionalProperties": false,
+        "properties": {
+          "estatus": {
+            "maxLength": 30,
+            "title": "Estatus",
+            "type": "string"
+          }
+        },
+        "required": [
+          "estatus"
+        ],
+        "title": "EstatusEntrada",
+        "type": "object"
+      },
+      "PlantaEntrada": {
+        "additionalProperties": false,
+        "properties": {
+          "apodo": {
+            "maxLength": 80,
+            "title": "Apodo",
+            "type": "string"
+          },
+          "especie_id": {
+            "title": "Especie Id",
+            "type": "integer"
+          },
+          "fecha_adquisicion": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fecha Adquisicion"
+          },
+          "tipo_espacio": {
+            "maxLength": 30,
+            "title": "Tipo Espacio",
+            "type": "string"
+          },
+          "ubicacion_descripcion": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ubicacion Descripcion"
+          }
+        },
+        "required": [
+          "especie_id",
+          "apodo",
+          "tipo_espacio"
+        ],
+        "title": "PlantaEntrada",
+        "type": "object"
+      },
+      "PlantaSalida": {
+        "properties": {
+          "apodo": {
+            "title": "Apodo",
+            "type": "string"
+          },
+          "especie_id": {
+            "title": "Especie Id",
+            "type": "integer"
+          },
+          "estatus": {
+            "title": "Estatus",
+            "type": "string"
+          },
+          "fecha_adquisicion": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fecha Adquisicion"
+          },
+          "fecha_ultima_lectura": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fecha Ultima Lectura"
+          },
+          "humedad_actual": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Humedad Actual"
+          },
+          "planta_id": {
+            "format": "uuid",
+            "title": "Planta Id",
+            "type": "string"
+          },
+          "tiene_sensor_humedad": {
+            "default": false,
+            "title": "Tiene Sensor Humedad",
+            "type": "boolean"
+          },
+          "tipo_espacio": {
+            "title": "Tipo Espacio",
+            "type": "string"
+          },
+          "ubicacion_descripcion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ubicacion Descripcion"
+          }
+        },
+        "required": [
+          "planta_id",
+          "especie_id",
+          "apodo",
+          "tipo_espacio",
+          "estatus"
+        ],
+        "title": "PlantaSalida",
+        "type": "object"
+      },
+      "ProximoRiegoSalida": {
+        "properties": {
+          "planta_id": {
+            "format": "uuid",
+            "title": "Planta Id",
+            "type": "string"
+          },
+          "proximo_riego": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proximo Riego"
+          }
+        },
+        "required": [
+          "planta_id",
+          "proximo_riego"
+        ],
+        "title": "ProximoRiegoSalida",
+        "type": "object"
+      },
+      "RegistroEntrada": {
+        "additionalProperties": false,
+        "properties": {
+          "apellidos": {
+            "maxLength": 120,
+            "title": "Apellidos",
+            "type": "string"
+          },
+          "correo": {
+            "maxLength": 254,
+            "title": "Correo",
+            "type": "string"
+          },
+          "estado_id": {
+            "title": "Estado Id",
+            "type": "integer"
+          },
+          "nombre": {
+            "maxLength": 80,
+            "title": "Nombre",
+            "type": "string"
+          },
+          "password": {
+            "maxLength": 128,
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nombre",
+          "apellidos",
+          "correo",
+          "password",
+          "estado_id"
+        ],
+        "title": "RegistroEntrada",
+        "type": "object"
+      },
+      "SesionEntrada": {
+        "additionalProperties": false,
+        "properties": {
+          "correo": {
+            "maxLength": 254,
+            "title": "Correo",
+            "type": "string"
+          },
+          "password": {
+            "maxLength": 128,
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "correo",
+          "password"
+        ],
+        "title": "SesionEntrada",
+        "type": "object"
+      },
+      "SesionSalida": {
+        "properties": {
+          "tipo": {
+            "default": "bearer",
+            "title": "Tipo",
+            "type": "string"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
+          },
+          "usuario": {
+            "$ref": "#/components/schemas/UsuarioSalida"
+          }
+        },
+        "required": [
+          "token",
+          "usuario"
+        ],
+        "title": "SesionSalida",
+        "type": "object"
+      },
+      "UsuarioAdminSalida": {
+        "properties": {
+          "activo": {
+            "title": "Activo",
+            "type": "boolean"
+          },
+          "apellidos": {
+            "title": "Apellidos",
+            "type": "string"
+          },
+          "correo": {
+            "title": "Correo",
+            "type": "string"
+          },
+          "estado_id": {
+            "title": "Estado Id",
+            "type": "integer"
+          },
+          "nombre": {
+            "title": "Nombre",
+            "type": "string"
+          },
+          "region_id": {
+            "title": "Region Id",
+            "type": "integer"
+          },
+          "rol": {
+            "title": "Rol",
+            "type": "string"
+          },
+          "usuario_id": {
+            "format": "uuid",
+            "title": "Usuario Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "usuario_id",
+          "region_id",
+          "nombre",
+          "apellidos",
+          "correo",
+          "estado_id",
+          "rol",
+          "activo"
+        ],
+        "title": "UsuarioAdminSalida",
+        "type": "object"
+      },
+      "UsuarioSalida": {
+        "properties": {
+          "apellidos": {
+            "title": "Apellidos",
+            "type": "string"
+          },
+          "correo": {
+            "title": "Correo",
+            "type": "string"
+          },
+          "estado_id": {
+            "title": "Estado Id",
+            "type": "integer"
+          },
+          "nombre": {
+            "title": "Nombre",
+            "type": "string"
+          },
+          "region_id": {
+            "title": "Region Id",
+            "type": "integer"
+          },
+          "rol": {
+            "title": "Rol",
+            "type": "string"
+          },
+          "usuario_id": {
+            "format": "uuid",
+            "title": "Usuario Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "usuario_id",
+          "region_id",
+          "nombre",
+          "apellidos",
+          "correo",
+          "estado_id",
+          "rol"
+        ],
+        "title": "UsuarioSalida",
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "description": "Token de /sesion",
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "description": "API del Proyecto Integrador (Equipo 01, Los Skibidis). Se entra con `POST /sesion` y el token se manda en `Authorization: Bearer <token>`. Los errores siempre tienen la forma `{\"detalle\": \"...\", \"campo\": \"...\"}`; un 422 de formato además trae `errores` con el campo y el tipo de falla, nunca el valor enviado.",
+    "summary": "Registro y cuidado de plantas con sensores",
+    "title": "API de cuidado de plantas",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/admin/regiones/{region_id}/usuarios": {
+      "get": {
+        "operationId": "admin_listar_usuarios_admin_regiones__region_id__usuarios_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "region_id",
+            "required": true,
+            "schema": {
+              "maximum": 3,
+              "minimum": 1,
+              "title": "Region Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/UsuarioAdminSalida"
+                  },
+                  "title": "Response Admin Listar Usuarios Admin Regiones  Region Id  Usuarios Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorSalida"
+                }
+              }
+            },
+            "description": "Falta o no vale el token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorSalida"
+                }
+              }
+            },
+            "description": "No eres administrador"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDeDatos"
+                }
+              }
+            },
+            "description": "Datos no válidos"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Usuarios de una región (hasta 200)",
+        "tags": [
+          "administración"
+        ]
+      }
+    },
+    "/admin/regiones/{region_id}/usuarios/{usuario_id}": {
+      "patch": {
+        "operationId": "admin_cambiar_activo_admin_regiones__region_id__usuarios__usuario_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "region_id",
+            "required": true,
+            "schema": {
+              "maximum": 3,
+              "minimum": 1,
+              "title": "Region Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "usuario_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Usuario Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActivoEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorSalida"
+                }
+              }
+            },
+            "description": "Falta o no vale el token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorSalida"
+                }
+              }
+            },
+            "description": "No eres administrador"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorSalida"
+                }
+              }
+            },
+            "description": "El usuario no existe"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDeDatos"
+                }
+              }
+            },
+            "description": "Datos no válidos"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Activar o desactivar una cuenta",
+        "tags": [
+          "administración"
+        ]
+      }
+    },
+    "/alertas": {
+      "get": {
+        "operationId": "alertas_alertas_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "estado",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 30,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Estado"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AlertaSalida"
+                  },
+                  "title": "Response Alertas Alertas Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorSalida"
+                }
+              }
+            },
+            "description": "Falta o no vale el token"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDeDatos"
+                }
+              }
+            },
+            "description": "Datos no válidos"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Mis alertas",
+        "tags": [
+          "alertas"
+        ]
+      }
+    },
+    "/alertas/{alerta_id}/atender": {
+      "post": {
+        "operationId": "atender_alerta_alertas__alerta_id__atender_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "alerta_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Alerta Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorSalida"
+                }
+              }
+            },
+            "description": "Falta o no vale el token"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorSalida"
+                }
+              }
+            },
+            "description": "No existe o ya se atendió"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDeDatos"
+                }
+              }
+            },
+            "description": "Datos no válidos"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Marcar una alerta como atendida",
+        "tags": [
+          "alertas"
+        ]
+      }
+    },
+    "/especies": {
+      "get": {
+        "operationId": "especies_especies_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EspecieSalida"
+                  },
+                  "title": "Response Especies Especies Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorSalida"
+                }
+              }
+            },
+            "description": "Falta o no vale el token"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Catálogo de especies",
+        "tags": [
+          "catálogo"
+        ]
+      }
+    },
+    "/plantas": {
+      "get": {
+        "operationId": "mis_plantas_plantas_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PlantaSalida"
+                  },
+                  "title": "Response Mis Plantas Plantas Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorSalida"
+                }
+              }
+            },
+            "description": "Falta o no vale el token"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Mis plantas",
+        "tags": [
+          "plantas"
+        ]
+      },
+      "post": {
+        "operationId": "crear_planta_plantas_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlantaEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlantaSalida"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorSalida"
+                }
+              }
+            },
+            "description": "Falta o no vale el token"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDeDatos"
+                }
+              }
+            },
+            "description": "Datos no válidos"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Registrar una planta",
+        "tags": [
+          "plantas"
+        ]
+      }
+    },
+    "/plantas/{planta_id}": {
+      "get": {
+        "operationId": "una_planta_plantas__planta_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "planta_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Planta Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlantaSalida"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorSalida"
+                }
+              }
+            },
+            "description": "Falta o no vale el token"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorSalida"
+                }
+              }
+            },
+            "description": "No existe o no es tuya"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDeDatos"
+                }
+              }
+            },
+            "description": "Datos no válidos"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Una de mis plantas",
+        "tags": [
+          "plantas"
+        ]
+      }
+    },
+    "/plantas/{planta_id}/cuidados": {
+      "get": {
+        "operationId": "cuidados_plantas__planta_id__cuidados_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "planta_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Planta Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limite",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limite",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CuidadoSalida"
+                  },
+                  "title": "Response Cuidados Plantas  Planta Id  Cuidados Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorSalida"
+                }
+              }
+            },
+            "description": "Falta o no vale el token"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorSalida"
+                }
+              }
+            },
+            "description": "No existe o no es tuya"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDeDatos"
+                }
+              }
+            },
+            "description": "Datos no válidos"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Historial de cuidados",
+        "tags": [
+          "cuidados"
+        ]
+      },
+      "post": {
+        "operationId": "anotar_cuidado_plantas__planta_id__cuidados_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "planta_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Planta Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CuidadoEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CuidadoCreado"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorSalida"
+                }
+              }
+            },
+            "description": "Falta o no vale el token"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorSalida"
+                }
+              }
+            },
+            "description": "No existe o no es tuya"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorSalida"
+                }
+              }
+            },
+            "description": "La planta no está activa"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDeDatos"
+                }
+              }
+            },
+            "description": "Datos no válidos"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Anotar un cuidado (riego, poda…)",
+        "tags": [
+          "cuidados"
+        ]
+      }
+    },
+    "/plantas/{planta_id}/estatus": {
+      "patch": {
+        "operationId": "cambiar_estatus_plantas__planta_id__estatus_patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "planta_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Planta Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EstatusEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlantaSalida"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorSalida"
+                }
+              }
+            },
+            "description": "Falta o no vale el token"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorSalida"
+                }
+              }
+            },
+            "description": "No existe o no es tuya"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDeDatos"
+                }
+              }
+            },
+            "description": "Datos no válidos"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Cambiar el estatus de una planta",
+        "tags": [
+          "plantas"
+        ]
+      }
+    },
+    "/plantas/{planta_id}/proximo-riego": {
+      "get": {
+        "operationId": "proximo_riego_plantas__planta_id__proximo_riego_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "planta_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Planta Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProximoRiegoSalida"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorSalida"
+                }
+              }
+            },
+            "description": "Falta o no vale el token"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorSalida"
+                }
+              }
+            },
+            "description": "No existe o no es tuya"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDeDatos"
+                }
+              }
+            },
+            "description": "Datos no válidos"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Recordatorio: cuándo toca regar",
+        "tags": [
+          "cuidados"
+        ]
+      }
+    },
+    "/registro": {
+      "post": {
+        "operationId": "registrar_registro_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegistroEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsuarioSalida"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorSalida"
+                }
+              }
+            },
+            "description": "Correo ya registrado"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDeDatos"
+                }
+              }
+            },
+            "description": "Datos no válidos"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorSalida"
+                }
+              }
+            },
+            "description": "Un nodo no responde"
+          }
+        },
+        "summary": "Crear una cuenta",
+        "tags": [
+          "cuentas"
+        ]
+      }
+    },
+    "/salud": {
+      "get": {
+        "description": "No toca la base de datos: solo dice que el proceso responde.",
+        "operationId": "salud_salud_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Salud Salud Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "¿La API está viva?",
+        "tags": [
+          "sistema"
+        ]
+      }
+    },
+    "/sesion": {
+      "post": {
+        "operationId": "iniciar_sesion_sesion_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SesionEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SesionSalida"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorSalida"
+                }
+              }
+            },
+            "description": "Credenciales"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDeDatos"
+                }
+              }
+            },
+            "description": "Datos no válidos"
+          }
+        },
+        "summary": "Iniciar sesión",
+        "tags": [
+          "cuentas"
+        ]
+      }
+    },
+    "/yo": {
+      "get": {
+        "operationId": "mi_perfil_yo_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsuarioSalida"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorSalida"
+                }
+              }
+            },
+            "description": "Falta o no vale el token"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Mi perfil",
+        "tags": [
+          "cuentas"
+        ]
+      }
+    }
+  },
+  "tags": [
+    {
+      "description": "Estado de la API.",
+      "name": "sistema"
+    },
+    {
+      "description": "Crear una cuenta, iniciar sesión y ver el perfil.",
+      "name": "cuentas"
+    },
+    {
+      "description": "Especies de plantas conocidas.",
+      "name": "catálogo"
+    },
+    {
+      "description": "Las plantas de la persona.",
+      "name": "plantas"
+    },
+    {
+      "description": "Riegos, podas y demás, y el recordatorio de riego.",
+      "name": "cuidados"
+    },
+    {
+      "description": "Avisos que genera la base de datos.",
+      "name": "alertas"
+    },
+    {
+      "description": "Solo rol `admin`, comprobado en la base de datos en cada llamada.",
+      "name": "administración"
+    }
+  ]
+}

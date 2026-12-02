@@ -92,6 +92,89 @@ async def _limitar_cuerpo(
     return await siguiente(peticion)
 
 
+ETIQUETAS = [
+    {"name": "sistema", "description": "Estado de la API."},
+    {
+        "name": "cuentas",
+        "description": "Crear una cuenta, iniciar sesión y ver el perfil.",
+    },
+    {"name": "catálogo", "description": "Especies de plantas conocidas."},
+    {"name": "plantas", "description": "Las plantas de la persona."},
+    {
+        "name": "cuidados",
+        "description": "Riegos, podas y demás, y el recordatorio de riego.",
+    },
+    {"name": "alertas", "description": "Avisos que genera la base de datos."},
+    {
+        "name": "administración",
+        "description": (
+            "Solo rol `admin`, comprobado en la base de datos en cada llamada."
+        ),
+    },
+]
+
+
+_ESQUEMA_422 = {
+    "title": "ErrorDeDatos",
+    "type": "object",
+    "description": (
+        "Respuesta 422. Siempre trae `detalle`; `campo` si el error es de "
+        "un solo campo; `errores` si falló la forma de la petición (campo y "
+        "tipo de falla, nunca el valor enviado)."
+    ),
+    "properties": {
+        "detalle": {"type": "string"},
+        "campo": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+        "errores": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "campo": {"type": "string"},
+                    "tipo": {"type": "string"},
+                },
+                "required": ["campo", "tipo"],
+            },
+        },
+    },
+    "required": ["detalle"],
+}
+
+
+def _cambiar_422(documento: dict) -> None:
+    """FastAPI documenta su 422 de fábrica (``detail`` con el valor
+    enviado); el de esta API es otro (ver ``errores.py``). Se reemplaza para
+    que el documento diga lo que de verdad responde la API."""
+    esquemas = documento["components"]["schemas"]
+    esquemas.pop("HTTPValidationError", None)
+    esquemas.pop("ValidationError", None)
+    esquemas["ErrorDeDatos"] = _ESQUEMA_422
+    for operaciones in documento["paths"].values():
+        for operacion in operaciones.values():
+            if "422" in operacion["responses"]:
+                operacion["responses"]["422"] = {
+                    "description": "Datos no válidos",
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ErrorDeDatos"
+                            }
+                        }
+                    },
+                }
+
+
+def _documentar_422(app: FastAPI) -> None:
+    original = app.openapi
+
+    def openapi() -> dict:
+        if app.openapi_schema is None:
+            _cambiar_422(original())
+        return app.openapi_schema  # type: ignore[return-value]
+
+    app.openapi = openapi  # type: ignore[method-assign]
+
+
 def crear_app(
     servicios: Servicios, cors: ConfiguracionCors | None = None
 ) -> FastAPI:
@@ -102,14 +185,19 @@ def crear_app(
         description=(
             "API del Proyecto Integrador (Equipo 01, Los Skibidis). Se entra "
             "con `POST /sesion` y el token se manda en `Authorization: "
-            "Bearer <token>`."
+            "Bearer <token>`. Los errores siempre tienen la forma "
+            '`{"detalle": "...", "campo": "..."}`; un 422 de '
+            "formato además trae `errores` con el campo y el tipo de falla, "
+            "nunca el valor enviado."
         ),
+        openapi_tags=ETIQUETAS,
     )
     app.state.servicios = servicios
     app.middleware("http")(_limitar_cuerpo)
     app.middleware("http")(_cabeceras_de_seguridad)
     registrar_manejadores(app)
     app.include_router(router)
+    _documentar_422(app)
     _poner_cors(app, ConfiguracionCors(origenes=()) if cors is None else cors)
     return app
 
