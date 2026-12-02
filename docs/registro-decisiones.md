@@ -231,3 +231,51 @@ La API usa **psycopg 3** (`psycopg[binary]==3.3.9`) a través de la interfaz est
 - **Baja de cuenta:** cuando exista la ruta (no está en B10), debe usar el mismo plazo del `COMMIT`.
 - **Conexiones:** hoy cada petición abre y cierra la suya, y `plantas_api` permite 50 a la vez. Si la carga lo pide se agrega un pool (`psycopg_pool` es un paquete aparte y se verificaría en `docs/dependencias.md`).
 - **Otras restricciones únicas** (por ejemplo, un sensor repetido) salen hoy como `ErrorDeBaseDeDatos` (503). Cuando haya rutas de sensores se agrega una excepción de conflicto (409).
+
+---
+
+## D-03: Sesiones, roles, CORS y validación de entradas de la API
+
+- **Fecha:** 2026-12-01
+- **Tareas:** B10 (Closes #30) y B11 (Closes #31)
+- **Hecha por:** Andrea, con ayuda de IA (ver `docs/bitacora-ia.md`)
+- **Revisa:** Alexa
+- **Estado:** aceptada, con los pendientes de la sección 5.
+
+### 1. Quién es quién en cada petición
+
+- Todas las rutas, salvo `/salud`, `/registro` y `/sesion`, exigen `Authorization: Bearer <token>`. Un token ausente, mal formado, vencido o con la firma de otra llave da **el mismo 401** con el mismo texto.
+- La **región y el usuario salen del token**, nunca de la ruta ni del cuerpo. Un cuerpo con `usuario_id` o `region_id` se rechaza (422) y una planta o alerta ajena responde igual que una inexistente (404).
+- Iniciar sesión con un correo desconocido, una contraseña mala o una cuenta desactivada da la misma respuesta y se hace el mismo cálculo de hash, para que el tiempo no delate qué correos existen.
+- El correo se normaliza (minúsculas, sin espacios) **antes** del HMAC, así que `ANA@Example.com` y ` ana@example.com ` son la misma cuenta.
+
+### 2. Roles
+
+- Hay dos roles, `usuario` y `admin` (restricción de la base). Las rutas `/admin/...` piden `admin`.
+- **El rol del token no basta.** El token dura 7 días y no se revoca (decisión de B6), así que en cada ruta de administración se **vuelve a leer la cuenta en la base**: si hoy ya no es admin, 403; si está desactivada o borrada, 401. Un usuario común (según su token) recibe 403 sin que se toque la base.
+- **No hay ruta para cambiar roles.** Hacer administrador a alguien se hace con la cuenta `plantas_admin` en la base. Así ninguna falla de la API puede ascender a nadie.
+- Un administrador puede activar o desactivar cuentas de cualquier región (abre el nodo de esa región) y **no puede desactivar la suya**. Cada cambio queda en `auditoria` con el administrador como `usuario_app`.
+
+### 3. CORS
+
+- Se permite **solo** el origen de la web desplegada (`CORS_ORIGENES`, el dominio de Azure) y, si `API_ENTORNO=desarrollo`, `http://localhost` y `http://127.0.0.1` con cualquier puerto. Sin configuración no se permite ninguno.
+- El origen se compara **completo y exacto**: sin comodines, sin subdominios, sin diagonal final. Fuera de localhost debe ser `https`. Un valor dudoso en la configuración **impide arrancar** la API.
+- No se permiten credenciales de navegador (no hay cookies: el token va en la cabecera), solo `GET`, `POST` y `PATCH`, y solo las cabeceras `Authorization` y `Content-Type`.
+- CORS no sustituye al token. Protege al usuario de otras páginas web; un programa o `curl` lo ignora.
+
+### 4. Validación de entradas
+
+- **NoSQL.** Los esquemas de entrada son estrictos: sin conversión de tipos y sin campos de más. Un `{"$ne": ""}` donde va un texto, un número o un booleano da 422 y no llega a ningún servicio.
+- **SQL.** Ningún valor del cliente se pega a una consulta: todo viaja como parámetro (D-02, regla 1, vigilada por una prueba automática). Un apellido como `O'Brien` es válido y se guarda tal cual.
+- **Respuestas de error.** El 422 solo dice qué campo falló y el tipo de falla, **sin repetir lo enviado** (una contraseña mal formada no sale en la respuesta ni en los registros). Los errores de infraestructura y los inesperados responden 503 o 500 con un texto fijo.
+- **Caracteres.** Los textos no pueden llevar caracteres de control (como `\x00`, que PostgreSQL no guarda, o `\x1b`) ni surrogates sueltos (que no se pueden codificar en UTF-8). Se permiten saltos de línea, tabuladores, acentos y emojis. Esto se encontró al probar contra la base real: sin la regla, un `\x00` podía terminar en un 500.
+- **Tamaño.** El cuerpo no puede declarar más de 64 KiB (413). Cada texto tiene además su largo máximo.
+
+### 5. Pendientes y límites conocidos
+
+- **Dominio de la web.** `CORS_ORIGENES` queda con un valor de ejemplo hasta que Chris diga cuál es el dominio de Azure de la web desplegada. Hasta entonces solo funciona `API_ENTORNO=desarrollo`.
+- **Sin revocación.** Una cuenta desactivada no puede iniciar sesión, pero un token que ya tenía sigue valiendo en las rutas que no son de administración hasta que venza (7 días). Si se quiere cortar al instante, el cambio es leer `activo` en cada petición (una consulta más por petición).
+- **Sin límite de intentos.** No hay límite de intentos de inicio de sesión ni de registro por dirección o por correo. Conviene agregarlo antes del uso real (por ejemplo, en el servidor que va delante de la API).
+- **Tamaño sin `Content-Length`.** El tope de 64 KiB mira la cabecera `Content-Length`; una petición en trozos (`chunked`) sin tamaño debe frenarla el servidor de enfrente.
+- **Un correo repetido se avisa (409).** Eso deja ver si un correo ya tiene cuenta. Se aceptó porque es lo que espera quien se registra; el límite de intentos de arriba lo acota.
+- **Baja de cuenta** y **cambio de contraseña** no están todavía.
