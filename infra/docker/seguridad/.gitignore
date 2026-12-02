@@ -1,0 +1,6 @@
+# Llaves publicas autorizadas: se crean en cada equipo, no se suben.
+authorized_keys
+# Por si alguien copia aqui una llave por error.
+*.pem
+*_key
+skibidis_*

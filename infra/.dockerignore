@@ -1,0 +1,4 @@
+# No mandar llaves al contexto de construccion de Docker.
+**/authorized_keys
+**/*_key
+**/*.pem

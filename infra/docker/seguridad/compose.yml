@@ -1,0 +1,26 @@
+# C10 - Prueba local del contenedor de seguridad.
+# Uso (desde infra/docker/seguridad):  docker compose up -d --build
+# El docker-compose.yml general de la raiz (B21) lo integrara despues.
+services:
+  seguridad:
+    build:
+      # Contexto = carpeta infra/, para copiar infra/ssh/sshd_config.
+      context: ../..
+      dockerfile: docker/seguridad/Dockerfile
+    image: skibidis/seguridad:c10
+    container_name: seguridad
+    hostname: nodo-seguridad
+    ports:
+      # Solo en 127.0.0.1: mientras se prueba en local, nadie de la red
+      # de tu casa o de la escuela puede llegar a este puerto.
+      - "127.0.0.1:2222:22"
+    volumes:
+      # Llave(s) PUBLICA(S) autorizadas. Por defecto ./authorized_keys,
+      # que esta en .gitignore. Nunca montes una llave privada.
+      - ${SSH_AUTHORIZED_KEYS:-./authorized_keys}:/tmp/authorized_keys_src:ro
+      # Llave del servidor: se conserva entre reinicios.
+      - llaves_host:/etc/ssh/llaves_host
+    restart: unless-stopped
+
+volumes:
+  llaves_host:
