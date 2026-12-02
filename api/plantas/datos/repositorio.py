@@ -31,10 +31,12 @@ from plantas.dominio.excepciones import (
     AlertaNoEncontrada,
     PlantaInactiva,
     PlantaNoEncontrada,
+    UsuarioNoEncontrado,
 )
 from plantas.dominio.planta import Planta
 from plantas.dominio.usuario import Usuario
 from plantas.dominio.validaciones import (
+    validar_booleano,
     validar_correo,
     validar_entero_positivo,
     validar_estado_id,
@@ -46,6 +48,7 @@ from plantas.dominio.validaciones import (
 # Máximo de cuidados por consulta (el historial puede ser muy largo).
 LIMITE_DE_CUIDADOS = 200
 LIMITE_DE_ALERTAS = 200
+LIMITE_DE_USUARIOS = 200
 
 # --- usuarios (fragmentada por región) --------------------------------------
 
@@ -63,6 +66,14 @@ SQL_OBTENER_USUARIO = (
     "SELECT region_id, usuario_id, nombre, apellidos, correo, "
     "password_hash, rol, estado_id, activo FROM usuario "
     "WHERE region_id = %s AND usuario_id = %s"
+)
+SQL_LISTAR_USUARIOS = (
+    "SELECT region_id, usuario_id, nombre, apellidos, correo, "
+    "password_hash, rol, estado_id, activo FROM usuario "
+    "WHERE region_id = %s ORDER BY apellidos, nombre, usuario_id LIMIT %s"
+)
+SQL_CAMBIAR_ACTIVO_USUARIO = (
+    "UPDATE usuario SET activo = %s WHERE region_id = %s AND usuario_id = %s"
 )
 SQL_BORRAR_USUARIO = (
     "DELETE FROM usuario WHERE region_id = %s AND usuario_id = %s"
@@ -207,6 +218,34 @@ def obtener_usuario(
     )
     fila = cursor.fetchone()
     return None if fila is None else _usuario_desde_fila(fila)
+
+
+def listar_usuarios(
+    cursor: Any, region_id: int, limite: int = LIMITE_DE_USUARIOS
+) -> list[Usuario]:
+    """Los usuarios de una región, por apellidos (tope: 200).
+
+    Es de administración: la capa web decide quién puede llamarla.
+    """
+    maximo = min(validar_entero_positivo(limite, "limite"), LIMITE_DE_USUARIOS)
+    cursor.execute(SQL_LISTAR_USUARIOS, (validar_region(region_id), maximo))
+    return [_usuario_desde_fila(fila) for fila in cursor.fetchall()]
+
+
+def cambiar_activo_usuario(
+    cursor: Any, region_id: int, usuario_id: UUID | str, activo: bool
+) -> None:
+    """Activa o desactiva una cuenta. Si no existe, ``UsuarioNoEncontrado``."""
+    cursor.execute(
+        SQL_CAMBIAR_ACTIVO_USUARIO,
+        (
+            validar_booleano(activo, "activo"),
+            validar_region(region_id),
+            validar_uuid(usuario_id, "usuario_id"),
+        ),
+    )
+    if not cursor.rowcount:
+        raise UsuarioNoEncontrado
 
 
 def borrar_usuario(

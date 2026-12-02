@@ -18,6 +18,7 @@ from plantas.dominio.excepciones import (
     ErrorDeValidacion,
     PlantaInactiva,
     PlantaNoEncontrada,
+    UsuarioNoEncontrado,
 )
 from tests.datos.falsos import ConexionFalsa
 from tests.fabricas import (
@@ -614,4 +615,83 @@ def test_atender_valida_los_ids_antes_de_consultar():
         repo.atender_alerta(cursor, 2, "x", USUARIO_ID)
     with pytest.raises(ErrorDeValidacion):
         repo.atender_alerta(cursor, 2, uuid4(), "x")
+    assert cursor.conexion.sqls == []
+
+
+# --- administración de usuarios --------------------------------------------
+
+
+def _fila_de_usuario(**cambios):
+    usuario = hacer_usuario(**cambios)
+    return (
+        usuario.region_id,
+        usuario.usuario_id,
+        usuario.nombre,
+        usuario.apellidos,
+        usuario.correo,
+        usuario.password_hash,
+        usuario.rol,
+        usuario.estado_id,
+        usuario.activo,
+    )
+
+
+def test_listar_usuarios_filtra_por_region_y_acota_el_resultado():
+    cursor = cursor_con([_fila_de_usuario(), _fila_de_usuario(rol="admin")])
+
+    usuarios = repo.listar_usuarios(cursor, 2, 10)
+
+    assert [u.rol for u in usuarios] == ["usuario", "admin"]
+    assert ultimo(cursor) == ("execute", repo.SQL_LISTAR_USUARIOS, (2, 10))
+
+
+def test_listar_usuarios_nunca_pide_mas_del_tope():
+    cursor = cursor_con([])
+    repo.listar_usuarios(cursor, 2, 1_000_000)
+    assert ultimo(cursor)[2] == (2, repo.LIMITE_DE_USUARIOS)
+
+
+@pytest.mark.parametrize("limite", [0, -1, True])
+def test_listar_usuarios_valida_el_limite(limite):
+    cursor = cursor_con([])
+    with pytest.raises(ErrorDeValidacion):
+        repo.listar_usuarios(cursor, 2, limite)
+    assert cursor.conexion.sqls == []
+
+
+@pytest.mark.parametrize("activo", [False, True])
+def test_cambiar_activo_manda_el_valor_la_region_y_el_usuario(activo):
+    cursor = cursor_con(conteos=[1])
+
+    repo.cambiar_activo_usuario(cursor, 2, str(USUARIO_ID), activo)
+
+    assert ultimo(cursor) == (
+        "execute",
+        repo.SQL_CAMBIAR_ACTIVO_USUARIO,
+        (activo, 2, USUARIO_ID),
+    )
+
+
+def test_cambiar_activo_de_un_usuario_que_no_existe_avisa():
+    with pytest.raises(UsuarioNoEncontrado):
+        repo.cambiar_activo_usuario(
+            cursor_con(conteos=[0]), 2, USUARIO_ID, False
+        )
+
+
+@pytest.mark.parametrize(
+    "region, usuario, activo",
+    [
+        (2, "x", True),
+        (9, USUARIO_ID, True),
+        (2, USUARIO_ID, "no"),
+        (2, USUARIO_ID, 1),
+    ],
+)
+def test_cambiar_activo_valida_todo_antes_de_consultar(
+    region, usuario, activo
+):
+    cursor = cursor_con()
+    with pytest.raises(ErrorDeValidacion):
+        repo.cambiar_activo_usuario(cursor, region, usuario, activo)
     assert cursor.conexion.sqls == []

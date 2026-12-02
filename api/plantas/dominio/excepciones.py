@@ -17,6 +17,8 @@ inesperados sigan su camino.
     │   ├── PlantaNoEncontrada
     │   ├── PlantaInactiva
     │   ├── AlertaNoEncontrada
+    │   ├── UsuarioNoEncontrado
+    │   ├── AccesoDenegado         la identidad es válida pero no tiene permiso
     │   ├── CorreoYaRegistrado
     │   └── ErrorDeAutenticacion   quién llama no pudo comprobar su identidad
     │       ├── CredencialesInvalidas
@@ -142,6 +144,23 @@ class AlertaNoEncontrada(ErrorDeNegocio):
 
     def __init__(self) -> None:
         super().__init__("La alerta no existe o ya fue atendida")
+
+
+class UsuarioNoEncontrado(ErrorDeNegocio):
+    """El usuario que pide una operación de administración no existe."""
+
+    def __init__(self) -> None:
+        super().__init__("El usuario no existe en esa región")
+
+
+class AccesoDenegado(ErrorDeNegocio):
+    """La persona sí inició sesión, pero su rol no permite la operación.
+
+    La API responde 403. No dice qué rol haría falta.
+    """
+
+    def __init__(self) -> None:
+        super().__init__("No tienes permiso para hacer esto")
 
 
 class CorreoYaRegistrado(ErrorDeNegocio):
