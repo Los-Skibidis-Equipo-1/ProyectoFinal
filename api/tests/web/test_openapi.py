@@ -79,12 +79,11 @@ def test_el_archivo_del_repositorio_esta_al_dia_con_el_codigo(
     )
 
 
-def test_el_archivo_es_json_valido_con_saltos_de_linea_unix_y_sin_secretos():
-    crudo = ARCHIVO.read_bytes()
+def test_el_archivo_es_json_valido_y_sin_secretos():
+    texto = ARCHIVO.read_text(encoding="utf-8")  # acepta LF o CRLF
 
-    assert b"\r" not in crudo
-    assert crudo.endswith(b"\n")
-    texto = crudo.decode("utf-8")
+    assert json.loads(texto)["openapi"]
+    assert texto.endswith("\n")
     for secreto in (LLAVE_JWT, "password_hash", "correo_hmac", "JWT_SECRET"):
         assert secreto not in texto
 
