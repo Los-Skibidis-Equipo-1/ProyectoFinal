@@ -5,6 +5,7 @@ from uuid import UUID
 import pytest
 
 from plantas.dominio.excepciones import (
+    AlertaNoEncontrada,
     ArchivoDemasiadoGrande,
     ArchivoNoDisponible,
     CampoVacio,
@@ -218,6 +219,12 @@ def test_el_error_de_base_de_datos_no_muestra_el_texto_de_postgres():
 
 def test_el_codigo_sql_del_error_de_base_de_datos_es_opcional():
     assert ErrorDeBaseDeDatos().codigo_sql is None
+
+
+def test_alerta_no_encontrada_es_de_negocio_y_no_distingue_los_casos():
+    error = AlertaNoEncontrada()
+    assert isinstance(error, ErrorDeNegocio)
+    assert "no existe" in str(error)
 def test_archivo_demasiado_grande_guarda_tamano_y_maximo():
     error = ArchivoDemasiadoGrande("lecturas.csv", 60, 50)
 

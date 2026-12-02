@@ -25,6 +25,7 @@ código ni aparecen en ``repr`` ni en los mensajes de error.
 
 import importlib
 import os
+import threading
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -59,6 +60,11 @@ SEGUNDOS_PARA_CONECTAR = 5
 MS_MAXIMO_POR_CONSULTA = 10_000
 MS_MAXIMO_ESPERANDO_UN_BLOQUEO = 5_000
 MS_MAXIMO_TRANSACCION_ABIERTA_SIN_ACTIVIDAD = 15_000
+
+# Cuánto espera la API la confirmación de un suscriptor al escribir el
+# directorio (D-01, sección 5). PostgreSQL no tiene un límite propio para esa
+# espera (``statement_timeout`` no la corta), así que la API pone el suyo.
+PLAZO_COMMIT_DIRECTORIO = 5.0
 
 SQL_FIJAR_USUARIO = "SELECT set_config('app.usuario_id', %s, true)"
 SQL_SOLO_LECTURA = "SET TRANSACTION READ ONLY"
@@ -414,6 +420,7 @@ def transaccion(
     usuario_id: UUID | str | None = None,
     solo_lectura: bool = False,
     planta_id: UUID | None = None,
+    plazo_commit: float | None = None,
 ) -> Iterator[Any]:
     """Una operación completa: todo o nada.
 
@@ -430,6 +437,12 @@ def transaccion(
     * El cursor se cierra siempre.
 
     ``planta_id`` solo sirve para traducir ``P0002`` a ``PlantaNoEncontrada``.
+
+    ``plazo_commit`` (segundos) limita cuánto se espera el ``COMMIT``. Sirve
+    para el directorio, cuyo commit espera a que un suscriptor confirme: si
+    el plazo vence, se lanza ``DirectorioNoDisponible``. Ojo: en ese caso la
+    transacción ya quedó confirmada en este nodo, solo falta la confirmación
+    de la réplica (D-01, sección 5); quien llama debe compensar si le importa.
     """
     region = validar_region(region_id)
     usuario = None
@@ -444,7 +457,7 @@ def transaccion(
             if usuario is not None:
                 fijar_usuario_app(cursor, usuario)
             yield cursor
-            conexion.commit()
+            _confirmar(conexion, plazo_commit)
         except BaseException as error:
             _deshacer(conexion)
             traducido = _como_error_de_la_aplicacion(error, region, planta_id)
@@ -453,6 +466,33 @@ def transaccion(
             raise traducido from error
     finally:
         _cerrar_cursor(cursor)
+
+
+def _confirmar(conexion: Any, plazo: float | None) -> None:
+    """``commit``; con ``plazo``, cancela la espera si tarda más que eso."""
+    if plazo is None:
+        conexion.commit()
+        return
+    vencio = threading.Event()
+
+    def cancelar() -> None:
+        vencio.set()
+        try:
+            # Desde otro hilo: pide al servidor que deje de esperar. La
+            # transacción ya quedó confirmada aquí; solo termina la espera.
+            conexion.cancel()
+        except Exception:  # nosec B110 (si no se pudo, el commit sigue)
+            pass
+
+    temporizador = threading.Timer(plazo, cancelar)
+    temporizador.daemon = True
+    temporizador.start()
+    try:
+        conexion.commit()
+    finally:
+        temporizador.cancel()
+    if vencio.is_set():
+        raise DirectorioNoDisponible
 
 
 def _deshacer(conexion: Any) -> None:

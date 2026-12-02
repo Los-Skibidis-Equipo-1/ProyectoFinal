@@ -197,7 +197,7 @@ Usamos dos criterios, porque responden preguntas distintas.
 - **Tarea:** B9 (Closes #29)
 - **Hecha por:** Andrea, con ayuda de IA (ver `docs/bitacora-ia.md`)
 - **Revisa:** Alexa
-- **Estado:** aceptada. Deja un pendiente para B10 (sección 4).
+- **Estado:** aceptada. El pendiente de la sección 4 se resolvió en B10.
 
 ### 1. Decisión
 
@@ -224,10 +224,10 @@ La API usa **psycopg 3** (`psycopg[binary]==3.3.9`) a través de la interfaz est
 
 **El `COMMIT` del directorio puede esperar sin límite.** En una prueba con PostgreSQL 16 de un solo nodo, con `synchronous_standby_names` apuntando a dos suscriptores que no existían, un `COMMIT` que escribe en `directorio_correo` quedó esperando más de dos minutos aunque la conexión tenía `statement_timeout` de 10 s. Es el caso «se caen los dos suscriptores» de D-01 sección 5, y ahí dijimos que *la API pone un timeout y responde 503*. Esa promesa no la cumple PostgreSQL por sí solo: hay que ponerla en la API.
 
-Lo que falta en B10: al registrar o dar de baja una cuenta, la API debe poner un plazo propio al `COMMIT` del directorio (cancelar la consulta desde otro hilo y revisar el aviso que PostgreSQL manda) y responder 503 con `DirectorioNoDisponible`. Como dice D-01, la fila puede haberse guardado en el nodo sin confirmación y la limpia la revisión de huérfanas (sección 6).
+**Resuelto en B10.** `transaccion(..., plazo_commit=5)` arma un temporizador que, si el `COMMIT` sigue esperando, cancela la consulta desde otro hilo (`conexion.cancel()`) y lanza `DirectorioNoDisponible`, que la API responde como 503 con `Retry-After`. La transacción ya está confirmada en el nodo, solo falta la confirmación de un suscriptor; por eso el registro, si falla después, **borra la reserva** (`ServicioDeCuentas._liberar_reserva`) y, si tampoco puede, la deja para la revisión de huérfanas (D-01 sección 6). Probado con dos suscriptores inexistentes en PostgreSQL 16 (prueba opcional `PLANTAS_PRUEBAS_SUSCRIPTORES_CAIDOS`, que exige que los otros dos nodos estén detenidos).
 
 ### 5. Pendientes
 
-- **B10:** el plazo del `COMMIT` del directorio (sección 4).
+- **Baja de cuenta:** cuando exista la ruta (no está en B10), debe usar el mismo plazo del `COMMIT`.
 - **Conexiones:** hoy cada petición abre y cierra la suya, y `plantas_api` permite 50 a la vez. Si la carga lo pide se agrega un pool (`psycopg_pool` es un paquete aparte y se verificaría en `docs/dependencias.md`).
 - **Otras restricciones únicas** (por ejemplo, un sensor repetido) salen hoy como `ErrorDeBaseDeDatos` (503). Cuando haya rutas de sensores se agrega una excepción de conflicto (409).

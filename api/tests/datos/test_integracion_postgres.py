@@ -22,6 +22,8 @@ del directorio de correos solo corren en el nodo escritor de las globales.
 """
 
 import os
+import threading
+import time
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
@@ -34,22 +36,28 @@ from plantas.datos.postgres import (
     transaccion,
 )
 from plantas.datos.repositorio import (
+    atender_alerta,
     borrar_usuario,
     buscar_usuario_por_correo,
     cambiar_estatus_planta,
     insertar_planta,
     insertar_usuario,
     liberar_correo,
+    listar_alertas,
     listar_cuidados,
+    listar_especies,
     listar_plantas,
     obtener_planta,
     obtener_usuario,
+    proximo_riego,
+    region_del_estado,
     registrar_cuidado,
     reservar_correo,
     ubicar_usuario,
 )
 from plantas.dominio.cuidado import Cuidado
 from plantas.dominio.excepciones import (
+    AlertaNoEncontrada,
     CorreoYaRegistrado,
     DirectorioNoDisponible,
     ErrorDeBaseDeDatos,
@@ -147,11 +155,18 @@ class Admin:
                 (self.region, usuario_id),
             )
         for hmac in self.hmacs:
-            self.consultar(
-                "DELETE FROM directorio_correo WHERE correo_hmac = %s "
-                "RETURNING 1",
-                (hmac,),
-            )
+            # Borrar del directorio espera a un suscriptor; si no hay,
+            # se cancela la espera (el borrado ya quedó hecho en este nodo).
+            temporizador = threading.Timer(3, self.conexion.cancel)
+            temporizador.start()
+            try:
+                self.consultar(
+                    "DELETE FROM directorio_correo WHERE correo_hmac = %s "
+                    "RETURNING 1",
+                    (hmac,),
+                )
+            finally:
+                temporizador.cancel()
         for especie_id in self.especies:
             self.consultar(
                 "DELETE FROM especie WHERE especie_id = %s RETURNING 1",
@@ -584,6 +599,100 @@ def test_los_cuidados_salen_del_mas_reciente_al_mas_antiguo(
     assert [c.tipo for c in solo_uno] == ["fertilizado"]
 
 
+def test_cada_estado_sabe_a_que_region_pertenece(conexion, admin, region):
+    with transaccion(conexion, region_id=region, solo_lectura=True) as cur:
+        assert region_del_estado(cur, admin.estado_id()) == region
+        with pytest.raises(ErrorDeValidacion):  # solo hay estados 1 a 32
+            region_del_estado(cur, 99_999)
+
+
+def test_el_catalogo_de_especies_incluye_las_nuevas(
+    conexion, admin, region, especie_id
+):
+    with transaccion(conexion, region_id=region, solo_lectura=True) as cur:
+        especies = listar_especies(cur)
+
+    propia = [e for e in especies if e.especie_id == especie_id]
+    assert len(propia) == 1
+    assert propia[0].frecuencia_riego_dias == 3
+    assert propia[0].humedad_ideal_min == 40.0
+    assert [e.nombre_comun for e in especies] == sorted(
+        e.nombre_comun for e in especies
+    )
+
+
+def test_el_proximo_riego_es_el_ultimo_riego_mas_la_frecuencia(
+    conexion, admin, region, especie_id
+):
+    usuario = un_usuario(admin)
+    planta = una_planta(usuario, especie_id)
+    guardar(conexion, region, usuario, planta)
+    regada = datetime.now(UTC) - timedelta(hours=5)
+
+    with transaccion(
+        conexion, region_id=region, usuario_id=usuario.usuario_id
+    ) as cursor:
+        antes = proximo_riego(cursor, region, planta.planta_id)
+        registrar_cuidado(
+            cursor,
+            Cuidado.riego(
+                region_id=region,
+                planta_id=planta.planta_id,
+                fecha_hora=regada,
+            ),
+        )
+        despues = proximo_riego(cursor, region, planta.planta_id)
+        inexistente = proximo_riego(cursor, region, uuid4())
+
+    # Sin riegos toca desde que se registró; con uno, riego + 3 días.
+    assert antes <= datetime.now(UTC)
+    assert abs(despues - (regada + timedelta(days=3))) < timedelta(seconds=1)
+    assert inexistente is None
+
+
+def test_las_alertas_se_listan_y_se_atienden_solo_por_su_dueno(
+    conexion, admin, region, especie_id
+):
+    dueno = un_usuario(admin)
+    otro = un_usuario(admin)
+    planta = una_planta(dueno, especie_id)
+    guardar(conexion, region, dueno, planta)
+    guardar(conexion, region, otro)
+    alerta_id = admin.consultar(
+        "INSERT INTO alerta (region_id, planta_id, tipo, mensaje) "
+        "VALUES (%s, %s, 'humedad_baja', 'Está seca') RETURNING alerta_id",
+        (region, planta.planta_id),
+    )[0][0]
+
+    with transaccion(
+        conexion, region_id=region, usuario_id=otro.usuario_id
+    ) as cursor:
+        assert listar_alertas(cursor, region, otro.usuario_id) == []
+        with pytest.raises(AlertaNoEncontrada):
+            atender_alerta(cursor, region, alerta_id, otro.usuario_id)
+
+    with transaccion(
+        conexion, region_id=region, usuario_id=dueno.usuario_id
+    ) as cursor:
+        pendientes = listar_alertas(
+            cursor, region, dueno.usuario_id, estado="pendiente"
+        )
+        atender_alerta(cursor, region, alerta_id, dueno.usuario_id)
+        with pytest.raises(AlertaNoEncontrada):  # ya estaba atendida
+            atender_alerta(cursor, region, alerta_id, dueno.usuario_id)
+    with transaccion(conexion, region_id=region, solo_lectura=True) as cur:
+        quedan = listar_alertas(
+            cur, region, dueno.usuario_id, estado="pendiente"
+        )
+        todas = listar_alertas(cur, region, dueno.usuario_id)
+
+    assert [a.alerta_id for a in pendientes] == [alerta_id]
+    assert pendientes[0].mensaje == "Está seca"
+    assert quedan == []
+    assert [a.atendida for a in todas] == [True]
+    assert todas[0].fecha_atendida >= todas[0].fecha_generada
+
+
 # --- el nodo solo acepta datos de su región ---
 
 
@@ -686,6 +795,38 @@ def test_un_nodo_que_no_escribe_las_globales_rechaza_el_directorio(
             conexion, region_id=region, usuario_id=usuario.usuario_id
         ) as cursor:
             reservar_correo(cursor, un_hmac(admin), region, usuario.usuario_id)
+
+
+@pytest.mark.skipif(
+    not os.environ.get("PLANTAS_PRUEBAS_SUSCRIPTORES_CAIDOS"),
+    reason="Apaga los otros dos nodos y define "
+    "PLANTAS_PRUEBAS_SUSCRIPTORES_CAIDOS=1 para probar el plazo",
+)
+def test_si_ningun_suscriptor_confirma_el_directorio_responde_en_el_plazo(
+    conexion, admin, region, nodo_escritor
+):
+    """D-01 sección 5: con los dos suscriptores caídos, escribir el
+    directorio no se queda esperando para siempre: la API responde 503."""
+    usuario = un_usuario(admin)
+    hmac = un_hmac(admin)
+    inicio = time.monotonic()
+
+    with pytest.raises(DirectorioNoDisponible):
+        with transaccion(
+            conexion,
+            region_id=region,
+            usuario_id=usuario.usuario_id,
+            plazo_commit=1.0,
+        ) as cursor:
+            reservar_correo(cursor, hmac, region, usuario.usuario_id)
+
+    assert time.monotonic() - inicio < 5
+    # La reserva quedó confirmada en este nodo, sin la copia (D-01 §5).
+    assert admin.contar("directorio_correo", "correo_hmac", hmac) == 1
+    # Y la conexión sigue sirviendo.
+    with transaccion(conexion, region_id=region, solo_lectura=True) as cur:
+        cur.execute("SELECT 1")
+        assert cur.fetchone() == (1,)
 
 
 # --- el nodo no responde -----------------------------------------------------

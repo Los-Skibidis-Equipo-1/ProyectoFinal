@@ -17,6 +17,7 @@ inesperados sigan su camino.
     ├── ErrorDeNegocio             dato válido que la regla no permite
     │   ├── PlantaNoEncontrada
     │   ├── PlantaInactiva
+    │   ├── AlertaNoEncontrada
     │   ├── CorreoYaRegistrado
     │   └── ErrorDeAutenticacion   quién llama no pudo comprobar su identidad
     │       ├── CredencialesInvalidas
@@ -149,6 +150,17 @@ class PlantaInactiva(ErrorDeNegocio):
         )
         self.planta_id = planta_id
         self.estatus = estatus
+
+
+class AlertaNoEncontrada(ErrorDeNegocio):
+    """La alerta no existe, no es de esa persona o ya fue atendida.
+
+    Los tres casos se responden igual: así nadie averigua qué alertas ajenas
+    existen.
+    """
+
+    def __init__(self) -> None:
+        super().__init__("La alerta no existe o ya fue atendida")
 
 
 class CorreoYaRegistrado(ErrorDeNegocio):

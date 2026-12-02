@@ -83,7 +83,6 @@ Cada uno se verifica aquí en el mismo pull request que lo agrega, nunca antes.
 
 | Paquete | Se agrega en | Nota |
 |---|---|---|
-| httpx | B10 | Lo necesita el cliente de pruebas de FastAPI |
 | python-multipart, email-validator u otros que pida FastAPI | B10 a B12 | Solo si la tarea los necesita |
 | cryptography | B18 | Si la criptografía aplicada lo requiere |
 
@@ -101,6 +100,20 @@ La decisión de usar psycopg 3 y no psycopg2 está en `docs/registro-decisiones.
 | Procedencia | La versión 3.3.9 no trae atestaciones de procedencia ni se publicó con Trusted Publishing (lo avisa PyPI); es lo normal en este paquete y se compensa fijando la versión exacta y corriendo `pip-audit` |
 
 Pendiente: correr `pip install -r requirements-dev.txt` y `pip-audit -r requirements.txt` con esta versión y anotar aquí el resultado.
+
+## httpx2 (agregado en B10)
+
+Es el cliente HTTP que usa `fastapi.testclient.TestClient` para probar la API sin levantar un servidor. Solo va en `requirements-dev.txt` (no en la imagen de producción). Se comprobó el 2026-12-01:
+
+| Comprobación | Resultado |
+|---|---|
+| Nombre | `httpx2` en pypi.org. El código de `starlette/testclient.py` (Starlette 1.7, la que instala FastAPI 0.165.0) intenta primero `import httpx2` y solo si no está prueba con `httpx`; si no hay ninguno, pide `pip install httpx2` |
+| Versión | 2.17.0, publicada el 2026-11-30, la más reciente; sin versiones retiradas |
+| Python | Requiere 3.11 o más, igual que el proyecto |
+| Origen | Continuación del proyecto HTTPX (autor original Tom Christie); hoy lo mantiene Pydantic Services Inc. (repositorio `github.com/pydantic/httpx2`) |
+| Licencia | BSD-3-Clause |
+
+Pendiente (Andrea): `pip install -r requirements-dev.txt` y `pip-audit -r requirements-dev.txt`; anotar aquí el resultado. FastAPI 0.165.0 trae `pydantic` y `starlette` como dependencias indirectas; `pip-audit` las revisa.
 
 ## Dependencias indirectas
 
