@@ -96,4 +96,23 @@ Cada paquete trae otros (por ejemplo `pydantic` y `starlette` con FastAPI, y `nu
 | Componente | Imagen/Paquete | Fuente oficial | Para qué se usa |
 |------------|----------------|----------------|-----------------|
 |debian:12-slim| Imagen       |Docker Hub (hub.docker.com/_/debian)| Contenedor de debian para servidor|
+|------------|----------------|----------------|-----------------|
 |openssh-server|Paquete       |repositorios oficiales de Debian| generar y leer llaves para ssh|
+|------------|----------------|----------------|-----------------|
+| Ubuntu Server 24.04 LTS |Imagen|Canonical, Azure Marketplace|  Imagen publicada por Canonical; sistema actualizado con apt upgrade al crear la VM y unattended-upgrades activo|
+|------------|----------------|----------------|-----------------|
+|Docker Engine| Paquete apt  | https://download.docker.com/linux/ubuntu| Repositorio firmado: apt verifica cada paquete con la llave pública GPG de Docker|
+|------------|----------------|----------------|-----------------|
+|containerd.io|	Paquete app| Repositorio oficial de Docker| Dependencia de Docker Engine; misma verificación de firma|
+|------------|----------------|----------------|-----------------|
+|docker-compose-plugin| Paquete apt	| Repositorio oficial de Docker	|Necesario para el archivo de composición (lineamiento e.2)
+|------------|----------------|----------------|-----------------|
+| docker-buildx-plugin|	Paquete apt | Repositorio oficial de Docker	Instalado con Docker Engine|
+|------------|----------------|----------------|-----------------|
+| docker-ce-rootless-extras	|Paquete apt | Repositorio oficial de Docker | Dependencia recomendada de Docker Engine
+|------------|----------------|----------------|-----------------|
+|pigz| Paquete apt |Repositorio de Ubuntu | Dependencia de Docker para comprimir capas|
+|------------|----------------|----------------|-----------------|
+| unattended-upgrades | Paquete apt	| Repositorio de Ubuntu| Ya venía en la imagen; se dejó activo para parches de seguridad automáticos
+|------------|----------------|----------------|-----------------|
+|hello-world| Imagen Docker	Docker Hub | imagen oficial (library/hello-world)| Solo para comprobar la instalación; no forma parte del sistema
