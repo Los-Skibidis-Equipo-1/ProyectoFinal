@@ -13,6 +13,7 @@ from plantas.dominio.excepciones import (
     CredencialesInvalidas,
     DirectorioNoDisponible,
     ErrorDeAutenticacion,
+    ErrorDeBaseDeDatos,
     ErrorDeInfraestructura,
     ErrorDeNegocio,
     ErrorDeValidacion,
@@ -67,6 +68,7 @@ def test_los_errores_de_negocio_heredan_de_la_base(clase):
         LecturaNoGuardada,
         ArchivoNoDisponible,
         ConfiguracionInvalida,
+        ErrorDeBaseDeDatos,
     ],
 )
 def test_los_errores_de_infraestructura_heredan_de_la_base(clase):
@@ -207,6 +209,15 @@ def test_la_configuracion_invalida_dice_la_variable():
     assert "JWT_SECRET" in str(error)
 
 
+def test_el_error_de_base_de_datos_no_muestra_el_texto_de_postgres():
+    error = ErrorDeBaseDeDatos("42P01")
+    assert error.codigo_sql == "42P01"
+    assert "42P01" not in str(error)
+    assert "tabla" not in str(error).lower()
+
+
+def test_el_codigo_sql_del_error_de_base_de_datos_es_opcional():
+    assert ErrorDeBaseDeDatos().codigo_sql is None
 def test_archivo_demasiado_grande_guarda_tamano_y_maximo():
     error = ArchivoDemasiadoGrande("lecturas.csv", 60, 50)
 

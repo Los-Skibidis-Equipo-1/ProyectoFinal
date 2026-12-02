@@ -1,0 +1,473 @@
+"""Pruebas de plantas.datos.repositorio con un cursor de mentira.
+
+Revisan qué SQL y qué parámetros se mandan (en qué orden, con qué tipo) y
+cómo se convierten las filas en objetos del dominio. Que el SQL funcione de
+verdad lo comprueba tests/datos/test_integracion_postgres.py.
+"""
+
+from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
+from uuid import UUID, uuid4
+
+import pytest
+
+from plantas.datos import repositorio as repo
+from plantas.dominio.cuidado import Cuidado
+from plantas.dominio.excepciones import (
+    ErrorDeValidacion,
+    PlantaInactiva,
+    PlantaNoEncontrada,
+)
+from tests.datos.falsos import ConexionFalsa
+from tests.fabricas import (
+    CUIDADO_ID,
+    HASH_DE_MENTIRA,
+    PLANTA_ID,
+    USUARIO_ID,
+    hacer_planta,
+    hacer_usuario,
+)
+
+HMAC = "a" * 64
+AHORA = datetime.now(UTC)
+
+
+def cursor_con(*resultados, conteos=()):
+    return ConexionFalsa(resultados=resultados, conteos=conteos).cursor()
+
+
+def ultimo(cursor):
+    return cursor.conexion.eventos[-1]
+
+
+# --- usuarios ---------------------------------------------------------------
+
+
+def test_insertar_usuario_manda_todos_sus_campos_en_orden():
+    cursor = cursor_con()
+    usuario = hacer_usuario(rol="admin", activo=False)
+    repo.insertar_usuario(cursor, usuario)
+    assert ultimo(cursor) == (
+        "execute",
+        repo.SQL_INSERTAR_USUARIO,
+        (
+            2,
+            USUARIO_ID,
+            "Ana",
+            "López Pérez",
+            "ana@example.com",
+            HASH_DE_MENTIRA,
+            "admin",
+            1,
+            False,
+        ),
+    )
+
+
+def fila_de_usuario(**cambios):
+    datos = {
+        "region": 2,
+        "usuario": USUARIO_ID,
+        "nombre": "Ana",
+        "apellidos": "López",
+        "correo": "ana@example.com",
+        "hash": HASH_DE_MENTIRA,
+        "rol": "usuario",
+        "estado": 1,
+        "activo": True,
+    }
+    datos.update(cambios)
+    return tuple(datos.values())
+
+
+def test_buscar_por_correo_normaliza_el_correo_y_arma_el_usuario():
+    cursor = cursor_con([fila_de_usuario()])
+    usuario = repo.buscar_usuario_por_correo(cursor, 2, "  ANA@Example.COM ")
+    assert ultimo(cursor) == (
+        "execute",
+        repo.SQL_BUSCAR_USUARIO_POR_CORREO,
+        (2, "ana@example.com"),
+    )
+    assert usuario.usuario_id == USUARIO_ID
+    assert usuario.correo == "ana@example.com"
+    assert usuario.password_hash == HASH_DE_MENTIRA
+    assert usuario.region_id == 2
+    assert usuario.activo is True
+
+
+def test_buscar_por_correo_sin_resultado_regresa_none():
+    assert repo.buscar_usuario_por_correo(cursor_con(), 1, "a@b.co") is None
+
+
+def test_buscar_por_correo_rechaza_un_correo_malo_sin_consultar():
+    cursor = cursor_con()
+    with pytest.raises(ErrorDeValidacion):
+        repo.buscar_usuario_por_correo(cursor, 1, "no-es-correo")
+    with pytest.raises(ErrorDeValidacion):
+        repo.buscar_usuario_por_correo(cursor, 9, "a@b.co")
+    assert cursor.conexion.eventos == [("cursor",)]
+
+
+def test_obtener_usuario_filtra_por_region_y_id():
+    cursor = cursor_con([fila_de_usuario(rol="admin", activo=False)])
+    usuario = repo.obtener_usuario(cursor, 2, str(USUARIO_ID))
+    assert ultimo(cursor) == (
+        "execute",
+        repo.SQL_OBTENER_USUARIO,
+        (2, USUARIO_ID),
+    )
+    assert usuario.es_admin is True
+    assert usuario.activo is False
+
+
+def test_obtener_usuario_inexistente_regresa_none():
+    assert repo.obtener_usuario(cursor_con(), 1, uuid4()) is None
+
+
+def test_obtener_usuario_rechaza_un_id_que_no_es_uuid():
+    cursor = cursor_con()
+    with pytest.raises(ErrorDeValidacion):
+        repo.obtener_usuario(cursor, 1, "1 OR 1=1")
+    assert cursor.conexion.sqls == []
+
+
+@pytest.mark.parametrize(("conteo", "esperado"), [(1, True), (0, False)])
+def test_borrar_usuario_dice_si_habia_algo_que_borrar(conteo, esperado):
+    cursor = cursor_con(conteos=[conteo])
+    assert repo.borrar_usuario(cursor, 3, USUARIO_ID) is esperado
+    assert ultimo(cursor) == (
+        "execute",
+        repo.SQL_BORRAR_USUARIO,
+        (3, USUARIO_ID),
+    )
+
+
+# --- directorio ---
+
+
+def test_reservar_correo_guarda_el_hmac_la_region_y_el_usuario():
+    cursor = cursor_con()
+    repo.reservar_correo(cursor, HMAC, 2, str(USUARIO_ID))
+    assert ultimo(cursor) == (
+        "execute",
+        repo.SQL_RESERVAR_CORREO,
+        (HMAC, 2, USUARIO_ID),
+    )
+
+
+def test_ubicar_usuario_regresa_region_y_usuario():
+    cursor = cursor_con([(2, str(USUARIO_ID))])
+    assert repo.ubicar_usuario(cursor, HMAC) == (2, USUARIO_ID)
+    assert ultimo(cursor) == ("execute", repo.SQL_UBICAR_USUARIO, (HMAC,))
+
+
+def test_ubicar_usuario_de_un_correo_desconocido_regresa_none():
+    assert repo.ubicar_usuario(cursor_con(), HMAC) is None
+
+
+@pytest.mark.parametrize(("conteo", "esperado"), [(1, True), (0, False)])
+def test_liberar_correo_exige_el_hmac_y_el_dueno(conteo, esperado):
+    cursor = cursor_con(conteos=[conteo])
+    assert repo.liberar_correo(cursor, HMAC, USUARIO_ID) is esperado
+    assert ultimo(cursor) == (
+        "execute",
+        repo.SQL_LIBERAR_CORREO,
+        (HMAC, USUARIO_ID),
+    )
+
+
+# --- plantas ---
+
+
+def fila_de_planta(**cambios):
+    datos = {
+        "region": 2,
+        "planta": PLANTA_ID,
+        "usuario": USUARIO_ID,
+        "especie": 7,
+        "apodo": "Fiona",
+        "espacio": "casa",
+        "ubicacion": "Ventana",
+        "adquirida": date(2026, 1, 5),
+        "estatus": "activa",
+        "humedad": Decimal("45.50"),
+        "lectura": AHORA - timedelta(hours=1),
+        "sensor": True,
+    }
+    datos.update(cambios)
+    return tuple(datos.values())
+
+
+def test_insertar_planta_manda_todos_sus_campos_en_orden():
+    cursor = cursor_con()
+    planta = hacer_planta(
+        especie_id=7,
+        ubicacion_descripcion="Ventana",
+        fecha_adquisicion=date(2026, 1, 5),
+        humedad_actual=40.0,
+        fecha_ultima_lectura=datetime(2026, 11, 27, 11, 0, tzinfo=UTC),
+    )
+    repo.insertar_planta(cursor, planta)
+    assert ultimo(cursor) == (
+        "execute",
+        repo.SQL_INSERTAR_PLANTA,
+        (
+            2,
+            PLANTA_ID,
+            USUARIO_ID,
+            7,
+            "Fiona",
+            "casa",
+            "Ventana",
+            date(2026, 1, 5),
+            "activa",
+            40.0,
+            datetime(2026, 11, 27, 11, 0, tzinfo=UTC),
+        ),
+    )
+
+
+def test_la_planta_se_arma_desde_la_fila_con_decimal_y_sensor():
+    cursor = cursor_con([fila_de_planta()])
+    planta = repo.obtener_planta(cursor, 2, PLANTA_ID)
+    assert ultimo(cursor) == (
+        "execute",
+        repo.SQL_OBTENER_PLANTA,
+        (2, PLANTA_ID),
+    )
+    assert planta.planta_id == PLANTA_ID
+    assert planta.usuario_id == USUARIO_ID
+    assert planta.especie_id == 7
+    assert planta.apodo == "Fiona"
+    assert planta.tipo_espacio == "casa"
+    assert planta.ubicacion_descripcion == "Ventana"
+    assert planta.fecha_adquisicion == date(2026, 1, 5)
+    assert planta.estatus == "activa"
+    assert planta.humedad_actual == 45.5
+    assert isinstance(planta.humedad_actual, float)
+    assert planta.tiene_sensor_humedad is True
+
+
+def test_una_planta_sin_lectura_ni_sensor_ni_fecha():
+    fila = fila_de_planta(
+        humedad=None,
+        lectura=None,
+        sensor=False,
+        adquirida=None,
+        ubicacion=None,
+    )
+    planta = repo.obtener_planta(cursor_con([fila]), 2, PLANTA_ID)
+    assert planta.humedad_actual is None
+    assert planta.fecha_ultima_lectura is None
+    assert planta.tiene_sensor_humedad is False
+    assert planta.fecha_adquisicion is None
+    assert planta.ubicacion_descripcion is None
+
+
+def test_una_fecha_con_hora_se_recorta_a_fecha():
+    fila = fila_de_planta(adquirida=datetime(2026, 1, 5, 0, 0))
+    planta = repo.obtener_planta(cursor_con([fila]), 2, PLANTA_ID)
+    assert planta.fecha_adquisicion == date(2026, 1, 5)
+
+
+def test_obtener_planta_inexistente_regresa_none():
+    assert repo.obtener_planta(cursor_con(), 1, uuid4()) is None
+
+
+def test_obtener_planta_de_un_usuario_agrega_su_filtro():
+    cursor = cursor_con([fila_de_planta()])
+    repo.obtener_planta(cursor, 2, PLANTA_ID, usuario_id=str(USUARIO_ID))
+    assert ultimo(cursor) == (
+        "execute",
+        repo.SQL_OBTENER_PLANTA_DE_USUARIO,
+        (2, PLANTA_ID, USUARIO_ID),
+    )
+
+
+def test_obtener_planta_valida_los_ids_antes_de_consultar():
+    cursor = cursor_con()
+    for malo in ({"planta_id": "x"}, {"usuario_id": "x"}):
+        argumentos = {"planta_id": PLANTA_ID, **malo}
+        planta = argumentos.pop("planta_id")
+        with pytest.raises(ErrorDeValidacion):
+            repo.obtener_planta(cursor, 2, planta, **argumentos)
+    with pytest.raises(ErrorDeValidacion):
+        repo.obtener_planta(cursor, 2, "x")
+    assert cursor.conexion.sqls == []
+
+
+def test_listar_plantas_regresa_las_de_la_persona_en_orden():
+    otra = uuid4()
+    cursor = cursor_con(
+        [fila_de_planta(apodo="Ana"), fila_de_planta(planta=otra, apodo="Zoe")]
+    )
+    plantas = repo.listar_plantas(cursor, 2, USUARIO_ID)
+    assert ultimo(cursor) == (
+        "execute",
+        repo.SQL_LISTAR_PLANTAS_DE_USUARIO,
+        (2, USUARIO_ID),
+    )
+    assert [p.apodo for p in plantas] == ["Ana", "Zoe"]
+    assert plantas[1].planta_id == otra
+
+
+def test_listar_plantas_sin_resultados_es_una_lista_vacia():
+    assert repo.listar_plantas(cursor_con(), 2, USUARIO_ID) == []
+
+
+def test_cambiar_estatus_valida_y_actualiza():
+    cursor = cursor_con(conteos=[1])
+    planta = hacer_planta()
+    repo.cambiar_estatus_planta(cursor, planta, "regalada")
+    assert planta.estatus == "regalada"
+    assert ultimo(cursor) == (
+        "execute",
+        repo.SQL_CAMBIAR_ESTATUS_PLANTA,
+        ("regalada", 2, PLANTA_ID),
+    )
+
+
+def test_un_estatus_invalido_no_toca_la_base_ni_la_planta():
+    cursor = cursor_con()
+    planta = hacer_planta()
+    with pytest.raises(ErrorDeValidacion):
+        repo.cambiar_estatus_planta(cursor, planta, "volando")
+    assert planta.estatus == "activa"
+    assert cursor.conexion.sqls == []
+
+
+def test_cambiar_el_estatus_de_una_planta_que_ya_no_existe_avisa():
+    cursor = cursor_con(conteos=[0])
+    with pytest.raises(PlantaNoEncontrada):
+        repo.cambiar_estatus_planta(cursor, hacer_planta(), "fallecida")
+
+
+# --- cuidados ---
+
+
+def un_riego(**cambios):
+    datos = {
+        "region_id": 2,
+        "planta_id": PLANTA_ID,
+        "cantidad_ml": 250,
+        "notas": "Agua de lluvia",
+        "fecha_hora": AHORA - timedelta(minutes=2),
+    }
+    datos.update(cambios)
+    return Cuidado.riego(**datos)
+
+
+def test_un_riego_bloquea_la_planta_y_llama_al_procedimiento():
+    nuevo = uuid4()
+    riego = un_riego()
+    cursor = cursor_con([("activa",)], [(str(nuevo),)])
+    assert repo.registrar_cuidado(cursor, riego) == nuevo
+    assert cursor.conexion.eventos[1:] == [
+        ("execute", repo.SQL_BLOQUEAR_PLANTA, (2, PLANTA_ID)),
+        (
+            "execute",
+            repo.SQL_REGISTRAR_RIEGO,
+            (2, PLANTA_ID, 250, "Agua de lluvia", riego.fecha_hora),
+        ),
+    ]
+
+
+def test_un_cuidado_que_no_es_riego_se_inserta_con_su_id():
+    poda = Cuidado(
+        region_id=2,
+        planta_id=PLANTA_ID,
+        tipo="poda",
+        cuidado_id=CUIDADO_ID,
+        fecha_hora=AHORA - timedelta(minutes=2),
+        notas="Hojas secas",
+    )
+    cursor = cursor_con([("activa",)])
+    assert repo.registrar_cuidado(cursor, poda) == CUIDADO_ID
+    assert ultimo(cursor) == (
+        "execute",
+        repo.SQL_INSERTAR_CUIDADO,
+        (
+            2,
+            CUIDADO_ID,
+            PLANTA_ID,
+            "poda",
+            poda.fecha_hora,
+            None,
+            "Hojas secas",
+        ),
+    )
+
+
+def test_cuidar_una_planta_que_no_existe_no_inserta_nada():
+    cursor = cursor_con([])
+    with pytest.raises(PlantaNoEncontrada) as error:
+        repo.registrar_cuidado(cursor, un_riego())
+    assert (error.value.planta_id, error.value.region_id) == (PLANTA_ID, 2)
+    assert cursor.conexion.sqls == [repo.SQL_BLOQUEAR_PLANTA]
+
+
+@pytest.mark.parametrize("estatus", ["fallecida", "regalada"])
+def test_cuidar_una_planta_inactiva_no_inserta_nada(estatus):
+    cursor = cursor_con([(estatus,)])
+    with pytest.raises(PlantaInactiva) as error:
+        repo.registrar_cuidado(cursor, un_riego())
+    assert error.value.estatus == estatus
+    assert cursor.conexion.sqls == [repo.SQL_BLOQUEAR_PLANTA]
+
+
+def fila_de_cuidado(**cambios):
+    datos = {
+        "region": 2,
+        "cuidado": CUIDADO_ID,
+        "planta": PLANTA_ID,
+        "tipo": "riego",
+        "fecha": AHORA - timedelta(days=1),
+        "cantidad": 300,
+        "notas": "Con cuidado",
+    }
+    datos.update(cambios)
+    return tuple(datos.values())
+
+
+def test_listar_cuidados_arma_los_objetos_y_acota_el_limite():
+    cursor = cursor_con(
+        [fila_de_cuidado(), fila_de_cuidado(tipo="poda", cantidad=None)]
+    )
+    cuidados = repo.listar_cuidados(cursor, 2, PLANTA_ID, limite=10_000)
+    assert ultimo(cursor) == (
+        "execute",
+        repo.SQL_LISTAR_CUIDADOS,
+        (2, PLANTA_ID, repo.LIMITE_DE_CUIDADOS),
+    )
+    assert [c.tipo for c in cuidados] == ["riego", "poda"]
+    assert cuidados[0].cantidad_ml == 300
+    assert cuidados[0].notas == "Con cuidado"
+    assert cuidados[1].cantidad_ml is None
+    assert cuidados[0].cuidado_id == CUIDADO_ID
+
+
+def test_el_limite_pedido_se_respeta_si_es_menor_al_maximo():
+    cursor = cursor_con()
+    repo.listar_cuidados(cursor, 2, PLANTA_ID, limite=5)
+    assert ultimo(cursor)[2] == (2, PLANTA_ID, 5)
+
+
+def test_el_limite_por_omision_es_el_maximo():
+    cursor = cursor_con()
+    repo.listar_cuidados(cursor, 2, PLANTA_ID)
+    assert ultimo(cursor)[2][2] == repo.LIMITE_DE_CUIDADOS == 200
+
+
+@pytest.mark.parametrize("limite", [0, -3, "x", None])
+def test_un_limite_invalido_no_consulta(limite):
+    cursor = cursor_con()
+    with pytest.raises(ErrorDeValidacion):
+        repo.listar_cuidados(cursor, 2, PLANTA_ID, limite=limite)
+    assert cursor.conexion.sqls == []
+
+
+def test_todas_las_funciones_reciben_el_uuid_ya_validado():
+    """Un id con otro formato se normaliza a UUID antes de mandarse."""
+    cursor = cursor_con()
+    repo.listar_cuidados(cursor, 2, str(PLANTA_ID).upper())
+    assert isinstance(ultimo(cursor)[2][1], UUID)

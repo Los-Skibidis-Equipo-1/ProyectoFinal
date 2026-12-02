@@ -188,3 +188,46 @@ Usamos dos criterios, porque responden preguntas distintas.
 - **Retraso de replicación y cambio de suscripción:** se miden y prueban en A12.
 - **Borrado de datos personales (B20):** Andrea y Alexa deben decidir si al cancelar cuenta se borra o se anonimiza, y qué queda en la auditoría local. Hoy el esquema borra en cascada.
 - **Confirmación final:** la medición de A13 y la carga de A16 y A18 confirman o corrigen la opción B.
+
+---
+
+## D-02: Controlador de PostgreSQL y reglas de la capa de datos
+
+- **Fecha:** 2026-12-01
+- **Tarea:** B9 (Closes #29)
+- **Hecha por:** Andrea, con ayuda de IA (ver `docs/bitacora-ia.md`)
+- **Revisa:** Alexa
+- **Estado:** aceptada. Deja un pendiente para B10 (sección 4).
+
+### 1. Decisión
+
+La API usa **psycopg 3** (`psycopg[binary]==3.3.9`) a través de la interfaz estándar DB-API 2.0, que es lo que pide el issue B9. El código está en `api/plantas/datos/postgres.py` (conexión, transacciones y traducción de errores) y `api/plantas/datos/repositorio.py` (consultas).
+
+### 2. Por qué psycopg 3
+
+- Es la versión vigente del controlador y manda los parámetros al servidor por separado del texto SQL, así que los datos del usuario nunca se mezclan con la consulta.
+- Sus errores traen el código SQLSTATE y el nombre de la restricción violada. Con eso se distingue un correo repetido (`23505` en la restricción del correo) de cualquier otro error único, y se traducen los errores de A5 (`P0002`, `23514`) a nuestras excepciones.
+- `[binary]` incluye la biblioteca de PostgreSQL ya compilada: en Windows con Python 3.13 no hay que instalar PostgreSQL ni un compilador.
+- **Alternativas descartadas:** `psycopg2` es la versión anterior del mismo proyecto, y para código nuevo conviene la vigente. `asyncpg` tiene su propia interfaz y no sigue DB-API 2.0.
+
+### 3. Reglas de la capa de datos
+
+1. **Todo con parámetros.** Cada `execute` recibe una constante `SQL_*` del módulo y los valores aparte. Una prueba (`tests/datos/test_sql_revision.py`) lee el código de todo el paquete y falla si alguien arma SQL con f-strings, `+`, `%` o `.format`.
+2. **Una operación, una transacción.** `transaccion()` hace `commit` si todo salió bien y `rollback` si algo falló a la mitad. Las pruebas con PostgreSQL de verdad comprueban que un error a medias no deja filas ni registros de auditoría.
+3. **Todo fija `app.usuario_id`.** Al abrir la transacción se manda `set_config('app.usuario_id', <uuid>, true)`: el UUID se valida antes y viaja como parámetro. El `true` limita el valor a la transacción, así que una conexión reutilizada no hereda el usuario anterior. El trigger de auditoría (A6) lo copia a `auditoria.usuario_app`. La única excepción son las transacciones declaradas `solo_lectura`, que PostgreSQL no deja escribir.
+4. **Toda consulta a una tabla fragmentada filtra por `region_id`** (usuario, planta, sensor, cuidado, alerta). La misma prueba automática lo revisa en cada constante `SQL_*`, también las que agreguen B10 y B11.
+5. **Los errores se traducen y no se copian.** El texto de PostgreSQL puede traer nombres de tablas o datos personales, así que a la excepción solo pasa el código SQLSTATE y el nombre de la restricción.
+6. **Límites de tiempo en el servidor:** 5 s para conectar, 10 s por consulta, 5 s esperando un bloqueo y 15 s de transacción abierta sin actividad. Un nodo que no responde, que quedó en solo lectura (A12) o sin conexiones libres es `NodoNoDisponible` (503).
+7. **Dirección de cada nodo.** `NODO_*_HOST` es la dirección que los nodos usan entre sí (`pg-norte`, dentro de Docker; la usan los scripts de A11 y A12). Si la API corre en otro lado, por ejemplo en tu computadora con el laboratorio, se le da la suya en `API_NODO_*_HOST` y `API_NODO_*_PUERTO`. Sin ellas usa `NODO_*_HOST` y el puerto 5432.
+
+### 4. Lo que apareció al probar contra PostgreSQL 16
+
+**El `COMMIT` del directorio puede esperar sin límite.** En una prueba con PostgreSQL 16 de un solo nodo, con `synchronous_standby_names` apuntando a dos suscriptores que no existían, un `COMMIT` que escribe en `directorio_correo` quedó esperando más de dos minutos aunque la conexión tenía `statement_timeout` de 10 s. Es el caso «se caen los dos suscriptores» de D-01 sección 5, y ahí dijimos que *la API pone un timeout y responde 503*. Esa promesa no la cumple PostgreSQL por sí solo: hay que ponerla en la API.
+
+Lo que falta en B10: al registrar o dar de baja una cuenta, la API debe poner un plazo propio al `COMMIT` del directorio (cancelar la consulta desde otro hilo y revisar el aviso que PostgreSQL manda) y responder 503 con `DirectorioNoDisponible`. Como dice D-01, la fila puede haberse guardado en el nodo sin confirmación y la limpia la revisión de huérfanas (sección 6).
+
+### 5. Pendientes
+
+- **B10:** el plazo del `COMMIT` del directorio (sección 4).
+- **Conexiones:** hoy cada petición abre y cierra la suya, y `plantas_api` permite 50 a la vez. Si la carga lo pide se agrega un pool (`psycopg_pool` es un paquete aparte y se verificaría en `docs/dependencias.md`).
+- **Otras restricciones únicas** (por ejemplo, un sensor repetido) salen hoy como `ErrorDeBaseDeDatos` (503). Cuando haya rutas de sensores se agrega una excepción de conflicto (409).

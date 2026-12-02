@@ -262,3 +262,18 @@ class ConfiguracionInvalida(ErrorDeInfraestructura):
     def __init__(self, variable: str, motivo: str) -> None:
         super().__init__(f"Configuración inválida en {variable}: {motivo}")
         self.variable = variable
+
+
+class ErrorDeBaseDeDatos(ErrorDeInfraestructura):
+    """PostgreSQL falló de una forma que la API no esperaba.
+
+    Es el último recurso de la traducción de errores (B9): lo que no es un
+    dato inválido, una regla de negocio ni un nodo caído. El mensaje es
+    genérico a propósito; el texto de PostgreSQL puede traer nombres de
+    tablas o fragmentos de datos y no debe llegar al cliente. Solo se guarda
+    el código SQLSTATE (por ejemplo ``42P01``) para la bitácora.
+    """
+
+    def __init__(self, codigo_sql: str | None = None) -> None:
+        super().__init__("La base de datos no pudo completar la operación")
+        self.codigo_sql = codigo_sql

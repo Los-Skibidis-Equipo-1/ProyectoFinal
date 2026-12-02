@@ -10,6 +10,7 @@ Estado de la revisión (B1): las 11 versiones se instalaron sin errores y `pip-a
 |---|---|---|---|---|
 | fastapi | 0.165.0 | [pypi.org/project/fastapi](https://pypi.org/project/fastapi/) · [github.com/fastapi/fastapi](https://github.com/fastapi/fastapi) | API REST y documentación OpenAPI | B10, B12 |
 | uvicorn | 0.54.0 | [pypi.org/project/uvicorn](https://pypi.org/project/uvicorn/) · [uvicorn.dev](https://uvicorn.dev/) | Servidor que ejecuta la API | B10 |
+| psycopg[binary] | 3.3.9 | [pypi.org/project/psycopg](https://pypi.org/project/psycopg/) · [pypi.org/project/psycopg-binary](https://pypi.org/project/psycopg-binary/) · [github.com/psycopg/psycopg](https://github.com/psycopg/psycopg) | Conexión a PostgreSQL con DB-API 2.0 (`psycopg` trae el controlador y `[binary]` la biblioteca libpq ya compilada) | B9, B10 |
 | pymongo | 4.19.0 | [pypi.org/project/pymongo](https://pypi.org/project/pymongo/) · [github.com/mongodb/mongo-python-driver](https://github.com/mongodb/mongo-python-driver) | Lecturas de sensores en MongoDB | B14 |
 | pandas | 3.0.5 | [pypi.org/project/pandas](https://pypi.org/project/pandas/) · [pandas.pydata.org](https://pandas.pydata.org/) | Limpieza y análisis de datos | B8, B16 |
 | matplotlib | 3.11.2 | [pypi.org/project/matplotlib](https://pypi.org/project/matplotlib/) · [matplotlib.org](https://matplotlib.org/) | Las tres gráficas del análisis | B16 |
@@ -82,10 +83,24 @@ Cada uno se verifica aquí en el mismo pull request que lo agrega, nunca antes.
 
 | Paquete | Se agrega en | Nota |
 |---|---|---|
-| Controlador de PostgreSQL (psycopg) | B9 | DB-API 2.0. Elegir `psycopg` (versión 3) o `psycopg2` y anotar la decisión en `docs/registro-decisiones.md`. Los errores de A5 (`P0002` y `23514`) llegan como excepciones del controlador |
 | httpx | B10 | Lo necesita el cliente de pruebas de FastAPI |
 | python-multipart, email-validator u otros que pida FastAPI | B10 a B12 | Solo si la tarea los necesita |
 | cryptography | B18 | Si la criptografía aplicada lo requiere |
+
+## psycopg (agregado en B9)
+
+La decisión de usar psycopg 3 y no psycopg2 está en `docs/registro-decisiones.md` (D-02). Lo que se comprobó el 2026-12-01 en pypi.org:
+
+| Comprobación | Resultado |
+|---|---|
+| Nombre | `psycopg` es el controlador y `psycopg-binary` su componente compilado; `pip install "psycopg[binary]"` instala los dos con versiones que coinciden |
+| Versión | `psycopg` 3.3.9 y `psycopg-binary` 3.3.9, publicadas el 2026-11-12, las más recientes; sin versiones retiradas (yanked) |
+| Python | Requiere 3.10 o más; el proyecto usa 3.11 o más |
+| Windows | `psycopg_binary-3.3.9-cp313-cp313-win_amd64.whl` (Python 3.13 en Windows de 64 bits, como en nuestras computadoras) |
+| Licencia | LGPL-3.0: se usa como biblioteca, sin modificarla |
+| Procedencia | La versión 3.3.9 no trae atestaciones de procedencia ni se publicó con Trusted Publishing (lo avisa PyPI); es lo normal en este paquete y se compensa fijando la versión exacta y corriendo `pip-audit` |
+
+Pendiente: correr `pip install -r requirements-dev.txt` y `pip-audit -r requirements.txt` con esta versión y anotar aquí el resultado.
 
 ## Dependencias indirectas
 
