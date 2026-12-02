@@ -9,7 +9,8 @@ inesperados sigan su camino.
     │   ├── CampoVacio
     │   ├── TipoDeDatoInvalido
     │   ├── ValorFueraDeRango
-    │   │   └── LecturaFueraDeRango
+    │   │   ├── LecturaFueraDeRango
+    │   │   └── ArchivoDemasiadoGrande
     │   ├── OpcionNoPermitida
     │   ├── FormatoInvalido
     │   └── FechaInvalida
@@ -26,6 +27,7 @@ inesperados sigan su camino.
         ├── NodoNoDisponible
         ├── DirectorioNoDisponible
         ├── LecturaNoGuardada
+        ├── ArchivoNoDisponible
         └── ConfiguracionInvalida
 
 El atributo ``sqlstate`` relaciona cada excepción con el error que devuelve
@@ -89,6 +91,23 @@ class LecturaFueraDeRango(ValorFueraDeRango):
     atrapa esta, pero se puede distinguir una lectura mala de un dato mal
     capturado por una persona.
     """
+
+
+class ArchivoDemasiadoGrande(ValorFueraDeRango):
+    """Un archivo de entrada pasa del tamaño máximo permitido.
+
+    Se rechaza antes de leerlo: un archivo enorme (o hecho a propósito) no
+    debe llenar la memoria del servidor.
+    """
+
+    def __init__(self, nombre: str, tamano: int, maximo: int) -> None:
+        super().__init__(
+            f"El archivo {nombre} pesa {tamano} bytes y el máximo es {maximo}",
+            "archivo",
+            nombre,
+        )
+        self.tamano = tamano
+        self.maximo = maximo
 
 
 class OpcionNoPermitida(ErrorDeValidacion):
@@ -230,6 +249,19 @@ class LecturaNoGuardada(ErrorDeInfraestructura):
         )
         self.sensor_id = sensor_id
         self.intentos = intentos
+
+
+class ArchivoNoDisponible(ErrorDeInfraestructura):
+    """No se pudo leer o escribir un archivo (no existe, sin permiso, disco).
+
+    Solo lleva el nombre del archivo, no la ruta completa: el mensaje puede
+    llegar al cliente y no debe revelar cómo está organizado el servidor.
+    """
+
+    def __init__(self, nombre: str, motivo: str) -> None:
+        super().__init__(f"No se pudo usar el archivo {nombre}: {motivo}")
+        self.nombre = nombre
+        self.motivo = motivo
 
 
 class ConfiguracionInvalida(ErrorDeInfraestructura):
