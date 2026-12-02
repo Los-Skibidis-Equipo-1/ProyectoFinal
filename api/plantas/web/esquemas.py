@@ -63,6 +63,17 @@ class SesionSalida(BaseModel):
     usuario: UsuarioSalida
 
 
+# --- administración -------------------------------------------------------
+
+
+class ActivoEntrada(_Entrada):
+    activo: bool
+
+
+class UsuarioAdminSalida(UsuarioSalida):
+    activo: bool
+
+
 # --- catálogo ---------------------------------------------------------------
 
 

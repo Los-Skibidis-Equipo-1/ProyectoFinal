@@ -33,6 +33,7 @@ from plantas.dominio.excepciones import (  # noqa: E402
 )
 from plantas.seguridad.tokens import ServicioDeTokens  # noqa: E402
 from plantas.web.aplicacion import (  # noqa: E402
+    CUERPO_MAXIMO,
     Servicios,
     crear_app,
     servicios_desde_entorno,
@@ -46,36 +47,13 @@ from tests.fabricas import (  # noqa: E402
     hacer_planta,
     hacer_usuario,
 )
-from tests.servicios.falsos import LLAVE_HMAC, LLAVE_JWT  # noqa: E402
+from tests.servicios.falsos import (  # noqa: E402
+    LLAVE_HMAC,
+    LLAVE_JWT,
+    Falso,
+)
 
 CLAVE = "una-contraseña-larga"
-
-
-class Falso:
-    """Servicio falso: anota las llamadas y responde lo que se le configure.
-
-    ``respuestas[nombre]`` puede ser un valor o una excepción (se lanza).
-    """
-
-    def __init__(self, respuestas=None):
-        self.llamadas = []
-        self.respuestas = dict(respuestas or {})
-
-    def __getattr__(self, nombre):
-        if nombre.startswith("_"):
-            raise AttributeError(nombre)
-
-        def metodo(*args, **kwargs):
-            self.llamadas.append((nombre, args, kwargs))
-            respuesta = self.respuestas.get(nombre)
-            if isinstance(respuesta, BaseException):
-                raise respuesta
-            return respuesta
-
-        return metodo
-
-    def ultima(self, nombre):
-        return [c for c in self.llamadas if c[0] == nombre][-1]
 
 
 @pytest.fixture
@@ -101,8 +79,20 @@ def jardin():
 
 
 @pytest.fixture
-def cliente(cuentas, jardin, tokens):
-    app = crear_app(Servicios(cuentas=cuentas, jardin=jardin, tokens=tokens))
+def administracion():
+    return Falso()
+
+
+@pytest.fixture
+def cliente(cuentas, jardin, administracion, tokens):
+    app = crear_app(
+        Servicios(
+            cuentas=cuentas,
+            jardin=jardin,
+            administracion=administracion,
+            tokens=tokens,
+        )
+    )
     # raise_server_exceptions=False: un error inesperado debe verse como lo
     # verá el cliente (500), no como excepción dentro de la prueba.
     return TestClient(app, raise_server_exceptions=False)
@@ -435,7 +425,7 @@ def test_los_textos_muy_largos_se_rechazan_sin_llegar_al_servicio(
     cliente, cuentas
 ):
     respuesta = cliente.post(
-        "/registro", json={**REGISTRO, "password": "x" * 100_000}
+        "/registro", json={**REGISTRO, "password": "x" * 129}
     )
     assert respuesta.status_code == 422
     assert cuentas.llamadas == []
@@ -860,3 +850,47 @@ def test_el_arranque_sin_llaves_falla_de_inmediato(monkeypatch):
 
     with pytest.raises(ConfiguracionInvalida):
         crear_app_desde_entorno()
+
+
+# --- tamaño del cuerpo -------------------------------------------------------
+
+
+def test_un_cuerpo_mayor_al_tope_es_413_y_no_llega_al_servicio(
+    cliente, cuentas
+):
+    respuesta = cliente.post(
+        "/sesion",
+        content=b"x" * (CUERPO_MAXIMO + 1),
+        headers={"Content-Type": "application/json"},
+    )
+
+    assert respuesta.status_code == 413
+    assert respuesta.json() == {
+        "detalle": "El cuerpo de la petición es demasiado grande",
+        "campo": None,
+    }
+    assert respuesta.headers["cache-control"] == "no-store"
+    assert cuentas.llamadas == []
+
+
+def test_un_cuerpo_justo_en_el_tope_si_se_lee(cliente, cuentas):
+    respuesta = cliente.post(
+        "/sesion",
+        content=b"x" * CUERPO_MAXIMO,
+        headers={"Content-Type": "application/json"},
+    )
+
+    # Pasó el límite de tamaño; lo para el JSON inválido, no el tamaño.
+    assert respuesta.status_code == 422
+    assert cuentas.llamadas == []
+
+
+@pytest.mark.parametrize("valor", ["abc", "-5", "1e9", "12 34", "0x10"])
+def test_un_content_length_raro_es_413(cliente, valor):
+    respuesta = cliente.post(
+        "/sesion",
+        content=b"{}",
+        headers={"Content-Type": "application/json", "Content-Length": valor},
+    )
+
+    assert respuesta.status_code == 413

@@ -26,3 +26,30 @@ class NodosFalsos:
         if region_id in self.fallas:
             raise self.fallas[region_id]
         yield self.cursor
+
+
+class Falso:
+    """Servicio falso: anota las llamadas y responde lo que se le configure.
+
+    ``respuestas[nombre]`` puede ser un valor o una excepción (se lanza).
+    """
+
+    def __init__(self, respuestas=None):
+        self.llamadas = []
+        self.respuestas = dict(respuestas or {})
+
+    def __getattr__(self, nombre):
+        if nombre.startswith("_"):
+            raise AttributeError(nombre)
+
+        def metodo(*args, **kwargs):
+            self.llamadas.append((nombre, args, kwargs))
+            respuesta = self.respuestas.get(nombre)
+            if isinstance(respuesta, BaseException):
+                raise respuesta
+            return respuesta
+
+        return metodo
+
+    def ultima(self, nombre):
+        return [c for c in self.llamadas if c[0] == nombre][-1]
