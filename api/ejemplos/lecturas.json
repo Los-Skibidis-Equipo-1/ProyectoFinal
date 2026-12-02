@@ -1,0 +1,53 @@
+[
+  {
+    "sensor_id": "a1a1a1a1-0000-4000-8000-000000000001",
+    "planta_id": "b2b2b2b2-0000-4000-8000-000000000001",
+    "region_id": 2,
+    "tipo": "humedad",
+    "timestamp": "2026-11-27T08:00:00Z",
+    "humedad_suelo_pct": 45.5
+  },
+  {
+    "sensor_id": "a1a1a1a1-0000-4000-8000-000000000002",
+    "planta_id": "b2b2b2b2-0000-4000-8000-000000000001",
+    "region_id": 2,
+    "tipo": "ambiente",
+    "timestamp": "2026-11-27T08:00:00Z",
+    "temperatura_c": 22.5,
+    "humedad_relativa_pct": 55.0
+  },
+  {
+    "sensor_id": "a1a1a1a1-0000-4000-8000-000000000001",
+    "planta_id": "b2b2b2b2-0000-4000-8000-000000000001",
+    "region_id": 2,
+    "tipo": "humedad",
+    "timestamp": "2026-11-27T12:00:00Z",
+    "humedad_suelo_pct": 38.0
+  },
+  {
+    "sensor_id": "a1a1a1a1-0000-4000-8000-000000000002",
+    "planta_id": "b2b2b2b2-0000-4000-8000-000000000001",
+    "region_id": 2,
+    "tipo": "ambiente",
+    "timestamp": "2026-11-27T12:00:00Z",
+    "temperatura_c": 24.0,
+    "humedad_relativa_pct": 50.5
+  },
+  {
+    "sensor_id": "a1a1a1a1-0000-4000-8000-000000000001",
+    "planta_id": "b2b2b2b2-0000-4000-8000-000000000001",
+    "region_id": 2,
+    "tipo": "humedad",
+    "timestamp": "2026-11-27T16:00:00Z",
+    "humedad_suelo_pct": 61.2
+  },
+  {
+    "sensor_id": "a1a1a1a1-0000-4000-8000-000000000002",
+    "planta_id": "b2b2b2b2-0000-4000-8000-000000000001",
+    "region_id": 2,
+    "tipo": "ambiente",
+    "timestamp": "2026-11-27T16:00:00Z",
+    "temperatura_c": 19.8,
+    "humedad_relativa_pct": 65.0
+  }
+]
