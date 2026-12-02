@@ -23,6 +23,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from plantas.dominio.excepciones import (
+    AccesoDenegado,
     AlertaNoEncontrada,
     CorreoYaRegistrado,
     DirectorioNoDisponible,
@@ -34,6 +35,7 @@ from plantas.dominio.excepciones import (
     NodoNoDisponible,
     PlantaInactiva,
     PlantaNoEncontrada,
+    UsuarioNoEncontrado,
 )
 
 registro = logging.getLogger("plantas.web")
@@ -41,6 +43,8 @@ registro = logging.getLogger("plantas.web")
 MENSAJE_401 = "Credenciales inválidas o sesión vencida"
 MENSAJE_503 = "El servicio no está disponible por ahora; intenta de nuevo"
 MENSAJE_500 = "Error interno"
+MENSAJE_403 = "No tienes permiso para hacer esto"
+MENSAJE_413 = "El cuerpo de la petición es demasiado grande"
 MENSAJE_422 = "Los datos enviados no son válidos"
 
 
@@ -78,6 +82,10 @@ async def _validacion_del_dominio(
 async def _no_encontrado(_: Request, error: ErrorDeNegocio) -> JSONResponse:
     # Una planta o alerta ajena responde igual que una inexistente.
     return _respuesta(404, "No se encontró lo que pides")
+
+
+async def _prohibido(_: Request, error: AccesoDenegado) -> JSONResponse:
+    return _respuesta(403, MENSAJE_403)
 
 
 async def _conflicto(_: Request, error: ErrorDeNegocio) -> JSONResponse:
@@ -135,6 +143,8 @@ def registrar_manejadores(app: FastAPI) -> None:
     app.add_exception_handler(ErrorDeValidacion, _validacion_del_dominio)
     app.add_exception_handler(PlantaNoEncontrada, _no_encontrado)
     app.add_exception_handler(AlertaNoEncontrada, _no_encontrado)
+    app.add_exception_handler(UsuarioNoEncontrado, _no_encontrado)
+    app.add_exception_handler(AccesoDenegado, _prohibido)
     app.add_exception_handler(PlantaInactiva, _conflicto)
     app.add_exception_handler(CorreoYaRegistrado, _conflicto)
     app.add_exception_handler(ErrorDeAutenticacion, _autenticacion)

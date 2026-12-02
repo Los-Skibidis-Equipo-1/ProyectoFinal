@@ -9,11 +9,11 @@ FastAPI corre las funciones ``def`` en un hilo aparte, sin frenar el resto.
 from typing import TYPE_CHECKING, Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Request, status
+from fastapi import APIRouter, Depends, Path, Query, Request, status
 
 from plantas.seguridad.tokens import DatosDelToken
 from plantas.web import esquemas as e
-from plantas.web.seguridad import sesion_actual
+from plantas.web.seguridad import administrador_actual, sesion_actual
 
 if TYPE_CHECKING:
     from plantas.web.aplicacion import Servicios
@@ -21,6 +21,7 @@ if TYPE_CHECKING:
 router = APIRouter()
 
 Sesion = Annotated[DatosDelToken, Depends(sesion_actual)]
+Administrador = Annotated[DatosDelToken, Depends(administrador_actual)]
 
 _RESPUESTAS_PRIVADAS = {
     401: {"model": e.ErrorSalida, "description": "Falta o no vale el token"},
@@ -283,4 +284,51 @@ def alertas(
 def atender_alerta(alerta_id: UUID, sesion: Sesion, peticion: Request) -> None:
     _servicios(peticion).jardin.atender_alerta(
         sesion.region_id, sesion.usuario_id, alerta_id
+    )
+
+
+# --- administración (solo rol admin, releído de la base) ---------------------
+
+_RESPUESTAS_DE_ADMIN = {
+    **_RESPUESTAS_PRIVADAS,
+    403: {"model": e.ErrorSalida, "description": "No eres administrador"},
+}
+
+
+@router.get(
+    "/admin/regiones/{region_id}/usuarios",
+    tags=["administración"],
+    response_model=list[e.UsuarioAdminSalida],
+    summary="Usuarios de una región (hasta 200)",
+    responses=_RESPUESTAS_DE_ADMIN,
+)
+def admin_listar_usuarios(
+    region_id: Annotated[int, Path(ge=1, le=3)],
+    sesion: Administrador,
+    peticion: Request,
+):
+    return _servicios(peticion).administracion.listar_usuarios(
+        sesion.usuario_id, region_id
+    )
+
+
+@router.patch(
+    "/admin/regiones/{region_id}/usuarios/{usuario_id}",
+    tags=["administración"],
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Activar o desactivar una cuenta",
+    responses={
+        **_RESPUESTAS_DE_ADMIN,
+        404: {"model": e.ErrorSalida, "description": "El usuario no existe"},
+    },
+)
+def admin_cambiar_activo(
+    region_id: Annotated[int, Path(ge=1, le=3)],
+    usuario_id: UUID,
+    datos: e.ActivoEntrada,
+    sesion: Administrador,
+    peticion: Request,
+) -> None:
+    _servicios(peticion).administracion.cambiar_activo(
+        sesion.usuario_id, region_id, usuario_id, datos.activo
     )

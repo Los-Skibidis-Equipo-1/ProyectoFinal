@@ -15,16 +15,29 @@ from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
 
 from fastapi import FastAPI, Request, Response
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from plantas.seguridad.correo import CalculadoraDeHmac
 from plantas.seguridad.tokens import ServicioDeTokens
+from plantas.servicios.administracion import ServicioDeAdministracion
 from plantas.servicios.cuentas import ServicioDeCuentas
 from plantas.servicios.jardin import ServicioDePlantas
 from plantas.servicios.nodos import Nodos
-from plantas.web.errores import registrar_manejadores
+from plantas.web.cors import (
+    CABECERAS_PERMITIDAS,
+    METODOS_PERMITIDOS,
+    SEGUNDOS_EN_CACHE,
+    ConfiguracionCors,
+)
+from plantas.web.errores import MENSAJE_413, registrar_manejadores
 from plantas.web.rutas import router
 
 VERSION = "0.1.0"
+# Ninguna petición de la API necesita más de unos cientos de bytes; 64 KiB
+# deja margen de sobra. Es un tope sobre la cabecera Content-Length: una
+# petición «chunked» sin tamaño lo debe frenar el servidor de enfrente.
+CUERPO_MAXIMO = 64 * 1024
 
 
 @dataclass(frozen=True)
@@ -33,6 +46,7 @@ class Servicios:
 
     cuentas: ServicioDeCuentas
     jardin: ServicioDePlantas
+    administracion: ServicioDeAdministracion
     tokens: ServicioDeTokens
 
 
@@ -49,6 +63,7 @@ def servicios_desde_entorno(
             nodos, CalculadoraDeHmac.desde_entorno(datos), tokens
         ),
         jardin=ServicioDePlantas(nodos),
+        administracion=ServicioDeAdministracion(nodos),
         tokens=tokens,
     )
 
@@ -64,7 +79,22 @@ async def _cabeceras_de_seguridad(
     return respuesta
 
 
-def crear_app(servicios: Servicios) -> FastAPI:
+async def _limitar_cuerpo(
+    peticion: Request, siguiente: Callable[[Request], Awaitable[Response]]
+) -> Response:
+    """413 si la petición declara un cuerpo mayor al tope o un tamaño raro."""
+    declarado = peticion.headers.get("content-length")
+    if declarado is not None and (
+        not (declarado.isascii() and declarado.isdigit())
+        or int(declarado) > CUERPO_MAXIMO
+    ):
+        return JSONResponse({"detalle": MENSAJE_413, "campo": None}, 413)
+    return await siguiente(peticion)
+
+
+def crear_app(
+    servicios: Servicios, cors: ConfiguracionCors | None = None
+) -> FastAPI:
     app = FastAPI(
         title="API de cuidado de plantas",
         version=VERSION,
@@ -76,7 +106,23 @@ def crear_app(servicios: Servicios) -> FastAPI:
         ),
     )
     app.state.servicios = servicios
+    app.middleware("http")(_limitar_cuerpo)
     app.middleware("http")(_cabeceras_de_seguridad)
     registrar_manejadores(app)
     app.include_router(router)
+    _poner_cors(app, ConfiguracionCors(origenes=()) if cors is None else cors)
     return app
+
+
+def _poner_cors(app: FastAPI, cors: ConfiguracionCors) -> None:
+    """Se agrega al final para que sea la capa de más afuera: así hasta un
+    401 o un 413 llevan las cabeceras CORS y el navegador puede leerlos."""
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=list(cors.origenes),
+        allow_origin_regex=cors.patron_localhost,
+        allow_credentials=False,
+        allow_methods=list(METODOS_PERMITIDOS),
+        allow_headers=list(CABECERAS_PERMITIDAS),
+        max_age=SEGUNDOS_EN_CACHE,
+    )

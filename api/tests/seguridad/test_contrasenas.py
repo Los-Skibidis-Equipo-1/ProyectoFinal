@@ -39,7 +39,7 @@ def _b64_a_bytes(texto):
     return base64.urlsafe_b64decode(texto + "=" * (-len(texto) % 4))
 
 
-# --- el hash ---------------------------------------------------------------
+# --- el hash -----------------------------------------------------------------
 
 
 def test_el_hash_tiene_el_formato_y_los_parametros_esperados():
@@ -88,7 +88,7 @@ def test_es_realmente_scrypt_con_la_sal_guardada():
     assert _b64_a_bytes(partes[5]) == esperado
 
 
-# --- verificar -------------------------------------------------------------
+# --- verificar ---------------------------------------------------------------
 
 
 def test_la_contrasena_correcta_se_verifica():
@@ -166,7 +166,7 @@ def test_la_comparacion_es_en_tiempo_constante():
     assert comparar.call_count == 2
 
 
-# --- contraseñas nuevas ----------------------------------------------------
+# --- contraseñas nuevas ------------------------------------------------------
 
 
 @pytest.mark.parametrize(
@@ -230,7 +230,7 @@ def test_la_contrasena_de_un_error_no_sale_en_repr_ni_en_str():
     assert secreta not in repr(error.value.__dict__)
 
 
-# --- parámetros de costo ---------------------------------------------------
+# --- parámetros de costo -----------------------------------------------------
 
 
 @pytest.mark.parametrize(
@@ -261,7 +261,7 @@ def test_un_hash_de_menor_costo_pide_recalcularse():
     assert necesita_rehash(mayor) is False
 
 
-# --- hash guardado dañado --------------------------------------------------
+# --- hash guardado dañado ----------------------------------------------------
 
 
 def _con_cambio(posicion, valor):
@@ -314,3 +314,30 @@ def test_el_error_del_hash_danado_no_repite_el_hash_ni_la_contrasena():
         verificar_contrasena(CLAVE, "scrypt$basura")
     assert "basura" not in str(error.value)
     assert CLAVE not in str(error.value)
+
+
+# --- surrogates sueltos (B11) ------------------------------------------------
+
+
+def test_una_contrasena_con_un_surrogate_suelto_se_rechaza_sin_repetirla():
+    mala = "contraseña-\ud800-larga"
+
+    with pytest.raises(FormatoInvalido) as error:
+        validar_contrasena_nueva(mala)
+
+    assert mala not in str(error.value)
+    with pytest.raises(FormatoInvalido):
+        hashear_contrasena(mala)
+
+
+def test_verificar_con_un_surrogate_suelto_da_falso_y_no_revienta():
+    guardado = hashear_contrasena("una-contraseña-larga", n=16, r=1, p=1)
+
+    assert verificar_contrasena("contraseña-\ud800-larga", guardado) is False
+
+
+def test_el_nul_en_una_contrasena_se_acepta_como_cualquier_caracter():
+    guardado = hashear_contrasena("clave\x00con-nulo", n=16, r=1, p=1)
+
+    assert verificar_contrasena("clave\x00con-nulo", guardado)
+    assert not verificar_contrasena("clave", guardado)

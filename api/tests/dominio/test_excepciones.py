@@ -5,6 +5,7 @@ from uuid import UUID
 import pytest
 
 from plantas.dominio.excepciones import (
+    AccesoDenegado,
     AlertaNoEncontrada,
     ArchivoDemasiadoGrande,
     ArchivoNoDisponible,
@@ -29,6 +30,7 @@ from plantas.dominio.excepciones import (
     TipoDeDatoInvalido,
     TokenExpirado,
     TokenInvalido,
+    UsuarioNoEncontrado,
     ValorFueraDeRango,
 )
 
@@ -243,3 +245,16 @@ def test_archivo_no_disponible_dice_el_nombre_y_el_motivo():
     assert "lecturas.csv" in error.mensaje
     assert "no existe" in error.mensaje
     assert error.sqlstate is None
+
+
+def test_usuario_no_encontrado_es_de_negocio():
+    error = UsuarioNoEncontrado()
+    assert isinstance(error, ErrorDeNegocio)
+    assert "no existe" in str(error)
+
+
+def test_acceso_denegado_es_de_negocio_y_no_dice_que_rol_haria_falta():
+    error = AccesoDenegado()
+    assert isinstance(error, ErrorDeNegocio)
+    assert not isinstance(error, ErrorDeAutenticacion)
+    assert "admin" not in str(error).lower()

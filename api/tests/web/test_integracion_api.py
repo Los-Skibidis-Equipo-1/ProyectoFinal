@@ -370,3 +370,267 @@ def test_si_el_nodo_del_usuario_no_responde_se_libera_la_reserva(
     assert admin.contar("directorio_correo", "correo_hmac", hmac) == 0
     # Y el correo queda libre para registrarse cuando el nodo vuelva.
     assert admin.contar("usuario", "correo", correo) == 0
+
+
+# --- B11: roles, administración y entradas hostiles --------------------------
+
+
+def volver_admin(admin, persona):
+    """Lo que haría una persona con acceso a la base (plantas_admin)."""
+    admin.consultar(
+        "UPDATE usuario SET rol = 'admin' WHERE region_id = %s "
+        "AND usuario_id = %s RETURNING 1",
+        (admin.region, persona.usuario_id),
+    )
+    persona.cabeceras = persona._entrar(persona.correo)
+
+
+def test_un_usuario_comun_no_entra_a_las_rutas_de_administracion(
+    cliente, admin
+):
+    comun = Persona(admin, cliente)
+    ruta = f"/admin/regiones/{admin.region}/usuarios"
+
+    listar = cliente.get(ruta, headers=comun.cabeceras)
+    cambiar = cliente.patch(
+        f"{ruta}/{comun.usuario_id}",
+        json={"activo": False},
+        headers=comun.cabeceras,
+    )
+
+    assert listar.status_code == cambiar.status_code == 403
+    # Y su cuenta sigue activa.
+    assert cliente.get("/yo", headers=comun.cabeceras).status_code == 200
+
+
+def test_un_admin_lista_y_desactiva_cuentas_de_su_region(cliente, admin):
+    jefa = Persona(admin, cliente, "Jefa")
+    volver_admin(admin, jefa)
+    otra = Persona(admin, cliente, "Otra")
+    ruta = f"/admin/regiones/{admin.region}/usuarios"
+
+    lista = cliente.get(ruta, headers=jefa.cabeceras)
+    desactivada = cliente.patch(
+        f"{ruta}/{otra.usuario_id}",
+        json={"activo": False},
+        headers=jefa.cabeceras,
+    )
+    entrar = cliente.post(
+        "/sesion", json={"correo": otra.correo, "password": CLAVE}
+    )
+    reactivada = cliente.patch(
+        f"{ruta}/{otra.usuario_id}",
+        json={"activo": True},
+        headers=jefa.cabeceras,
+    )
+    de_nuevo = cliente.post(
+        "/sesion", json={"correo": otra.correo, "password": CLAVE}
+    )
+
+    assert lista.status_code == 200
+    ids = {u["usuario_id"] for u in lista.json()}
+    assert {str(jefa.usuario_id), str(otra.usuario_id)} <= ids
+    assert "password_hash" not in lista.text
+    assert desactivada.status_code == 204
+    assert entrar.status_code == 401  # cuenta desactivada: mismo 401
+    assert reactivada.status_code == 204
+    assert de_nuevo.status_code == 200
+    # La auditoría dice quién hizo el cambio.
+    quien = admin.consultar(
+        "SELECT usuario_app FROM auditoria WHERE tabla = 'usuario' "
+        "AND operacion = 'UPDATE' AND registro_id = %s "
+        "ORDER BY auditoria_id",
+        (str(otra.usuario_id),),
+    )
+    assert {fila[0] for fila in quien} == {str(jefa.usuario_id)}
+
+
+def test_un_admin_no_puede_desactivar_su_propia_cuenta(cliente, admin):
+    jefa = Persona(admin, cliente, "Jefa")
+    volver_admin(admin, jefa)
+
+    respuesta = cliente.patch(
+        f"/admin/regiones/{admin.region}/usuarios/{jefa.usuario_id}",
+        json={"activo": False},
+        headers=jefa.cabeceras,
+    )
+
+    assert respuesta.status_code == 422
+    assert cliente.get("/yo", headers=jefa.cabeceras).status_code == 200
+
+
+def test_un_usuario_que_no_existe_es_404(cliente, admin):
+    jefa = Persona(admin, cliente, "Jefa")
+    volver_admin(admin, jefa)
+
+    respuesta = cliente.patch(
+        f"/admin/regiones/{admin.region}/usuarios/{uuid4()}",
+        json={"activo": False},
+        headers=jefa.cabeceras,
+    )
+
+    assert respuesta.status_code == 404
+
+
+def test_si_se_le_quita_el_rol_el_token_viejo_ya_no_sirve_de_admin(
+    cliente, admin
+):
+    """El token dura 7 días y dice «admin», pero el rol se relee de la base."""
+    jefa = Persona(admin, cliente, "Jefa")
+    volver_admin(admin, jefa)
+    ruta = f"/admin/regiones/{admin.region}/usuarios"
+    assert cliente.get(ruta, headers=jefa.cabeceras).status_code == 200
+
+    admin.consultar(
+        "UPDATE usuario SET rol = 'usuario' WHERE region_id = %s "
+        "AND usuario_id = %s RETURNING 1",
+        (admin.region, jefa.usuario_id),
+    )
+
+    assert cliente.get(ruta, headers=jefa.cabeceras).status_code == 403
+    # Para lo demás sigue siendo una persona normal con sesión válida.
+    assert cliente.get("/plantas", headers=jefa.cabeceras).status_code == 200
+
+
+def test_si_se_desactiva_a_un_admin_su_token_viejo_da_401_en_admin(
+    cliente, admin
+):
+    jefa = Persona(admin, cliente, "Jefa")
+    volver_admin(admin, jefa)
+    admin.consultar(
+        "UPDATE usuario SET activo = false WHERE region_id = %s "
+        "AND usuario_id = %s RETURNING 1",
+        (admin.region, jefa.usuario_id),
+    )
+
+    respuesta = cliente.get(
+        f"/admin/regiones/{admin.region}/usuarios", headers=jefa.cabeceras
+    )
+
+    assert respuesta.status_code == 401
+
+
+# --- entradas hostiles contra la base de verdad ------------------------------
+
+TEXTOS_SQL = [
+    "' OR '1'='1",
+    "'; DROP TABLE planta; --",
+    "Robert'); DROP TABLE usuario;--",
+    "x' UNION SELECT password_hash FROM usuario --",
+    "O'Brien",
+]
+
+
+def test_el_texto_de_inyeccion_se_guarda_tal_cual_y_no_ejecuta_nada(
+    cliente, admin
+):
+    persona = Persona(admin, cliente)
+    especie_id = admin.crear_especie()
+    creadas = []
+
+    for texto in TEXTOS_SQL:
+        respuesta = cliente.post(
+            "/plantas",
+            json={
+                "especie_id": especie_id,
+                "apodo": texto[:60],
+                "tipo_espacio": "casa",
+                "ubicacion_descripcion": texto,
+            },
+            headers=persona.cabeceras,
+        )
+        assert respuesta.status_code == 201, (texto, respuesta.text)
+        creadas.append(texto[:60])
+
+    guardadas = [
+        p["apodo"]
+        for p in cliente.get("/plantas", headers=persona.cabeceras).json()
+    ]
+    assert sorted(guardadas) == sorted(creadas)
+    # Las tablas siguen ahí y el usuario también.
+    assert admin.contar("usuario", "usuario_id", persona.usuario_id) == 1
+    assert admin.consultar("SELECT count(*) FROM planta")[0][0] >= len(creadas)
+
+
+@pytest.mark.parametrize("correo", TEXTOS_SQL)
+def test_la_sesion_no_cede_ante_inyeccion_sql_en_el_correo(
+    cliente, admin, correo
+):
+    Persona(admin, cliente)
+
+    respuesta = cliente.post(
+        "/sesion", json={"correo": correo, "password": CLAVE}
+    )
+
+    assert respuesta.status_code == 401
+
+
+@pytest.mark.parametrize("password", TEXTOS_SQL)
+def test_la_sesion_no_cede_ante_inyeccion_sql_en_la_contrasena(
+    cliente, admin, password
+):
+    persona = Persona(admin, cliente)
+
+    respuesta = cliente.post(
+        "/sesion", json={"correo": persona.correo, "password": password}
+    )
+
+    assert respuesta.status_code == 401
+
+
+def test_un_operador_nosql_en_la_sesion_se_rechaza_antes_de_la_base(
+    cliente, admin
+):
+    persona = Persona(admin, cliente)
+
+    respuesta = cliente.post(
+        "/sesion", json={"correo": persona.correo, "password": {"$ne": ""}}
+    )
+
+    assert respuesta.status_code == 422
+
+
+@pytest.mark.parametrize(
+    "texto", ["con\x00nulo", "\x00", "salto\x1b[31mcolor", "\ud800"]
+)
+def test_caracteres_de_control_son_422_y_no_un_error_del_servidor(
+    cliente, admin, texto
+):
+    persona = Persona(admin, cliente)
+    especie_id = admin.crear_especie()
+
+    try:
+        respuesta = cliente.post(
+            "/plantas",
+            json={
+                "especie_id": especie_id,
+                "apodo": texto,
+                "tipo_espacio": "casa",
+            },
+            headers=persona.cabeceras,
+        )
+    except UnicodeEncodeError:
+        pytest.skip("El cliente de prueba no puede ni enviar ese texto")
+
+    assert respuesta.status_code == 422, respuesta.text
+    assert cliente.get("/plantas", headers=persona.cabeceras).json() == []
+
+
+def test_una_contrasena_con_surrogate_no_rompe_ni_el_registro_ni_la_sesion(
+    cliente, admin
+):
+    persona = Persona(admin, cliente)
+    # El JSON puede llevar un surrogate suelto escrito como \\ud800.
+    cuerpo = (
+        f'{{"correo": "{persona.correo}", '
+        '"password": "contrase\\ud800a-larga"}'
+    )
+
+    sesion = cliente.post(
+        "/sesion",
+        content=cuerpo,
+        headers={"Content-Type": "application/json"},
+    )
+
+    # Lo rechaza ya la lectura del JSON; en ningún caso es un 500.
+    assert sesion.status_code == 422

@@ -8,6 +8,7 @@ reglas replican las del esquema (db/01_esquema.sql) y las de sp_registrar_riego
 
 import math
 import re
+import unicodedata
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
@@ -74,6 +75,22 @@ def convertir_a_numero(valor: object, campo: str) -> float:
     return numero
 
 
+def tiene_caracteres_prohibidos(texto: str) -> bool:
+    """``True`` si el texto trae un carácter de control o un surrogate suelto.
+
+    Se permiten el tabulador y los saltos de línea (una nota puede tener
+    varias líneas). No se permiten el NUL (``\\x00``, que PostgreSQL no puede
+    guardar), el escape (``\\x1b``, que ensucia los registros y las
+    terminales) ni los surrogates sueltos (``\\ud800``, que ni se pueden
+    codificar en UTF-8). Se revisa también que la contraseña no los traiga.
+    """
+    return any(
+        unicodedata.category(caracter) in ("Cc", "Cs")
+        and caracter not in "\t\n\r"
+        for caracter in texto
+    )
+
+
 def validar_texto_no_vacio(
     valor: object, campo: str, largo_maximo: int | None = None
 ) -> str:
@@ -87,6 +104,10 @@ def validar_texto_no_vacio(
     texto = valor.strip()
     if not texto:
         raise CampoVacio(f"{campo} no puede estar vacío", campo, valor)
+    if tiene_caracteres_prohibidos(texto):
+        raise FormatoInvalido(
+            f"{campo} tiene caracteres que no se permiten", campo
+        )
     if largo_maximo is not None and len(texto) > largo_maximo:
         raise ValorFueraDeRango(
             f"{campo} no puede tener más de {largo_maximo} caracteres",

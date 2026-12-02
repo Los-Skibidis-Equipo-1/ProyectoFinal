@@ -15,7 +15,7 @@ from typing import Annotated
 from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from plantas.dominio.excepciones import TokenInvalido
+from plantas.dominio.excepciones import AccesoDenegado, TokenInvalido
 from plantas.seguridad.tokens import DatosDelToken, ServicioDeTokens
 
 # auto_error=False: el error lo da nuestro manejador, con el mismo formato
@@ -34,3 +34,22 @@ def sesion_actual(
         raise TokenInvalido
     tokens: ServicioDeTokens = peticion.app.state.servicios.tokens
     return tokens.verificar(credenciales.credentials)
+
+
+def administrador_actual(
+    peticion: Request,
+    sesion: Annotated[DatosDelToken, Depends(sesion_actual)],
+) -> DatosDelToken:
+    """Solo pasa un administrador, comprobado **contra la base de datos**.
+
+    1. Si el token dice que no es administrador, 403 sin consultar nada: un
+       usuario común no puede darse el rol.
+    2. Si el token dice que sí, se vuelve a leer el rol en la base: un token
+       de 7 días no puede conservar un permiso que ya se quitó, ni a una
+       cuenta desactivada o borrada (401).
+    """
+    if not sesion.es_admin:
+        raise AccesoDenegado
+    servicios = peticion.app.state.servicios
+    servicios.administracion.exigir_admin(sesion.region_id, sesion.usuario_id)
+    return sesion
