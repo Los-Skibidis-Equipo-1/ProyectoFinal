@@ -840,3 +840,23 @@ def test_el_documento_openapi_no_trae_secretos(cliente):
     texto = cliente.get("/openapi.json").text
     for secreto in (LLAVE_JWT, LLAVE_HMAC, "password_hash", "correo_hmac"):
         assert secreto not in texto
+
+
+def test_el_arranque_con_uvicorn_arma_la_app_con_el_entorno(monkeypatch):
+    from plantas.web.principal import crear_app_desde_entorno
+
+    for nombre, valor in ENTORNO.items():
+        monkeypatch.setenv(nombre, valor)
+
+    cliente = TestClient(crear_app_desde_entorno())
+
+    assert cliente.get("/salud").json() == {"estado": "ok"}
+
+
+def test_el_arranque_sin_llaves_falla_de_inmediato(monkeypatch):
+    from plantas.web.principal import crear_app_desde_entorno
+
+    monkeypatch.delenv("JWT_SECRET", raising=False)
+
+    with pytest.raises(ConfiguracionInvalida):
+        crear_app_desde_entorno()
