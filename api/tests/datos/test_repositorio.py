@@ -14,6 +14,7 @@ import pytest
 from plantas.datos import repositorio as repo
 from plantas.dominio.cuidado import Cuidado
 from plantas.dominio.excepciones import (
+    AlertaNoEncontrada,
     ErrorDeValidacion,
     PlantaInactiva,
     PlantaNoEncontrada,
@@ -471,3 +472,146 @@ def test_todas_las_funciones_reciben_el_uuid_ya_validado():
     cursor = cursor_con()
     repo.listar_cuidados(cursor, 2, str(PLANTA_ID).upper())
     assert isinstance(ultimo(cursor)[2][1], UUID)
+
+
+# --- catálogos, recordatorio y alertas ---------------------------------------
+
+
+def test_region_del_estado_pregunta_por_el_estado():
+    cursor = cursor_con([(2,)])
+    assert repo.region_del_estado(cursor, 11) == 2
+    assert ultimo(cursor) == ("execute", repo.SQL_REGION_DEL_ESTADO, (11,))
+
+
+def test_un_estado_que_no_existe_no_tiene_region():
+    assert repo.region_del_estado(cursor_con(), 32) is None
+
+
+@pytest.mark.parametrize("malo", [0, -1, 33, 99_999, "x", None])
+def test_region_del_estado_rechaza_un_id_invalido_sin_consultar(malo):
+    cursor = cursor_con()
+    with pytest.raises(ErrorDeValidacion):
+        repo.region_del_estado(cursor, malo)
+    assert cursor.conexion.sqls == []
+
+
+def test_las_especies_se_arman_desde_las_filas_con_decimales():
+    fila = (
+        4,
+        "Helecho",
+        "Nephrolepis exaltata",
+        Decimal("40.00"),
+        Decimal("70.00"),
+        3,
+        "indirecta",
+        Decimal("15.0"),
+        Decimal("28.0"),
+        None,
+        "Fuente",
+    )
+    (especie,) = repo.listar_especies(cursor_con([fila]))
+    assert especie.especie_id == 4
+    assert especie.nombre_comun == "Helecho"
+    assert especie.humedad_ideal_min == 40.0
+    assert isinstance(especie.temp_max, float)
+    assert especie.cuidados is None
+
+
+def test_sin_especies_la_lista_esta_vacia():
+    assert repo.listar_especies(cursor_con()) == []
+
+
+def test_proximo_riego_manda_region_y_planta():
+    cuando = AHORA + timedelta(days=2)
+    cursor = cursor_con([(cuando,)])
+    assert repo.proximo_riego(cursor, 2, str(PLANTA_ID)) == cuando
+    assert ultimo(cursor) == (
+        "execute",
+        repo.SQL_PROXIMO_RIEGO,
+        (2, PLANTA_ID),
+    )
+
+
+def test_proximo_riego_de_una_planta_que_no_existe_es_none():
+    assert repo.proximo_riego(cursor_con([(None,)]), 2, PLANTA_ID) is None
+    assert repo.proximo_riego(cursor_con(), 2, PLANTA_ID) is None
+
+
+def fila_de_alerta(**cambios):
+    datos = {
+        "region": 2,
+        "alerta": uuid4(),
+        "planta": PLANTA_ID,
+        "tipo": "humedad_baja",
+        "mensaje": "Fiona: humedad 20 %",
+        "generada": AHORA - timedelta(hours=1),
+        "estado": "pendiente",
+        "atendida": None,
+    }
+    datos.update(cambios)
+    return tuple(datos.values())
+
+
+def test_listar_alertas_sin_filtro_trae_todas_las_de_la_persona():
+    cursor = cursor_con([fila_de_alerta(), fila_de_alerta(estado="atendida")])
+    alertas = repo.listar_alertas(cursor, 2, USUARIO_ID)
+    assert ultimo(cursor) == (
+        "execute",
+        repo.SQL_LISTAR_ALERTAS_DE_USUARIO,
+        (2, USUARIO_ID, repo.LIMITE_DE_ALERTAS),
+    )
+    assert [a.atendida for a in alertas] == [False, True]
+    assert alertas[0].tipo == "humedad_baja"
+    assert alertas[0].planta_id == PLANTA_ID
+
+
+def test_listar_alertas_por_estado_usa_la_consulta_con_filtro():
+    cursor = cursor_con()
+    repo.listar_alertas(cursor, 2, USUARIO_ID, estado="pendiente", limite=5)
+    assert ultimo(cursor) == (
+        "execute",
+        repo.SQL_LISTAR_ALERTAS_DE_USUARIO_POR_ESTADO,
+        (2, USUARIO_ID, "pendiente", 5),
+    )
+
+
+def test_el_limite_de_alertas_tiene_tope():
+    cursor = cursor_con()
+    repo.listar_alertas(cursor, 2, USUARIO_ID, limite=10**6)
+    assert ultimo(cursor)[2][2] == repo.LIMITE_DE_ALERTAS
+
+
+@pytest.mark.parametrize(
+    "argumentos",
+    [{"estado": "cerrada"}, {"estado": ""}, {"limite": 0}, {"limite": "x"}],
+)
+def test_listar_alertas_rechaza_filtros_invalidos_sin_consultar(argumentos):
+    cursor = cursor_con()
+    with pytest.raises(ErrorDeValidacion):
+        repo.listar_alertas(cursor, 2, USUARIO_ID, **argumentos)
+    assert cursor.conexion.sqls == []
+
+
+def test_atender_una_alerta_manda_region_alerta_y_dueno():
+    cursor = cursor_con(conteos=[1])
+    alerta = uuid4()
+    repo.atender_alerta(cursor, 2, str(alerta), str(USUARIO_ID))
+    assert ultimo(cursor) == (
+        "execute",
+        repo.SQL_ATENDER_ALERTA,
+        (2, alerta, USUARIO_ID),
+    )
+
+
+def test_atender_una_alerta_que_no_se_encuentra_avisa():
+    with pytest.raises(AlertaNoEncontrada):
+        repo.atender_alerta(cursor_con(conteos=[0]), 2, uuid4(), USUARIO_ID)
+
+
+def test_atender_valida_los_ids_antes_de_consultar():
+    cursor = cursor_con()
+    with pytest.raises(ErrorDeValidacion):
+        repo.atender_alerta(cursor, 2, "x", USUARIO_ID)
+    with pytest.raises(ErrorDeValidacion):
+        repo.atender_alerta(cursor, 2, uuid4(), "x")
+    assert cursor.conexion.sqls == []

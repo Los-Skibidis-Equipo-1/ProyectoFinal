@@ -23,19 +23,29 @@ from datetime import date, datetime
 from typing import Any
 from uuid import UUID
 
+from plantas.dominio.alerta import Alerta
+from plantas.dominio.catalogos import ESTADOS_ALERTA
 from plantas.dominio.cuidado import Cuidado
-from plantas.dominio.excepciones import PlantaInactiva, PlantaNoEncontrada
+from plantas.dominio.especie import Especie
+from plantas.dominio.excepciones import (
+    AlertaNoEncontrada,
+    PlantaInactiva,
+    PlantaNoEncontrada,
+)
 from plantas.dominio.planta import Planta
 from plantas.dominio.usuario import Usuario
 from plantas.dominio.validaciones import (
     validar_correo,
     validar_entero_positivo,
+    validar_estado_id,
+    validar_opcion,
     validar_region,
     validar_uuid,
 )
 
 # Máximo de cuidados por consulta (el historial puede ser muy largo).
 LIMITE_DE_CUIDADOS = 200
+LIMITE_DE_ALERTAS = 200
 
 # --- usuarios (fragmentada por región) --------------------------------------
 
@@ -435,3 +445,166 @@ def listar_cuidados(
         )
         for fila in cursor.fetchall()
     ]
+
+
+# --- catálogos (globales, replicados a los tres nodos) ---
+
+SQL_REGION_DEL_ESTADO = (
+    "SELECT region_id FROM estado WHERE estado_id = %s::smallint"
+)
+SQL_LISTAR_ESPECIES = (
+    "SELECT especie_id, nombre_comun, nombre_cientifico, humedad_ideal_min, "
+    "humedad_ideal_max, frecuencia_riego_dias, luz, temp_min, temp_max, "
+    "cuidados, fuente FROM especie ORDER BY nombre_comun, especie_id"
+)
+
+# --- recordatorios y alertas (fragmentadas por región) ---
+
+# Devuelve NULL si la planta no existe en esa región (función de A5).
+SQL_PROXIMO_RIEGO = "SELECT fn_proximo_riego(%s::smallint, %s::uuid)"
+SQL_LISTAR_ALERTAS_DE_USUARIO = (
+    "SELECT a.region_id, a.alerta_id, a.planta_id, a.tipo, a.mensaje, "
+    "a.fecha_generada, a.estado, a.fecha_atendida FROM alerta a "
+    "JOIN planta p ON p.region_id = a.region_id "
+    "AND p.planta_id = a.planta_id "
+    "WHERE a.region_id = %s AND p.usuario_id = %s "
+    "ORDER BY a.fecha_generada DESC, a.alerta_id LIMIT %s"
+)
+SQL_LISTAR_ALERTAS_DE_USUARIO_POR_ESTADO = (
+    "SELECT a.region_id, a.alerta_id, a.planta_id, a.tipo, a.mensaje, "
+    "a.fecha_generada, a.estado, a.fecha_atendida FROM alerta a "
+    "JOIN planta p ON p.region_id = a.region_id "
+    "AND p.planta_id = a.planta_id "
+    "WHERE a.region_id = %s AND p.usuario_id = %s AND a.estado = %s "
+    "ORDER BY a.fecha_generada DESC, a.alerta_id LIMIT %s"
+)
+# GREATEST evita que fecha_atendida quede antes de fecha_generada (lo exige
+# el CHECK ck_alerta_atencion). Solo atiende alertas de plantas de esa persona.
+SQL_ATENDER_ALERTA = (
+    "UPDATE alerta SET estado = 'atendida', "
+    "fecha_atendida = GREATEST(now(), fecha_generada) "
+    "WHERE region_id = %s AND alerta_id = %s AND estado = 'pendiente' "
+    "AND EXISTS (SELECT 1 FROM planta p "
+    "WHERE p.region_id = alerta.region_id "
+    "AND p.planta_id = alerta.planta_id AND p.usuario_id = %s)"
+)
+
+
+# --- catálogos ---
+
+
+def region_del_estado(cursor: Any, estado_id: int) -> int | None:
+    """Región a la que pertenece un estado, o ``None`` si no existe."""
+    cursor.execute(
+        SQL_REGION_DEL_ESTADO,
+        (validar_estado_id(estado_id),),
+    )
+    fila = cursor.fetchone()
+    return None if fila is None else validar_region(fila[0])
+
+
+def listar_especies(cursor: Any) -> list[Especie]:
+    """El catálogo de especies, por nombre común."""
+    cursor.execute(SQL_LISTAR_ESPECIES)
+    return [
+        Especie(
+            especie_id=fila[0],
+            nombre_comun=fila[1],
+            nombre_cientifico=fila[2],
+            humedad_ideal_min=float(fila[3]),
+            humedad_ideal_max=float(fila[4]),
+            frecuencia_riego_dias=fila[5],
+            luz=fila[6],
+            temp_min=float(fila[7]),
+            temp_max=float(fila[8]),
+            cuidados=fila[9],
+            fuente=fila[10],
+        )
+        for fila in cursor.fetchall()
+    ]
+
+
+# --- recordatorios y alertas -----------------------------------------------
+
+
+def proximo_riego(
+    cursor: Any, region_id: int, planta_id: UUID | str
+) -> datetime | None:
+    """Cuándo toca regar: último riego + frecuencia de la especie (A5).
+
+    Si la planta nunca se ha regado, toca desde que se registró. ``None`` si
+    la planta no existe en esa región.
+    """
+    cursor.execute(
+        SQL_PROXIMO_RIEGO,
+        (validar_region(region_id), validar_uuid(planta_id, "planta_id")),
+    )
+    fila = cursor.fetchone()
+    return None if fila is None else fila[0]
+
+
+def listar_alertas(
+    cursor: Any,
+    region_id: int,
+    usuario_id: UUID | str,
+    *,
+    estado: str | None = None,
+    limite: int = LIMITE_DE_ALERTAS,
+) -> list[Alerta]:
+    """Las alertas de las plantas de una persona, de la más nueva a la vieja.
+
+    ``estado`` puede ser ``pendiente`` o ``atendida``; sin él se traen todas.
+    """
+    region = validar_region(region_id)
+    usuario = validar_uuid(usuario_id, "usuario_id")
+    maximo = min(validar_entero_positivo(limite, "limite"), LIMITE_DE_ALERTAS)
+    if estado is None:
+        cursor.execute(
+            SQL_LISTAR_ALERTAS_DE_USUARIO, (region, usuario, maximo)
+        )
+    else:
+        cursor.execute(
+            SQL_LISTAR_ALERTAS_DE_USUARIO_POR_ESTADO,
+            (
+                region,
+                usuario,
+                validar_opcion(estado, "estado", ESTADOS_ALERTA),
+                maximo,
+            ),
+        )
+    return [
+        Alerta(
+            region_id=fila[0],
+            alerta_id=fila[1],
+            planta_id=fila[2],
+            tipo=fila[3],
+            mensaje=fila[4],
+            fecha_generada=fila[5],
+            estado=fila[6],
+            fecha_atendida=fila[7],
+        )
+        for fila in cursor.fetchall()
+    ]
+
+
+def atender_alerta(
+    cursor: Any,
+    region_id: int,
+    alerta_id: UUID | str,
+    usuario_id: UUID | str,
+) -> None:
+    """Marca como atendida una alerta pendiente de una planta de esa persona.
+
+    Si no existe, es de otra persona o ya estaba atendida se lanza
+    ``AlertaNoEncontrada`` (los tres casos se ven igual desde fuera).
+    """
+    cursor.execute(
+        SQL_ATENDER_ALERTA,
+        (
+            validar_region(region_id),
+            validar_uuid(alerta_id, "alerta_id"),
+            validar_uuid(usuario_id, "usuario_id"),
+        ),
+    )
+    if not cursor.rowcount:
+        raise AlertaNoEncontrada
