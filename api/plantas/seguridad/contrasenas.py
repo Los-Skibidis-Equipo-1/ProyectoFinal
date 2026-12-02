@@ -71,6 +71,10 @@ def validar_contrasena_nueva(contrasena: object) -> str:
         )
     if not contrasena.strip():
         raise CampoVacio("La contraseña no puede estar vacía", "contraseña")
+    if _tiene_surrogates(contrasena):
+        raise FormatoInvalido(
+            "La contraseña tiene caracteres que no se permiten", "contraseña"
+        )
     largo = len(contrasena)
     if not CONTRASENA_LARGO_MINIMO <= largo <= CONTRASENA_LARGO_MAXIMO:
         raise ValorFueraDeRango(
@@ -80,6 +84,11 @@ def validar_contrasena_nueva(contrasena: object) -> str:
             None,
         )
     return contrasena
+
+
+def _tiene_surrogates(texto: str) -> bool:
+    """Un surrogate suelto (``\\ud800``) no se puede codificar en UTF-8."""
+    return any(unicodedata.category(c) == "Cs" for c in texto)
 
 
 def _a_bytes(contrasena: str) -> bytes:
@@ -178,6 +187,7 @@ def verificar_contrasena(contrasena: object, hash_guardado: str) -> bool:
     if (
         not isinstance(contrasena, str)
         or len(contrasena) > CONTRASENA_LARGO_MAXIMO
+        or _tiene_surrogates(contrasena)
     ):
         return False
     calculado = _calcular(contrasena, sal, n, r, p)
