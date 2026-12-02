@@ -5,6 +5,8 @@ from uuid import UUID
 import pytest
 
 from plantas.dominio.excepciones import (
+    ArchivoDemasiadoGrande,
+    ArchivoNoDisponible,
     CampoVacio,
     ConfiguracionInvalida,
     CorreoYaRegistrado,
@@ -38,6 +40,7 @@ VALIDACION = [
     OpcionNoPermitida,
     FechaInvalida,
     LecturaFueraDeRango,
+    ArchivoDemasiadoGrande,
 ]
 
 
@@ -62,6 +65,7 @@ def test_los_errores_de_negocio_heredan_de_la_base(clase):
         NodoNoDisponible,
         DirectorioNoDisponible,
         LecturaNoGuardada,
+        ArchivoNoDisponible,
         ConfiguracionInvalida,
     ],
 )
@@ -201,3 +205,23 @@ def test_la_configuracion_invalida_dice_la_variable():
     error = ConfiguracionInvalida("JWT_SECRET", "falta la llave")
     assert error.variable == "JWT_SECRET"
     assert "JWT_SECRET" in str(error)
+
+
+def test_archivo_demasiado_grande_guarda_tamano_y_maximo():
+    error = ArchivoDemasiadoGrande("lecturas.csv", 60, 50)
+
+    assert isinstance(error, ValorFueraDeRango)  # un caso de «fuera de rango»
+    assert (error.tamano, error.maximo) == (60, 50)
+    assert error.campo == "archivo"
+    assert "lecturas.csv" in error.mensaje
+    assert "60" in error.mensaje
+    assert "50" in error.mensaje
+
+
+def test_archivo_no_disponible_dice_el_nombre_y_el_motivo():
+    error = ArchivoNoDisponible("lecturas.csv", "no existe")
+
+    assert (error.nombre, error.motivo) == ("lecturas.csv", "no existe")
+    assert "lecturas.csv" in error.mensaje
+    assert "no existe" in error.mensaje
+    assert error.sqlstate is None
