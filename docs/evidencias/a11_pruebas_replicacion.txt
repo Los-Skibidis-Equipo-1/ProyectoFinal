@@ -7,7 +7,7 @@ GRANT
 psql:/tmp/db/tests/a11_pruebas_replicacion.sql:63: NOTICE:  OK    00a Norte terminó la copia inicial de sus suscripciones  (0.00 s)
  
 
-You are now connected to database "plantas" as user "postgres" on host "pg-centro" (address "172.23.0.3") at port "5432".
+You are now connected to database "plantas" as user "postgres" on host "pg-centro" (address "172.23.0.4") at port "5432".
 CREATE FUNCTION
 CREATE FUNCTION
 CREATE FUNCTION
@@ -15,7 +15,7 @@ GRANT
 psql:/tmp/db/tests/a11_pruebas_replicacion.sql:67: NOTICE:  OK    00b Centro terminó la copia inicial de sus suscripciones  (0.00 s)
  
 
-You are now connected to database "plantas" as user "postgres" on host "pg-sur" (address "172.23.0.4") at port "5432".
+You are now connected to database "plantas" as user "postgres" on host "pg-sur" (address "172.23.0.3") at port "5432".
 CREATE FUNCTION
 CREATE FUNCTION
 CREATE FUNCTION
@@ -57,7 +57,7 @@ psql:/tmp/db/tests/a11_pruebas_replicacion.sql:105: NOTICE:  OK    05 la especie
 SET
 INSERT 0 1
 INSERT 0 1
- 04e25db2-e8e4-47a5-a963-71ce6defda4e
+ 1151b09b-00be-4625-849a-b5ac5135b12d
 
 UPDATE 1
 psql:/tmp/db/tests/a11_pruebas_replicacion.sql:121: NOTICE:  OK    06 RLS: en Norte la API NO puede escribir filas de la región 2  (new row violates row-level security policy for table "usuario")
@@ -71,7 +71,7 @@ psql:/tmp/db/tests/a11_pruebas_replicacion.sql:128: NOTICE:  OK    08 en Norte q
  
 
 === 3. Centro (copia de la región 1, primario de la región 2) ===
-You are now connected to database "plantas" as user "postgres" on host "pg-centro" (address "172.23.0.3") at port "5432".
+You are now connected to database "plantas" as user "postgres" on host "pg-centro" (address "172.23.0.4") at port "5432".
 CREATE FUNCTION
 CREATE FUNCTION
 CREATE FUNCTION
@@ -109,7 +109,7 @@ psql:/tmp/db/tests/a11_pruebas_replicacion.sql:170: NOTICE:  OK    17 en Centro 
  
 
 === 4. Sur (copia de la región 2) ===
-You are now connected to database "plantas" as user "postgres" on host "pg-sur" (address "172.23.0.4") at port "5432".
+You are now connected to database "plantas" as user "postgres" on host "pg-sur" (address "172.23.0.3") at port "5432".
 CREATE FUNCTION
 CREATE FUNCTION
 CREATE FUNCTION
@@ -131,7 +131,7 @@ CREATE FUNCTION
 CREATE FUNCTION
 GRANT
 UPDATE 1
-You are now connected to database "plantas" as user "postgres" on host "pg-centro" (address "172.23.0.3") at port "5432".
+You are now connected to database "plantas" as user "postgres" on host "pg-centro" (address "172.23.0.4") at port "5432".
 CREATE FUNCTION
 CREATE FUNCTION
 CREATE FUNCTION
@@ -146,7 +146,7 @@ CREATE FUNCTION
 CREATE FUNCTION
 GRANT
 DELETE 1
-You are now connected to database "plantas" as user "postgres" on host "pg-centro" (address "172.23.0.3") at port "5432".
+You are now connected to database "plantas" as user "postgres" on host "pg-centro" (address "172.23.0.4") at port "5432".
 CREATE FUNCTION
 CREATE FUNCTION
 CREATE FUNCTION
@@ -154,7 +154,7 @@ GRANT
 psql:/tmp/db/tests/a11_pruebas_replicacion.sql:210: NOTICE:  OK    22 el borrado en cascada de Norte llegó a la copia en Centro  (0.00 s)
  
 
-You are now connected to database "plantas" as user "postgres" on host "pg-sur" (address "172.23.0.4") at port "5432".
+You are now connected to database "plantas" as user "postgres" on host "pg-sur" (address "172.23.0.3") at port "5432".
 CREATE FUNCTION
 CREATE FUNCTION
 CREATE FUNCTION
@@ -167,12 +167,12 @@ CREATE FUNCTION
 CREATE FUNCTION
 CREATE FUNCTION
 GRANT
-psql:/tmp/db/tests/a11_pruebas_replicacion.sql:222: NOTICE:  OK    24 ya no quedan plantas de la especie de prueba en el escritor  (0.01 s)
+psql:/tmp/db/tests/a11_pruebas_replicacion.sql:222: NOTICE:  OK    24 ya no quedan plantas de la especie de prueba en el escritor  (0.00 s)
  
 
 DELETE 2
 DELETE 1
-You are now connected to database "plantas" as user "postgres" on host "pg-sur" (address "172.23.0.4") at port "5432".
+You are now connected to database "plantas" as user "postgres" on host "pg-sur" (address "172.23.0.3") at port "5432".
 CREATE FUNCTION
 CREATE FUNCTION
 CREATE FUNCTION

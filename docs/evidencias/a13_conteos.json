@@ -1,0 +1,58 @@
+{
+  "semilla": 2026,
+  "fecha_base": "2026-12-01T00:00:00Z",
+  "usuarios": 100000,
+  "por_tabla_y_region": {
+    "alerta_r1": 21176,
+    "alerta_r2": 21290,
+    "alerta_r3": 16785,
+    "cuidado_r1": 314387,
+    "cuidado_r2": 317719,
+    "cuidado_r3": 245475,
+    "directorio_correo": 100000,
+    "planta_r1": 78540,
+    "planta_r2": 79545,
+    "planta_r3": 61359,
+    "sensor_r1": 38002,
+    "sensor_r2": 38746,
+    "sensor_r3": 29785,
+    "usuario_r1": 35763,
+    "usuario_r2": 36251,
+    "usuario_r3": 27986
+  },
+  "usuarios_por_region": {
+    "1": 35763,
+    "2": 36251,
+    "3": 27986
+  },
+  "porcentaje_usuarios": {
+    "1": 35.76,
+    "2": 36.25,
+    "3": 27.99
+  },
+  "porcentaje_poblacion": {
+    "1": 35.52,
+    "2": 36.41,
+    "3": 28.07
+  },
+  "lecturas_limpias_por_region": {
+    "2": 36600,
+    "3": 26900,
+    "1": 36500
+  },
+  "lecturas_csv_filas": 100571,
+  "errores_puestos_en_csv": {
+    "coma_decimal": 309,
+    "dato_faltante": 265,
+    "duplicado_de_clave": 294,
+    "duplicado_exacto": 277,
+    "espacios": 261,
+    "fecha_futura": 227,
+    "fecha_sin_zona": 280,
+    "fuera_de_rango": 269,
+    "region_invalida": 288,
+    "tipo_mayusculas": 269,
+    "uuid_mayusculas": 292
+  },
+  "sha256_lecturas_csv": "2b044bcc968667389c85b8e14e61b71cd65d31a1ed8453f0d8827e00c476e72c"
+}
