@@ -6,11 +6,14 @@ Las rutas son síncronas a propósito: la conexión a PostgreSQL bloquea y
 FastAPI corre las funciones ``def`` en un hilo aparte, sin frenar el resto.
 """
 
+from datetime import datetime
 from typing import TYPE_CHECKING, Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Path, Query, Request, status
 
+from plantas.datos.mongo import LIMITE_MAXIMO, LIMITE_POR_DEFECTO
+from plantas.dominio.excepciones import ConfiguracionInvalida
 from plantas.seguridad.tokens import DatosDelToken
 from plantas.web import esquemas as e
 from plantas.web.seguridad import administrador_actual, sesion_actual
@@ -246,6 +249,50 @@ def proximo_riego(planta_id: UUID, sesion: Sesion, peticion: Request):
         sesion.region_id, sesion.usuario_id, planta_id
     )
     return {"planta_id": planta_id, "proximo_riego": cuando}
+
+
+# --- lecturas de sensores (MongoDB) ------------------------------------------
+
+
+@router.get(
+    "/plantas/{planta_id}/lecturas",
+    tags=["lecturas"],
+    response_model=list[e.LecturaSalida],
+    summary="Lecturas de los sensores de una planta",
+    responses={
+        **_RESPUESTAS_DE_PLANTA,
+        503: {"model": e.ErrorSalida, "description": "Un nodo no responde"},
+    },
+)
+def lecturas_de_la_planta(
+    planta_id: UUID,
+    sesion: Sesion,
+    peticion: Request,
+    desde: Annotated[
+        datetime | None,
+        Query(description="Inicio del rango, con zona horaria (ISO 8601)"),
+    ] = None,
+    hasta: Annotated[
+        datetime | None,
+        Query(description="Fin del rango (no incluido), con zona horaria"),
+    ] = None,
+    limite: Annotated[
+        int, Query(ge=1, le=LIMITE_MAXIMO, description="Máximo a devolver")
+    ] = LIMITE_POR_DEFECTO,
+):
+    """De la más vieja a la más nueva. Sin ``desde`` y ``hasta``, las
+    últimas 24 horas. Si hay más de ``limite``, las más recientes."""
+    servicio = _servicios(peticion).lecturas
+    if servicio is None:
+        raise ConfiguracionInvalida("lecturas", "no está configurado")
+    return servicio.de_la_planta(
+        sesion.region_id,
+        sesion.usuario_id,
+        planta_id,
+        desde=desde,
+        hasta=hasta,
+        limite=limite,
+    )
 
 
 # --- alertas ----------------------------------------------------------------

@@ -18,11 +18,13 @@ from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from plantas.datos.mongo import NodosMongo, RepositorioDeLecturas
 from plantas.seguridad.correo import CalculadoraDeHmac
 from plantas.seguridad.tokens import ServicioDeTokens
 from plantas.servicios.administracion import ServicioDeAdministracion
 from plantas.servicios.cuentas import ServicioDeCuentas
 from plantas.servicios.jardin import ServicioDePlantas
+from plantas.servicios.lecturas import ServicioDeLecturas
 from plantas.servicios.nodos import Nodos
 from plantas.web.cors import (
     CABECERAS_PERMITIDAS,
@@ -48,6 +50,9 @@ class Servicios:
     jardin: ServicioDePlantas
     administracion: ServicioDeAdministracion
     tokens: ServicioDeTokens
+    # None solo en las pruebas que no tocan lecturas; en producción siempre
+    # está (servicios_desde_entorno).
+    lecturas: ServicioDeLecturas | None = None
 
 
 def servicios_desde_entorno(
@@ -65,6 +70,11 @@ def servicios_desde_entorno(
         jardin=ServicioDePlantas(nodos),
         administracion=ServicioDeAdministracion(nodos),
         tokens=tokens,
+        # MongoDB se configura al primer uso: si falta una variable la API
+        # arranca igual y solo falla esta consulta.
+        lecturas=ServicioDeLecturas(
+            nodos, RepositorioDeLecturas(NodosMongo(datos))
+        ),
     )
 
 
@@ -103,6 +113,10 @@ ETIQUETAS = [
     {
         "name": "cuidados",
         "description": "Riegos, podas y demás, y el recordatorio de riego.",
+    },
+    {
+        "name": "lecturas",
+        "description": "Lo que midieron los sensores de una planta.",
     },
     {"name": "alertas", "description": "Avisos que genera la base de datos."},
     {
