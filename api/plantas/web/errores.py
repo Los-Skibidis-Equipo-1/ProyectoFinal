@@ -32,6 +32,7 @@ from plantas.dominio.excepciones import (
     ErrorDeNegocio,
     ErrorDeValidacion,
     ErrorPlantas,
+    LecturaNoGuardada,
     NodoNoDisponible,
     PlantaInactiva,
     PlantaNoEncontrada,
@@ -150,6 +151,8 @@ def registrar_manejadores(app: FastAPI) -> None:
     app.add_exception_handler(ErrorDeAutenticacion, _autenticacion)
     app.add_exception_handler(NodoNoDisponible, _no_disponible)
     app.add_exception_handler(DirectorioNoDisponible, _no_disponible)
+    # El sensor debe reintentar: la lectura no quedó guardada.
+    app.add_exception_handler(LecturaNoGuardada, _no_disponible)
     app.add_exception_handler(ErrorDeInfraestructura, _infraestructura)
     app.add_exception_handler(ErrorPlantas, _inesperado)
     app.add_exception_handler(Exception, _inesperado)

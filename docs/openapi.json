@@ -327,6 +327,77 @@
         "title": "EstatusEntrada",
         "type": "object"
       },
+      "IngestaSalida": {
+        "properties": {
+          "guardada": {
+            "title": "Guardada",
+            "type": "boolean"
+          },
+          "planta_actualizada": {
+            "title": "Planta Actualizada",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "guardada",
+          "planta_actualizada"
+        ],
+        "title": "IngestaSalida",
+        "type": "object"
+      },
+      "LecturaEntrada": {
+        "additionalProperties": false,
+        "description": "Lo que manda un sensor. Solo las medidas de su tipo (humedad: la del\nsuelo; ambiente: temperatura y humedad relativa) y, si quiere, el\ninstante de la medición. Nunca la planta, la región ni el sensor: salen de\nla credencial y de la base.",
+        "properties": {
+          "humedad_relativa_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Humedad Relativa Pct"
+          },
+          "humedad_suelo_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Humedad Suelo Pct"
+          },
+          "temperatura_c": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temperatura C"
+          },
+          "timestamp": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timestamp"
+          }
+        },
+        "title": "LecturaEntrada",
+        "type": "object"
+      },
       "LecturaSalida": {
         "description": "Una lectura. Solo trae las medidas de su tipo (``humedad`` o\n``ambiente``); las demás van en ``null``.",
         "properties": {
@@ -724,6 +795,11 @@
       }
     },
     "securitySchemes": {
+      "Dispositivo": {
+        "description": "Credencial de un sensor (python -m plantas.seguridad.dispositivos)",
+        "scheme": "bearer",
+        "type": "http"
+      },
       "HTTPBearer": {
         "description": "Token de /sesion",
         "scheme": "bearer",
@@ -1071,6 +1147,93 @@
         "summary": "Catálogo de especies",
         "tags": [
           "catálogo"
+        ]
+      }
+    },
+    "/lecturas": {
+      "post": {
+        "description": "Con la credencial del sensor (no un token de persona). La planta y la\nregión salen de la base. Si es humedad del suelo, se actualiza la planta y\nel trigger de la base crea la alerta si hace falta.",
+        "operationId": "recibir_lectura_lecturas_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LecturaEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IngestaSalida"
+                }
+              }
+            },
+            "description": "La lectura ya estaba guardada"
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IngestaSalida"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorSalida"
+                }
+              }
+            },
+            "description": "Credencial de dispositivo mala, o sensor desactivado"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorSalida"
+                }
+              }
+            },
+            "description": "La planta no está activa"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDeDatos"
+                }
+              }
+            },
+            "description": "Datos no válidos"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorSalida"
+                }
+              }
+            },
+            "description": "Un nodo no responde"
+          }
+        },
+        "security": [
+          {
+            "Dispositivo": []
+          }
+        ],
+        "summary": "Un sensor manda una lectura",
+        "tags": [
+          "ingesta"
         ]
       }
     },
@@ -1886,6 +2049,10 @@
     {
       "description": "Lo que midieron los sensores de una planta.",
       "name": "lecturas"
+    },
+    {
+      "description": "Los sensores mandan sus lecturas (con la credencial del sensor, no un token de persona).",
+      "name": "ingesta"
     },
     {
       "description": "Avisos que genera la base de datos.",
