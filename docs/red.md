@@ -49,6 +49,7 @@ Región	Chile Central
 Tamaño	Standard_B2ats_v2 (2 vCPU, 1 GiB de RAM, AMD x64) más 2 GiB de swap
 Sistema	Ubuntu Server 24.04 LTS, disco SSD estándar de 30 GB
 IP pública	Estática (SKU Standard). No se escribe en el repositorio
+| Nombre DNS | `skibidis-plantas.chilecentral.cloudapp.azure.com` (para el certificado TLS y la configuración de la app) |
 Administración	SSH solo con llave, usuario admin_azure (ver C10, infra/ssh/10-skibidis-azure.conf)
 Contenedores	Docker Engine y Docker Compose desde el repositorio oficial de Docker
 Actualizaciones	unattended-upgrades activo (parches de seguridad automáticos)
