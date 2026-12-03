@@ -134,6 +134,7 @@ RUTAS_PRIVADAS = [
     ("POST", f"/plantas/{PLANTA_ID}/cuidados", {"tipo": "poda"}),
     ("GET", f"/plantas/{PLANTA_ID}/cuidados", None),
     ("GET", f"/plantas/{PLANTA_ID}/proximo-riego", None),
+    ("GET", f"/plantas/{PLANTA_ID}/lecturas", None),
     ("GET", "/alertas", None),
     ("POST", f"/alertas/{UUID(int=1)}/atender", None),
 ]

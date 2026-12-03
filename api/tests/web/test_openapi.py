@@ -105,6 +105,7 @@ def test_documenta_todas_las_rutas_de_la_api(generado):
         ("get", "/plantas/{planta_id}/cuidados"),
         ("post", "/plantas/{planta_id}/cuidados"),
         ("get", "/plantas/{planta_id}/proximo-riego"),
+        ("get", "/plantas/{planta_id}/lecturas"),
         ("get", "/alertas"),
         ("post", "/alertas/{alerta_id}/atender"),
         ("get", "/admin/regiones/{region_id}/usuarios"),

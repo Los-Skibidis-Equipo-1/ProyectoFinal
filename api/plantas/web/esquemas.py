@@ -165,3 +165,18 @@ class ErrorSalida(BaseModel):
 
     detalle: str
     campo: str | None = None
+
+
+# --- lecturas ---------------------------------------------------------------
+
+
+class LecturaSalida(_Salida):
+    """Una lectura. Solo trae las medidas de su tipo (``humedad`` o
+    ``ambiente``); las demás van en ``null``."""
+
+    sensor_id: UUID
+    tipo: str
+    timestamp: datetime
+    humedad_suelo_pct: float | None = None
+    temperatura_c: float | None = None
+    humedad_relativa_pct: float | None = None
