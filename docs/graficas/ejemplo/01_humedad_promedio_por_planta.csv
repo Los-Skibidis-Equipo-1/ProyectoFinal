@@ -1,0 +1,16 @@
+planta,region,promedio,lecturas,fuera_del_rango
+Aloe vera · 067f0cfc,Sur,3.4,13,True
+Suculenta · 7776c655,Norte,7.2,8,True
+Aloe vera · a9f5307c,Centro,7.6,12,True
+Cactus · 8eb5140f,Centro,10.5,21,False
+Lavanda · f0acdebe,Norte,10.8,6,True
+Cactus · 78549014,Centro,15.4,14,False
+Aloe vera · 22867c53,Sur,19.4,7,False
+Suculenta · 0b6ec6f3,Norte,20.0,11,False
+Cactus · e4163207,Norte,20.5,22,False
+Aloe vera · 7f60b9fa,Centro,21.4,18,False
+Suculenta · 025ff87c,Centro,22.0,20,False
+Aloe vera · 14aa4e71,Centro,22.8,28,False
+Aloe vera · 423674a6,Sur,24.5,9,False
+Lavanda · 8520bf0c,Norte,26.0,11,False
+Pothos · 53e81536,Sur,27.8,27,True
