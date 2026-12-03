@@ -21,6 +21,12 @@ from plantas.seguridad.tokens import DatosDelToken, ServicioDeTokens
 # auto_error=False: el error lo da nuestro manejador, con el mismo formato
 # y mensaje que cualquier otro 401.
 _esquema = HTTPBearer(auto_error=False, description="Token de /sesion")
+_esquema_de_dispositivo = HTTPBearer(
+    auto_error=False,
+    scheme_name="Dispositivo",
+    description="Credencial de un sensor (python -m "
+    "plantas.seguridad.dispositivos)",
+)
 
 
 def sesion_actual(
@@ -57,3 +63,18 @@ def administrador_actual(
     servicios = peticion.app.state.servicios
     servicios.administracion.exigir_admin(sesion.region_id, sesion.usuario_id)
     return sesion
+
+
+def credencial_de_dispositivo(
+    credenciales: Annotated[
+        HTTPAuthorizationCredentials | None, Depends(_esquema_de_dispositivo)
+    ],
+) -> str:
+    """El texto de la credencial de dispositivo, o 401 si no viene.
+
+    Aquí solo se exige que venga; quien la comprueba es el servicio de
+    ingesta, que además revisa en la base que el sensor siga activo.
+    """
+    if credenciales is None:
+        raise TokenInvalido
+    return credenciales.credentials

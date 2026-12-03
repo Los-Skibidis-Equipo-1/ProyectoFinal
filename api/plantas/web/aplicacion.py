@@ -10,6 +10,7 @@ Todas las llaves (``JWT_SECRET``, ``CORREO_HMAC_KEY``, contraseñas de la base)
 salen del entorno (``.env``); ninguna está en el repositorio.
 """
 
+import logging
 import os
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
@@ -20,9 +21,14 @@ from fastapi.responses import JSONResponse
 
 from plantas.datos.mongo import NodosMongo, RepositorioDeLecturas
 from plantas.seguridad.correo import CalculadoraDeHmac
+from plantas.seguridad.dispositivos import (
+    VARIABLE_DE_LA_LLAVE,
+    CredencialesDeDispositivo,
+)
 from plantas.seguridad.tokens import ServicioDeTokens
 from plantas.servicios.administracion import ServicioDeAdministracion
 from plantas.servicios.cuentas import ServicioDeCuentas
+from plantas.servicios.ingesta import ServicioDeIngesta
 from plantas.servicios.jardin import ServicioDePlantas
 from plantas.servicios.lecturas import ServicioDeLecturas
 from plantas.servicios.nodos import Nodos
@@ -35,6 +41,8 @@ from plantas.web.cors import (
 )
 from plantas.web.errores import MENSAJE_413, registrar_manejadores
 from plantas.web.rutas import router
+
+registro = logging.getLogger(__name__)
 
 VERSION = "0.1.0"
 # Ninguna petición de la API necesita más de unos cientos de bytes; 64 KiB
@@ -54,6 +62,9 @@ class Servicios:
     # None solo en las pruebas que no tocan lecturas; en producción siempre
     # está (servicios_desde_entorno).
     lecturas: ServicioDeLecturas | None = None
+    # None si no hay DISPOSITIVO_HMAC_KEY: la API arranca y /lecturas (POST)
+    # responde 500 hasta que se configure (ver servicios_desde_entorno).
+    ingesta: ServicioDeIngesta | None = None
 
 
 def servicios_desde_entorno(
@@ -64,6 +75,7 @@ def servicios_desde_entorno(
     datos = os.environ if entorno is None else entorno
     nodos = Nodos(datos, controlador=controlador)
     tokens = ServicioDeTokens.desde_entorno(datos)
+    repositorio_de_lecturas = RepositorioDeLecturas(NodosMongo(datos))
     return Servicios(
         cuentas=ServicioDeCuentas(
             nodos, CalculadoraDeHmac.desde_entorno(datos), tokens
@@ -73,10 +85,26 @@ def servicios_desde_entorno(
         tokens=tokens,
         # MongoDB se configura al primer uso: si falta una variable la API
         # arranca igual y solo falla esta consulta.
-        lecturas=ServicioDeLecturas(
-            nodos, RepositorioDeLecturas(NodosMongo(datos))
-        ),
+        lecturas=ServicioDeLecturas(nodos, repositorio_de_lecturas),
+        ingesta=_ingesta_desde_entorno(datos, nodos, repositorio_de_lecturas),
     )
+
+
+def _ingesta_desde_entorno(
+    datos: Mapping[str, str],
+    nodos: Nodos,
+    repositorio: RepositorioDeLecturas,
+) -> ServicioDeIngesta | None:
+    """La ingesta de sensores. Sin ``DISPOSITIVO_HMAC_KEY`` queda apagada
+    (y se avisa); con una llave mala la API ni arranca."""
+    if not datos.get(VARIABLE_DE_LA_LLAVE):
+        registro.warning(
+            "%s no está definida: la ingesta de sensores queda apagada",
+            VARIABLE_DE_LA_LLAVE,
+        )
+        return None
+    credenciales = CredencialesDeDispositivo.desde_entorno(datos)
+    return ServicioDeIngesta(nodos, repositorio, credenciales)
 
 
 async def _cabeceras_de_seguridad(
@@ -118,6 +146,11 @@ ETIQUETAS = [
     {
         "name": "lecturas",
         "description": "Lo que midieron los sensores de una planta.",
+    },
+    {
+        "name": "ingesta",
+        "description": "Los sensores mandan sus lecturas (con la credencial "
+        "del sensor, no un token de persona).",
     },
     {"name": "alertas", "description": "Avisos que genera la base de datos."},
     {
