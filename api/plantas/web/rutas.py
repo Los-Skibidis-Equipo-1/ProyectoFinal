@@ -57,7 +57,9 @@ def salud() -> dict[str, str]:
     },
 )
 def registrar(datos: e.RegistroEntrada, peticion: Request):
-    return _servicios(peticion).cuentas.registrar(
+    cuentas = _servicios(peticion).cuentas
+    peticion.state.huella_correo = cuentas.huella_de_correo(datos.correo)
+    return cuentas.registrar(
         nombre=datos.nombre,
         apellidos=datos.apellidos,
         correo=datos.correo,
@@ -74,9 +76,9 @@ def registrar(datos: e.RegistroEntrada, peticion: Request):
     responses={401: {"model": e.ErrorSalida, "description": "Credenciales"}},
 )
 def iniciar_sesion(datos: e.SesionEntrada, peticion: Request):
-    token, usuario = _servicios(peticion).cuentas.iniciar_sesion(
-        datos.correo, datos.password
-    )
+    cuentas = _servicios(peticion).cuentas
+    peticion.state.huella_correo = cuentas.huella_de_correo(datos.correo)
+    token, usuario = cuentas.iniciar_sesion(datos.correo, datos.password)
     return {"token": token, "tipo": "bearer", "usuario": usuario}
 
 
