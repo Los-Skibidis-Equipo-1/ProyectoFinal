@@ -1,4 +1,4 @@
-Equipo de alexa
+Equipo de alexa (Zona Sur)
 C:\Users\alexa\OneDrive\Desktop\ProyectoFinal\infra\docker\seguridad> Start-Transcript -Path ..\..\..\docs\evidencias\c9_ping_NOMBRE.txt
 >> docker exec seguridad sh -c "for ip in 10.10.0.1 10.10.0.2 10.10.0.3 10.10.0.4; do ping -c 2 -W 2 `$ip; done"
 >> docker exec seguridad wg show wg0
@@ -46,7 +46,7 @@ peer: ydo/OZo8VXu5wMH+uOl7tI1+G8Fccb00aYUaeFkP7mw=
 Transcript stopped, output file is C:\Users\alexa\OneDrive\Desktop\ProyectoFinal\docs\evidencias\c9_ping_NOMBRE.txt
 PS C:\Users\alexa\OneDrive\Desktop\ProyectoFinal\infra\docker\seguridad>
 
-Equipo de Andrea
+Equipo de Andrea (Zona Norte)
 Start-Transcript -Path ..\..\..\docs\evidencias\c9_ping_NOMBRE.txt
 >> docker exec seguridad sh -c "for ip in 10.10.0.1 10.10.0.2 10.10.0.3 10.10.0.4; do ping -c 2 -W 2 `$ip; done"
 >> docker exec seguridad wg show wg0
@@ -95,7 +95,7 @@ La transcripción se ha detenido. El archivo de salida es C:\Users\andre\OneDriv
 (.venv) PS C:\Users\andre\OneDrive\Documents\UAA\ProyectoFinal\infra\docker\seguridad>
 
 
-Equipo de Chris
+Equipo de Chris (Zona Centro)
 a transcripción ha comenzado. El archivo de salida es ..\..\..\docs\evidencias\c9_ping_NOMBRE.txt
 PING 10.10.0.1 (10.10.0.1) 56(84) bytes of data.
 64 bytes from 10.10.0.1: icmp_seq=1 ttl=64 time=151 ms
