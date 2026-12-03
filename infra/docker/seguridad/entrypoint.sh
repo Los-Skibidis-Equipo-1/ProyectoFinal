@@ -1,5 +1,5 @@
 #!/bin/sh
-# C10 - Arranque del contenedor de seguridad.
+# Arranque del contenedor de seguridad (C10: SSH, C9: WireGuard).
 set -eu
 
 LLAVE_HOST=/etc/ssh/llaves_host/ssh_host_ed25519_key
@@ -28,9 +28,24 @@ chmod 644 "$DESTINO_LLAVES"
 echo "[seguridad] Llaves autorizadas para admin_nodo:"
 ssh-keygen -l -f "$DESTINO_LLAVES"
 
-# 3. Revisar que la configuracion sea valida antes de arrancar.
+# 3. VPN (C9). Si se monto una configuracion de WireGuard, se levanta wg0.
+#    La configuracion trae la llave privada: se copia con permisos 600 y
+#    nunca se imprime.
+ORIGEN_WG=/tmp/wg0.conf.src
+if [ -f "$ORIGEN_WG" ] && [ -s "$ORIGEN_WG" ]; then
+    umask 077
+    tr -d '\r' < "$ORIGEN_WG" > /etc/wireguard/wg0.conf
+    umask 022
+    echo "[seguridad] Levantando la VPN (wg0)..."
+    wg-quick up wg0
+    ip -brief address show wg0
+else
+    echo "[seguridad] Sin configuracion de WireGuard: la VPN no se levanta."
+fi
+
+# 4. Revisar que la configuracion de SSH sea valida antes de arrancar.
 /usr/sbin/sshd -t
 
-# 4. Arrancar sshd en primer plano (-D) y mandar la bitacora a docker logs (-e).
+# 5. Arrancar sshd en primer plano (-D) y mandar la bitacora a docker logs (-e).
 echo "[seguridad] sshd listo."
 exec /usr/sbin/sshd -D -e

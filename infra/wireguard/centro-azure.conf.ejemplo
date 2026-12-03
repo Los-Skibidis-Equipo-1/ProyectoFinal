@@ -1,0 +1,23 @@
+# C9 - Plantilla de la configuracion del CENTRO (VM de Azure).
+# Copia real en la VM: /etc/skibidis/wg0.conf (permisos 600, fuera del repo).
+# Las llaves PUBLICAS de los nodos se pueden compartir; las privadas nunca.
+
+[Interface]
+Address = 10.10.0.1/24
+ListenPort = 51820
+PrivateKey = LLAVE_PRIVADA_DEL_CENTRO
+
+# Norte - Andrea
+[Peer]
+PublicKey = LLAVE_PUBLICA_NORTE
+AllowedIPs = 10.10.0.2/32
+
+# Centro - Chris
+[Peer]
+PublicKey = LLAVE_PUBLICA_CENTRO
+AllowedIPs = 10.10.0.3/32
+
+# Sur - Alexa
+[Peer]
+PublicKey = LLAVE_PUBLICA_SUR
+AllowedIPs = 10.10.0.4/32

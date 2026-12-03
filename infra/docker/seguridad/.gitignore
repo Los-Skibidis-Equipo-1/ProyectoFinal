@@ -4,3 +4,7 @@ authorized_keys
 *.pem
 *_key
 skibidis_*
+# Configuracion de WireGuard: trae la llave privada del nodo.
+wg0.conf
+*.conf
+privada

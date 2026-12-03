@@ -1,0 +1,23 @@
+# C9 - Centro de la VPN en la VM de Azure.
+# Uso (en la VM, desde infra/wireguard/azure):
+#   sudo WG_CONF=/etc/skibidis/wg0.conf docker compose up -d --build
+services:
+  wireguard:
+    build:
+      context: ../..
+      dockerfile: docker/wireguard/Dockerfile
+    image: skibidis/vpn-centro:c9
+    container_name: vpn-centro
+    hostname: vpn-centro
+    cap_add:
+      - NET_ADMIN
+    sysctls:
+      # El centro reenvia el trafico entre los nodos de la estrella.
+      net.ipv4.ip_forward: "1"
+    ports:
+      # Unico puerto de la VPN, abierto tambien en el NSG de Azure.
+      - "51820:51820/udp"
+    volumes:
+      # Configuracion con la llave privada del centro: vive fuera del repo.
+      - ${WG_CONF:-/etc/skibidis/wg0.conf}:/tmp/wg0.conf.src:ro
+    restart: unless-stopped
