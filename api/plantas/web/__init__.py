@@ -1,4 +1,6 @@
-"""Capa web: API REST con FastAPI, roles, CORS y bitácora de accesos.
+"""Capa web de la API (FastAPI): rutas, esquemas de entrada y salida y la
+traducción de errores a respuestas HTTP.
 
-Se llena de B10 a B13.
+No guarda lógica de negocio: valida la forma de lo que llega, llama a los
+servicios de ``plantas.servicios`` y da forma a lo que regresa.
 """

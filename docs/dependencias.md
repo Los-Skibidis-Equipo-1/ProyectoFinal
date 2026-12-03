@@ -10,6 +10,7 @@ Estado de la revisión (B1): las 11 versiones se instalaron sin errores y `pip-a
 |---|---|---|---|---|
 | fastapi | 0.165.0 | [pypi.org/project/fastapi](https://pypi.org/project/fastapi/) · [github.com/fastapi/fastapi](https://github.com/fastapi/fastapi) | API REST y documentación OpenAPI | B10, B12 |
 | uvicorn | 0.54.0 | [pypi.org/project/uvicorn](https://pypi.org/project/uvicorn/) · [uvicorn.dev](https://uvicorn.dev/) | Servidor que ejecuta la API | B10 |
+| psycopg[binary] | 3.3.9 | [pypi.org/project/psycopg](https://pypi.org/project/psycopg/) · [pypi.org/project/psycopg-binary](https://pypi.org/project/psycopg-binary/) · [github.com/psycopg/psycopg](https://github.com/psycopg/psycopg) | Conexión a PostgreSQL con DB-API 2.0 (`psycopg` trae el controlador y `[binary]` la biblioteca libpq ya compilada) | B9, B10 |
 | pymongo | 4.19.0 | [pypi.org/project/pymongo](https://pypi.org/project/pymongo/) · [github.com/mongodb/mongo-python-driver](https://github.com/mongodb/mongo-python-driver) | Lecturas de sensores en MongoDB | B14 |
 | pandas | 3.0.5 | [pypi.org/project/pandas](https://pypi.org/project/pandas/) · [pandas.pydata.org](https://pandas.pydata.org/) | Limpieza y análisis de datos | B8, B16 |
 | matplotlib | 3.11.2 | [pypi.org/project/matplotlib](https://pypi.org/project/matplotlib/) · [matplotlib.org](https://matplotlib.org/) | Las tres gráficas del análisis | B16 |
@@ -30,7 +31,7 @@ Las contraseñas se protegen con `scrypt` de la biblioteca estándar (`hashlib`)
 ## Cómo se verificó cada paquete (2026-11-27)
 
 - **Nombre y fuente:** se buscó cada paquete en pypi.org y se comparó el nombre exacto con el de la documentación oficial de la herramienta. Los de la tabla son los que publican los proyectos originales (PyCQA para bandit, PyPA para pip-audit, pytest-dev para pytest-cov, Astral para ruff).
-- **Versión:** las 11 versiones de las tablas existen en PyPI y se instalaron con `pip install -r requirements-dev.txt` en un entorno virtual limpio (Windows, Python 3.13, pip 26.3). Antes de eso, pytest y ruff ya se habían ejecutado sobre `api/` en otro entorno. El código de uvicorn, pandas, matplotlib, PyJWT, fastapi y pymongo todavía no se usa.
+- **Versión:** las 11 versiones de las tablas existen en PyPI y se instalaron con `pip install -r requirements-dev.txt` en un entorno virtual limpio (Windows, Python 3.13, pip 26.3). Antes de eso, pytest y ruff ya se habían ejecutado sobre `api/` en otro entorno. Cuando se escribió esto el código de uvicorn, pandas, matplotlib, PyJWT, fastapi y pymongo todavía no se usaba; PyJWT se usa desde B6 y pandas desde B8 (`numpy` lo instala pandas y no se importa directamente).
 - **Nombres parecidos descartados:** al buscar aparecieron `fastapi-framework`, `fastapi-advanced`, `fastapi-sdk`, `banditrs`, `flake8-bandit`, `pytest-cov-exclude` y `pytest-cov-container`. No son los paquetes que necesitamos y no se usan. En el entorno de prueba también había `httpx2`, que no es `httpx`; cuando B10 necesite el cliente de pruebas de FastAPI se instala `httpx` y se verifica aquí.
 - **Vulnerabilidades (`pip-audit`):** sin hallazgos. Ver la sección siguiente.
 
@@ -82,10 +83,37 @@ Cada uno se verifica aquí en el mismo pull request que lo agrega, nunca antes.
 
 | Paquete | Se agrega en | Nota |
 |---|---|---|
-| Controlador de PostgreSQL (psycopg) | B9 | DB-API 2.0. Elegir `psycopg` (versión 3) o `psycopg2` y anotar la decisión en `docs/registro-decisiones.md`. Los errores de A5 (`P0002` y `23514`) llegan como excepciones del controlador |
-| httpx | B10 | Lo necesita el cliente de pruebas de FastAPI |
 | python-multipart, email-validator u otros que pida FastAPI | B10 a B12 | Solo si la tarea los necesita |
 | cryptography | B18 | Si la criptografía aplicada lo requiere |
+
+## psycopg (agregado en B9)
+
+La decisión de usar psycopg 3 y no psycopg2 está en `docs/registro-decisiones.md` (D-02). Lo que se comprobó el 2026-12-01 en pypi.org:
+
+| Comprobación | Resultado |
+|---|---|
+| Nombre | `psycopg` es el controlador y `psycopg-binary` su componente compilado; `pip install "psycopg[binary]"` instala los dos con versiones que coinciden |
+| Versión | `psycopg` 3.3.9 y `psycopg-binary` 3.3.9, publicadas el 2026-11-12, las más recientes; sin versiones retiradas (yanked) |
+| Python | Requiere 3.10 o más; el proyecto usa 3.11 o más |
+| Windows | `psycopg_binary-3.3.9-cp313-cp313-win_amd64.whl` (Python 3.13 en Windows de 64 bits, como en nuestras computadoras) |
+| Licencia | LGPL-3.0: se usa como biblioteca, sin modificarla |
+| Procedencia | La versión 3.3.9 no trae atestaciones de procedencia ni se publicó con Trusted Publishing (lo avisa PyPI); es lo normal en este paquete y se compensa fijando la versión exacta y corriendo `pip-audit` |
+
+Pendiente: correr `pip install -r requirements-dev.txt` y `pip-audit -r requirements.txt` con esta versión y anotar aquí el resultado.
+
+## httpx2 (agregado en B10)
+
+Es el cliente HTTP que usa `fastapi.testclient.TestClient` para probar la API sin levantar un servidor. Solo va en `requirements-dev.txt` (no en la imagen de producción). Se comprobó el 2026-12-01:
+
+| Comprobación | Resultado |
+|---|---|
+| Nombre | `httpx2` en pypi.org. El código de `starlette/testclient.py` (Starlette 1.7, la que instala FastAPI 0.165.0) intenta primero `import httpx2` y solo si no está prueba con `httpx`; si no hay ninguno, pide `pip install httpx2` |
+| Versión | 2.17.0, publicada el 2026-11-30, la más reciente; sin versiones retiradas |
+| Python | Requiere 3.11 o más, igual que el proyecto |
+| Origen | Continuación del proyecto HTTPX (autor original Tom Christie); hoy lo mantiene Pydantic Services Inc. (repositorio `github.com/pydantic/httpx2`) |
+| Licencia | BSD-3-Clause |
+
+Pendiente (Andrea): `pip install -r requirements-dev.txt` y `pip-audit -r requirements-dev.txt`; anotar aquí el resultado. FastAPI 0.165.0 trae `pydantic` y `starlette` como dependencias indirectas; `pip-audit` las revisa.
 
 ## Dependencias indirectas
 

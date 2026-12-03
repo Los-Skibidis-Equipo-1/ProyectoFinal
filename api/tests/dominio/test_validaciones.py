@@ -8,7 +8,9 @@ import pytest
 from plantas.dominio import validaciones
 from plantas.dominio.excepciones import (
     CampoVacio,
+    ErrorDeValidacion,
     FechaInvalida,
+    FormatoInvalido,
     OpcionNoPermitida,
     TipoDeDatoInvalido,
     ValorFueraDeRango,
@@ -18,6 +20,7 @@ from plantas.dominio.validaciones import (
     convertir_a_numero,
     procesar_lecturas_humedad,
     validar_cantidad_agua_ml,
+    validar_correo,
     validar_fecha_no_futura,
     validar_frecuencia_riego_dias,
     validar_humedad,
@@ -28,6 +31,7 @@ from plantas.dominio.validaciones import (
     validar_texto_no_vacio,
     validar_uuid,
 )
+from tests.fabricas import hacer_cuidado, hacer_planta, hacer_usuario
 
 # ---------------------------------------------------------------- números
 
@@ -326,3 +330,56 @@ def test_un_error_inesperado_no_se_esconde(monkeypatch):
     monkeypatch.setattr(validaciones, "validar_humedad", falla)
     with pytest.raises(RuntimeError, match="inesperada"):
         procesar_lecturas_humedad([50])
+
+
+# --- caracteres de control y surrogates (B11) --------------------------------
+
+
+@pytest.mark.parametrize(
+    "texto",
+    [
+        "con\x00nulo",
+        "\x00",
+        "esc\x1b[31m",
+        "campana\x07",
+        "del\x7f",
+        "\ud800a",
+    ],
+    ids=repr,
+)
+def test_un_texto_con_caracteres_de_control_o_surrogates_se_rechaza(texto):
+    with pytest.raises(FormatoInvalido) as error:
+        validar_texto_no_vacio(texto, "apodo")
+
+    assert error.value.campo == "apodo"
+    # El mensaje no repite el texto enviado.
+    assert texto not in str(error.value)
+
+
+@pytest.mark.parametrize(
+    "texto",
+    ["Línea 1\nLínea 2", "con\ttab", "dos\r\nlíneas", "O'Brien", "ñandú 🌿"],
+    ids=repr,
+)
+def test_los_saltos_de_linea_los_acentos_y_los_emojis_se_permiten(texto):
+    assert validar_texto_no_vacio(texto, "notas") == texto
+
+
+@pytest.mark.parametrize(
+    "fabrica, campo",
+    [
+        (lambda v: hacer_usuario(nombre=v), "nombre"),
+        (lambda v: hacer_usuario(apellidos=v), "apellidos"),
+        (lambda v: hacer_planta(apodo=v), "apodo"),
+        (lambda v: hacer_planta(ubicacion_descripcion=v), "ubicacion"),
+        (lambda v: hacer_cuidado(notas=v), "notas"),
+    ],
+)
+def test_ninguna_clase_del_dominio_acepta_el_nul_en_sus_textos(fabrica, campo):
+    with pytest.raises(FormatoInvalido):
+        fabrica("con\x00nulo")
+
+
+def test_el_correo_con_caracteres_de_control_se_rechaza():
+    with pytest.raises(ErrorDeValidacion):
+        validar_correo("ana\x00@example.com")

@@ -5,12 +5,17 @@ from uuid import UUID
 import pytest
 
 from plantas.dominio.excepciones import (
+    AccesoDenegado,
+    AlertaNoEncontrada,
+    ArchivoDemasiadoGrande,
+    ArchivoNoDisponible,
     CampoVacio,
     ConfiguracionInvalida,
     CorreoYaRegistrado,
     CredencialesInvalidas,
     DirectorioNoDisponible,
     ErrorDeAutenticacion,
+    ErrorDeBaseDeDatos,
     ErrorDeInfraestructura,
     ErrorDeNegocio,
     ErrorDeValidacion,
@@ -25,6 +30,7 @@ from plantas.dominio.excepciones import (
     TipoDeDatoInvalido,
     TokenExpirado,
     TokenInvalido,
+    UsuarioNoEncontrado,
     ValorFueraDeRango,
 )
 
@@ -38,6 +44,7 @@ VALIDACION = [
     OpcionNoPermitida,
     FechaInvalida,
     LecturaFueraDeRango,
+    ArchivoDemasiadoGrande,
 ]
 
 
@@ -62,7 +69,9 @@ def test_los_errores_de_negocio_heredan_de_la_base(clase):
         NodoNoDisponible,
         DirectorioNoDisponible,
         LecturaNoGuardada,
+        ArchivoNoDisponible,
         ConfiguracionInvalida,
+        ErrorDeBaseDeDatos,
     ],
 )
 def test_los_errores_de_infraestructura_heredan_de_la_base(clase):
@@ -201,3 +210,51 @@ def test_la_configuracion_invalida_dice_la_variable():
     error = ConfiguracionInvalida("JWT_SECRET", "falta la llave")
     assert error.variable == "JWT_SECRET"
     assert "JWT_SECRET" in str(error)
+
+
+def test_el_error_de_base_de_datos_no_muestra_el_texto_de_postgres():
+    error = ErrorDeBaseDeDatos("42P01")
+    assert error.codigo_sql == "42P01"
+    assert "42P01" not in str(error)
+    assert "tabla" not in str(error).lower()
+
+
+def test_el_codigo_sql_del_error_de_base_de_datos_es_opcional():
+    assert ErrorDeBaseDeDatos().codigo_sql is None
+
+
+def test_alerta_no_encontrada_es_de_negocio_y_no_distingue_los_casos():
+    error = AlertaNoEncontrada()
+    assert isinstance(error, ErrorDeNegocio)
+    assert "no existe" in str(error)
+def test_archivo_demasiado_grande_guarda_tamano_y_maximo():
+    error = ArchivoDemasiadoGrande("lecturas.csv", 60, 50)
+
+    assert isinstance(error, ValorFueraDeRango)  # un caso de «fuera de rango»
+    assert (error.tamano, error.maximo) == (60, 50)
+    assert error.campo == "archivo"
+    assert "lecturas.csv" in error.mensaje
+    assert "60" in error.mensaje
+    assert "50" in error.mensaje
+
+
+def test_archivo_no_disponible_dice_el_nombre_y_el_motivo():
+    error = ArchivoNoDisponible("lecturas.csv", "no existe")
+
+    assert (error.nombre, error.motivo) == ("lecturas.csv", "no existe")
+    assert "lecturas.csv" in error.mensaje
+    assert "no existe" in error.mensaje
+    assert error.sqlstate is None
+
+
+def test_usuario_no_encontrado_es_de_negocio():
+    error = UsuarioNoEncontrado()
+    assert isinstance(error, ErrorDeNegocio)
+    assert "no existe" in str(error)
+
+
+def test_acceso_denegado_es_de_negocio_y_no_dice_que_rol_haria_falta():
+    error = AccesoDenegado()
+    assert isinstance(error, ErrorDeNegocio)
+    assert not isinstance(error, ErrorDeAutenticacion)
+    assert "admin" not in str(error).lower()

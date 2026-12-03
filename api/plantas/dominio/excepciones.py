@@ -9,13 +9,17 @@ inesperados sigan su camino.
     │   ├── CampoVacio
     │   ├── TipoDeDatoInvalido
     │   ├── ValorFueraDeRango
-    │   │   └── LecturaFueraDeRango
+    │   │   ├── LecturaFueraDeRango
+    │   │   └── ArchivoDemasiadoGrande
     │   ├── OpcionNoPermitida
     │   ├── FormatoInvalido
     │   └── FechaInvalida
     ├── ErrorDeNegocio             dato válido que la regla no permite
     │   ├── PlantaNoEncontrada
     │   ├── PlantaInactiva
+    │   ├── AlertaNoEncontrada
+    │   ├── UsuarioNoEncontrado
+    │   ├── AccesoDenegado         la identidad es válida pero no tiene permiso
     │   ├── CorreoYaRegistrado
     │   └── ErrorDeAutenticacion   quién llama no pudo comprobar su identidad
     │       ├── CredencialesInvalidas
@@ -25,6 +29,7 @@ inesperados sigan su camino.
         ├── NodoNoDisponible
         ├── DirectorioNoDisponible
         ├── LecturaNoGuardada
+        ├── ArchivoNoDisponible
         └── ConfiguracionInvalida
 
 El atributo ``sqlstate`` relaciona cada excepción con el error que devuelve
@@ -90,6 +95,23 @@ class LecturaFueraDeRango(ValorFueraDeRango):
     """
 
 
+class ArchivoDemasiadoGrande(ValorFueraDeRango):
+    """Un archivo de entrada pasa del tamaño máximo permitido.
+
+    Se rechaza antes de leerlo: un archivo enorme (o hecho a propósito) no
+    debe llenar la memoria del servidor.
+    """
+
+    def __init__(self, nombre: str, tamano: int, maximo: int) -> None:
+        super().__init__(
+            f"El archivo {nombre} pesa {tamano} bytes y el máximo es {maximo}",
+            "archivo",
+            nombre,
+        )
+        self.tamano = tamano
+        self.maximo = maximo
+
+
 class OpcionNoPermitida(ErrorDeValidacion):
     """El valor no está entre las opciones válidas de un catálogo."""
 
@@ -130,6 +152,34 @@ class PlantaInactiva(ErrorDeNegocio):
         )
         self.planta_id = planta_id
         self.estatus = estatus
+
+
+class AlertaNoEncontrada(ErrorDeNegocio):
+    """La alerta no existe, no es de esa persona o ya fue atendida.
+
+    Los tres casos se responden igual: así nadie averigua qué alertas ajenas
+    existen.
+    """
+
+    def __init__(self) -> None:
+        super().__init__("La alerta no existe o ya fue atendida")
+
+
+class UsuarioNoEncontrado(ErrorDeNegocio):
+    """El usuario que pide una operación de administración no existe."""
+
+    def __init__(self) -> None:
+        super().__init__("El usuario no existe en esa región")
+
+
+class AccesoDenegado(ErrorDeNegocio):
+    """La persona sí inició sesión, pero su rol no permite la operación.
+
+    La API responde 403. No dice qué rol haría falta.
+    """
+
+    def __init__(self) -> None:
+        super().__init__("No tienes permiso para hacer esto")
 
 
 class CorreoYaRegistrado(ErrorDeNegocio):
@@ -220,6 +270,19 @@ class LecturaNoGuardada(ErrorDeInfraestructura):
         self.intentos = intentos
 
 
+class ArchivoNoDisponible(ErrorDeInfraestructura):
+    """No se pudo leer o escribir un archivo (no existe, sin permiso, disco).
+
+    Solo lleva el nombre del archivo, no la ruta completa: el mensaje puede
+    llegar al cliente y no debe revelar cómo está organizado el servidor.
+    """
+
+    def __init__(self, nombre: str, motivo: str) -> None:
+        super().__init__(f"No se pudo usar el archivo {nombre}: {motivo}")
+        self.nombre = nombre
+        self.motivo = motivo
+
+
 class ConfiguracionInvalida(ErrorDeInfraestructura):
     """Falta una variable de entorno o su valor no es seguro.
 
@@ -230,3 +293,18 @@ class ConfiguracionInvalida(ErrorDeInfraestructura):
     def __init__(self, variable: str, motivo: str) -> None:
         super().__init__(f"Configuración inválida en {variable}: {motivo}")
         self.variable = variable
+
+
+class ErrorDeBaseDeDatos(ErrorDeInfraestructura):
+    """PostgreSQL falló de una forma que la API no esperaba.
+
+    Es el último recurso de la traducción de errores (B9): lo que no es un
+    dato inválido, una regla de negocio ni un nodo caído. El mensaje es
+    genérico a propósito; el texto de PostgreSQL puede traer nombres de
+    tablas o fragmentos de datos y no debe llegar al cliente. Solo se guarda
+    el código SQLSTATE (por ejemplo ``42P01``) para la bitácora.
+    """
+
+    def __init__(self, codigo_sql: str | None = None) -> None:
+        super().__init__("La base de datos no pudo completar la operación")
+        self.codigo_sql = codigo_sql
