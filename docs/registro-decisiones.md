@@ -279,3 +279,32 @@ La API usa **psycopg 3** (`psycopg[binary]==3.3.9`) a través de la interfaz est
 - **Tamaño sin `Content-Length`.** El tope de 64 KiB mira la cabecera `Content-Length`; una petición en trozos (`chunked`) sin tamaño debe frenarla el servidor de enfrente.
 - **Un correo repetido se avisa (409).** Eso deja ver si un correo ya tiene cuenta. Se aceptó porque es lo que espera quien se registra; el límite de intentos de arriba lo acota.
 - **Baja de cuenta** y **cambio de contraseña** no están todavía.
+
+
+## WireGuard de los nodos dentro del contenedor de seguridad (C9)
+Fecha: 2026-12-02 · Responsable: Christopher Jáuregui · Participantes: Andrea Pérez, Alexa Sánchez · Issue: #50
+
+Contexto
+
+La VPN en estrella (C9) tiene su centro en la VM de Azure, en un contenedor. En cada laptop había que decidir dónde corre el cliente de WireGuard. Las laptops usan Windows con Docker Desktop (WSL2), el profesor de Seguridad aprobó trabajar solo con contenedores y cada nodo ya tiene un contenedor Linux de seguridad con SSH solo con llaves (C10).
+
+Alternativas
+	A. En el contenedor de seguridad	B. En Windows (app oficial de WireGuard)
+Lineamientos (servicios en contenedores, servidores Linux)	Se cumple	El nodo depende de Windows
+Firewall del nodo (C11)	nftables en Linux protege SSH y las bases juntos	Habría que usar el firewall de Windows
+Bases de datos	Comparten la red del contenedor (network_mode: "service:seguridad")	Docker publica sus puertos en Windows
+Dificultad	Mayor: requiere NET_ADMIN y ajustar el compose del nodo	Menor: instalar la app
+Riesgo	Que WSL2 no soporte WireGuard	Casi ninguno técnico
+Decisión
+
+Opción A: WireGuard corre dentro del contenedor de seguridad de cada nodo, con la capacidad NET_ADMIN. El centro corre en su propio contenedor en la VM (vpn-centro).
+
+Justificación (con datos medidos)
+Prueba previa: en Docker Desktop se pudo crear la interfaz WireGuard dentro de un contenedor (ip link add wg0 type wireguard → WIREGUARD_OK), así que el riesgo de la opción A quedó descartado antes de implementarla.
+Resultado: los tres nodos se conectaron y cada uno hace ping a los otros dos y al centro (docs/evidencias/c9_ping_3Zonas.txt), con ttl=63 entre nodos, lo que confirma el paso por el centro.
+Seguridad: el contenedor de seguridad queda como la única puerta del nodo (SSH, VPN y, en C11, el firewall), y no se abre ningún puerto en las casas.
+Costo aceptado: la latencia entre nodos es de ~336 ms (Sur → Centro), el doble que hacia Azure, porque todo pasa por Chile Central.
+Consecuencias
+Las bases de cada nodo deben unirse a la red del contenedor de seguridad para ser alcanzables por la VPN (coordinar con A10).
+La API en la VM debe compartir la red de vpn-centro para llegar a 10.10.0.x.
+Si se cambia a la opción B, las llaves y las IP siguen sirviendo; solo cambia dónde corre el cliente.

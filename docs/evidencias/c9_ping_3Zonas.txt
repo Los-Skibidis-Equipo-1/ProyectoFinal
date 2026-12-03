@@ -1,4 +1,4 @@
-Equipo de alexa (Zona Sur)
+﻿Equipo de alexa (Zona Sur)
 C:\Users\alexa\OneDrive\Desktop\ProyectoFinal\infra\docker\seguridad> Start-Transcript -Path ..\..\..\docs\evidencias\c9_ping_NOMBRE.txt
 >> docker exec seguridad sh -c "for ip in 10.10.0.1 10.10.0.2 10.10.0.3 10.10.0.4; do ping -c 2 -W 2 `$ip; done"
 >> docker exec seguridad wg show wg0
@@ -38,7 +38,7 @@ interface: wg0
   listening port: 38847
 
 peer: ydo/OZo8VXu5wMH+uOl7tI1+G8Fccb00aYUaeFkP7mw=
-  endpoint: 57.156.57.95:51820
+  endpoint: IP_DE_LA_VM:51820
   allowed ips: 10.10.0.0/24
   latest handshake: 16 seconds ago
   transfer: 1.95 KiB received, 2.97 KiB sent
@@ -51,7 +51,7 @@ Start-Transcript -Path ..\..\..\docs\evidencias\c9_ping_NOMBRE.txt
 >> docker exec seguridad sh -c "for ip in 10.10.0.1 10.10.0.2 10.10.0.3 10.10.0.4; do ping -c 2 -W 2 `$ip; done"
 >> docker exec seguridad wg show wg0
 >> Stop-Transcript
-La transcripción ha comenzado. El archivo de salida es ..\..\..\docs\evidencias\c9_ping_NOMBRE.txt
+La transcripciÃ³n ha comenzado. El archivo de salida es ..\..\..\docs\evidencias\c9_ping_NOMBRE.txt
 PING 10.10.0.1 (10.10.0.1) 56(84) bytes of data.
 64 bytes from 10.10.0.1: icmp_seq=1 ttl=64 time=160 ms
 64 bytes from 10.10.0.1: icmp_seq=2 ttl=64 time=157 ms
@@ -86,17 +86,17 @@ interface: wg0
   listening port: 36140
 
 peer: ydo/OZo8VXu5wMH+uOl7tI1+G8Fccb00aYUaeFkP7mw=
-  endpoint: 57.156.57.95:51820
+  endpoint: IP_DE_LA_VM:51820
   allowed ips: 10.10.0.0/24
   latest handshake: 5 seconds ago
   transfer: 3.74 KiB received, 20.70 KiB sent
   persistent keepalive: every 25 seconds
-La transcripción se ha detenido. El archivo de salida es C:\Users\andre\OneDrive\Documents\UAA\ProyectoFinal\docs\evidencias\c9_ping_NOMBRE.txt
+La transcripciÃ³n se ha detenido. El archivo de salida es C:\Users\andre\OneDrive\Documents\UAA\ProyectoFinal\docs\evidencias\c9_ping_NOMBRE.txt
 (.venv) PS C:\Users\andre\OneDrive\Documents\UAA\ProyectoFinal\infra\docker\seguridad>
 
 
 Equipo de Chris (Zona Centro)
-a transcripción ha comenzado. El archivo de salida es ..\..\..\docs\evidencias\c9_ping_NOMBRE.txt
+a transcripciÃ³n ha comenzado. El archivo de salida es ..\..\..\docs\evidencias\c9_ping_NOMBRE.txt
 PING 10.10.0.1 (10.10.0.1) 56(84) bytes of data.
 64 bytes from 10.10.0.1: icmp_seq=1 ttl=64 time=151 ms
 64 bytes from 10.10.0.1: icmp_seq=2 ttl=64 time=149 ms
@@ -131,10 +131,11 @@ interface: wg0
   listening port: 35079
 
 peer: ydo/OZo8VXu5wMH+uOl7tI1+G8Fccb00aYUaeFkP7mw=
-  endpoint: 57.156.57.95:51820
+  endpoint: IP_DE_LA_VM:51820
   allowed ips: 10.10.0.0/24
   latest handshake: 44 seconds ago
   transfer: 9.53 KiB received, 26.96 KiB sent
   persistent keepalive: every 25 seconds
-La transcripción se ha detenido. El archivo de salida es C:\docs\evidencias\c9_ping_NOMBRE.txt
+La transcripciÃ³n se ha detenido. El archivo de salida es C:\docs\evidencias\c9_ping_NOMBRE.txt
+
 

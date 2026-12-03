@@ -39,8 +39,41 @@ Alexa Sánchez	Colaborador	rg-skibidis-proyecto	Conectar los nodos de datos y mo
 
 El rol Colaborador permite crear y administrar recursos dentro del grupo, pero no asignar permisos ni administrar la suscripción.
 
-6. Pendiente
-C9: VPN en estrella y tabla de direcciones IP de la VPN.
+6. VPN WireGuard en estrella (C9)
+La VM de Azure es el centro de la estrella. Cada nodo (laptop) se conecta hacia ella por el puerto UDP 51820, así que no se abre ningún puerto en las casas del equipo. El tráfico entre dos nodos pasa por el centro.
+Direcciones de la VPN (10.10.0.0/24)
+Equipo	Responsable	IP en la VPN	Dónde corre WireGuard	AllowedIPs en el centro
+Centro de la estrella (VM de Azure)	Chris	10.10.0.1	Contenedor vpn-centro (infra/docker/wireguard)	—
+Nodo Norte	Andrea	10.10.0.2	Contenedor seguridad del nodo	10.10.0.2/32
+Nodo Centro	Chris	10.10.0.3	Contenedor seguridad del nodo	10.10.0.3/32
+Nodo Sur	Alexa	10.10.0.4	Contenedor seguridad del nodo	10.10.0.4/32
+
+Los nodos usan AllowedIPs = 10.10.0.0/24 hacia el centro, así que todo el rango de la VPN viaja por Azure.
+El centro tiene net.ipv4.ip_forward=1 para reenviar paquetes entre nodos. Por eso un ping de nodo a nodo llega con ttl=63 (un salto) y uno al centro con ttl=64.
+Los nodos mantienen el túnel abierto con PersistentKeepalive = 25 a través del router de cada casa.
+Endpoint de los nodos: skibidis-plantas.chilecentral.cloudapp.azure.com:51820.
+Llave pública del centro: ydo/OZo8VXu5wMH+uOl7tI1+G8Fccb00aYUaeFkP7mw=.
+Llaves
+Cada equipo genera su par de llaves en su propia máquina y la privada nunca sale de ahí: en las laptops en $HOME\.wireguard\, en la VM en /etc/skibidis/ (permisos 700 y 600).
+Solo se intercambian las llaves públicas. Ninguna llave privada está en el repositorio, en un chat ni en un archivo de evidencia (wg show imprime private key: (hidden)).
+.gitignore y .dockerignore excluyen wg0.conf y privada.
+Para quitar a un nodo de la VPN basta con borrar su bloque [Peer] en /etc/skibidis/wg0.conf y reiniciar vpn-centro.
+
+Latencia medida (ping, 2026-12-02)
+Desde → hacia	Tiempo de ida y vuelta aproximado
+Centro → Azure	~155 ms
+Sur → Azure	~180 ms
+Sur → Centro (pasando por Azure)	~336 ms
+Norte → Azure	(completar con c9_ping_3Zonas.txt)
+
+Entre dos nodos el tráfico va a Chile y regresa, así que tarda más o menos el doble que hacia Azure. Es un dato para la réplica (A10) y para la escritura síncrona del directorio (D-01).
+
+Operación
+En la VM, el módulo wireguard se carga al arrancar (/etc/modules-load.d/wireguard.conf) y vpn-centro se levanta solo (restart: unless-stopped).
+En cada nodo: $env:WG_CONF = "$HOME\.wireguard\wg0.conf" y docker compose up -d en infra/docker/seguridad. Para reiniciarlo sin perder la VPN: docker restart seguridad.
+Pasos completos para cada integrante: infra/wireguard/README.md.
+Evidencia: docs/evidencias/c9_ping_3Zonas.txt (ping de cada nodo a las cuatro IP y wg show).
+
 
 7. VM de Azure (C21)
 Dato	Valor

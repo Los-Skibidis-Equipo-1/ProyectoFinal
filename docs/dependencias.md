@@ -144,3 +144,15 @@ Cada paquete trae otros (por ejemplo `pydantic` y `starlette` con FastAPI, y `nu
 | unattended-upgrades | Paquete apt	| Repositorio de Ubuntu| Ya venía en la imagen; se dejó activo para parches de seguridad automáticos
 |------------|----------------|----------------|-----------------|
 |hello-world| Imagen Docker	Docker Hub | imagen oficial (library/hello-world)| Solo para comprobar la instalación; no forma parte del sistema
+|------------|----------------|----------------|-----------------|
+|debian:12-slim	12 |Imagen Docker | Docker Hub, imagen oficial (library/debian)	seguridad y vpn-centro	Imagen oficial; ya registrada en C10
+|------------|----------------|----------------|-----------------|
+wireguard-tools	VERSION	Paquete apt	Repositorio oficial de Debian 12	seguridad y vpn-centro	Paquete firmado de Debian; provee wg y wg-quick
+|------------|----------------|----------------|-----------------|
+iproute2	VERSION	Paquete apt	Repositorio oficial de Debian 12	seguridad y vpn-centro	Necesario para ip link y ip address
+|------------|----------------|----------------|-----------------|
+iputils-ping	VERSION	Paquete apt	Repositorio oficial de Debian 12	seguridad y vpn-centro	Para las pruebas de conectividad
+|------------|----------------|----------------|-----------------|
+iptables	VERSION	Paquete apt	Repositorio oficial de Debian 12	vpn-centro	Para el firewall del centro (C11)
+|------------|----------------|----------------|-----------------|
+Módulo wireguard del kernel	Incluido en el kernel	Módulo del sistema	Kernel de Ubuntu 24.04 en Azure y kernel de WSL2	VM y laptops	No se instala nada; solo se carga
