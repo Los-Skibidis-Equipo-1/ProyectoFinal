@@ -695,3 +695,96 @@ def test_cambiar_activo_valida_todo_antes_de_consultar(
     with pytest.raises(ErrorDeValidacion):
         repo.cambiar_activo_usuario(cursor, region, usuario, activo)
     assert cursor.conexion.sqls == []
+
+
+# --- ingesta de lecturas (B15) -----------------------------------------------
+
+
+def test_obtener_sensor_para_ingesta_arma_el_resultado_con_su_planta():
+    cursor = cursor_con([(PLANTA_ID, "humedad", True, USUARIO_ID, "activa")])
+
+    sensor = repo.obtener_sensor_para_ingesta(cursor, 2, UUID(int=5))
+
+    assert ultimo(cursor) == (
+        "execute",
+        repo.SQL_OBTENER_SENSOR_PARA_INGESTA,
+        (2, UUID(int=5)),
+    )
+    assert sensor == repo.SensorParaIngesta(
+        PLANTA_ID, "humedad", True, USUARIO_ID, "activa"
+    )
+
+
+def test_un_sensor_que_no_existe_regresa_none():
+    assert (
+        repo.obtener_sensor_para_ingesta(cursor_con(), 2, UUID(int=5)) is None
+    )
+
+
+def test_el_sensor_se_valida_antes_de_consultar():
+    cursor = cursor_con()
+
+    with pytest.raises(ErrorDeValidacion):
+        repo.obtener_sensor_para_ingesta(cursor, 2, "no-es-uuid")
+    with pytest.raises(ErrorDeValidacion):
+        repo.obtener_sensor_para_ingesta(cursor, 9, UUID(int=5))
+
+    assert not [e for e in cursor.conexion.eventos if e[0] == "execute"]
+
+
+@pytest.mark.parametrize(("conteo", "esperado"), [(1, True), (0, False)])
+def test_actualizar_humedad_dice_si_cambio_la_planta(conteo, esperado):
+    cursor = cursor_con(conteos=[conteo])
+
+    cambio = repo.actualizar_humedad_de_planta(
+        cursor, 2, PLANTA_ID, 22.5, AHORA
+    )
+
+    assert cambio is esperado
+    assert ultimo(cursor) == (
+        "execute",
+        repo.SQL_ACTUALIZAR_HUMEDAD_DE_PLANTA,
+        (22.5, AHORA, 2, PLANTA_ID, AHORA),
+    )
+
+
+def test_actualizar_humedad_solo_toca_lecturas_mas_nuevas_de_plantas_activas():
+    sql = repo.SQL_ACTUALIZAR_HUMEDAD_DE_PLANTA
+
+    assert "estatus = 'activa'" in sql
+    assert "fecha_ultima_lectura IS NULL OR fecha_ultima_lectura < %s" in sql
+    # Solo cambia esas dos columnas: el trigger de alertas depende de ellas.
+    assert sql.startswith(
+        "UPDATE planta SET humedad_actual = %s, fecha_ultima_lectura = %s"
+    )
+    assert "INSERT" not in sql.upper()
+
+
+def test_la_api_no_inserta_alertas_al_ingerir():
+    for nombre in (
+        "SQL_OBTENER_SENSOR_PARA_INGESTA",
+        "SQL_ACTUALIZAR_HUMEDAD_DE_PLANTA",
+    ):
+        assert "alerta" not in getattr(repo, nombre).lower()
+
+
+def test_actualizar_humedad_exige_fecha_con_zona_y_no_toca_la_base():
+    cursor = cursor_con()
+
+    with pytest.raises(ValueError):
+        repo.actualizar_humedad_de_planta(
+            cursor, 2, PLANTA_ID, 22.5, datetime(2026, 1, 1)
+        )
+
+    assert not [e for e in cursor.conexion.eventos if e[0] == "execute"]
+
+
+def test_actualizar_humedad_valida_region_y_planta_antes_de_escribir():
+    cursor = cursor_con()
+
+    with pytest.raises(ErrorDeValidacion):
+        repo.actualizar_humedad_de_planta(cursor, 9, PLANTA_ID, 22.5, AHORA)
+    with pytest.raises(ErrorDeValidacion):
+        repo.actualizar_humedad_de_planta(cursor, 2, "x", 22.5, AHORA)
+
+    assert not [e for e in cursor.conexion.eventos if e[0] == "execute"]

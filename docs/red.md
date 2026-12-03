@@ -40,6 +40,41 @@ Alexa Sánchez	Colaborador	rg-skibidis-proyecto	Conectar los nodos de datos y mo
 El rol Colaborador permite crear y administrar recursos dentro del grupo, pero no asignar permisos ni administrar la suscripción.
 
 6. Pendiente
-C21: crear la VM, su NSG (solo 443/tcp, el puerto UDP de WireGuard y SSH restringido) y el apagado automático.
-C10 (parte Azure): SSH solo con llaves en la VM, sin contraseña ni root.
 C9: VPN en estrella y tabla de direcciones IP de la VPN.
+
+7. VM de Azure (C21)
+Dato	Valor
+Nombre	vm-skibidis-azure
+Región	Chile Central
+Tamaño	Standard_B2ats_v2 (2 vCPU, 1 GiB de RAM, AMD x64) más 2 GiB de swap
+Sistema	Ubuntu Server 24.04 LTS, disco SSD estándar de 30 GB
+IP pública	Estática (SKU Standard). No se escribe en el repositorio
+| Nombre DNS | `skibidis-plantas.chilecentral.cloudapp.azure.com` (para el certificado TLS y la configuración de la app) |
+Administración	SSH solo con llave, usuario admin_azure (ver C10, infra/ssh/10-skibidis-azure.conf)
+Contenedores	Docker Engine y Docker Compose desde el repositorio oficial de Docker
+Actualizaciones	unattended-upgrades activo (parches de seguridad automáticos)
+Huella SSH del servidor	SHA256:fSiIUf7jcEWpHkKqastAsoqtpxZ4qe/kulKiQaDFbbY (ED25519)
+
+Cómo se creó y preparó: infra/azure/crear_vm.sh (Cloud Shell) e infra/azure/preparar_vm.sh (dentro de la VM).
+
+Por qué Chile Central
+
+La suscripción Azure for Students solo permite desplegar en brazilsouth, westus, norwayeast, belgiumcentral y chilecentral (política Allowed resource deployment regions; Mexico Central no está permitida). El 2026-12-01, West US y Brazil South no tenían capacidad para los tamaños B pequeños (SkuNotAvailable), y Noruega y Bélgica están en Europa. Chile Central fue la opción disponible más cercana. La latencia hacia los nodos del equipo se mide en C9 y A10.
+
+Firewall de Azure (NSG vm-skibidis-azureNSG)
+Regla	Prioridad	Puerto	Protocolo	Origen	Para qué
+default-allow-ssh	1000	22	TCP	IP del administrador (/32)	Administración por SSH
+permitir-https	1010	443	TCP	Cualquiera	API y web por HTTPS
+permitir-wireguard	1020	51820	UDP	Cualquiera	Centro de la VPN (C9)
+DenyAllInBound (por defecto)	65500	Todos	Todos	Cualquiera	Todo lo demás se bloquea
+
+Si cambia la IP de quien administra, se actualiza la regla default-allow-ssh. Cuando exista la VPN (C9), el SSH de los demás integrantes entrará por el túnel y no se abrirá el puerto 22 a internet.
+
+Apagado automático: no disponible
+
+No se pudo configurar en esta suscripción (2026-12-01): sin región se intenta crear en la del grupo (Mexico Central, no permitida); en Chile Central el servicio de horarios (Microsoft.DevTestLab/schedules) no existe, y en otra región Azure responde que el horario debe estar en la región de la VM.
+
+Regla del equipo: quien termine de usar la VM la desasigna desde Cloud Shell. Las alertas de presupuesto son el respaldo.
+
+az vm deallocate -g rg-skibidis-proyecto -n vm-skibidis-azure   # apagar sin cobrar cómputo
+az vm start      -g rg-skibidis-proyecto -n vm-skibidis-azure 

@@ -51,6 +51,8 @@ from plantas.seguridad.tokens import ServicioDeTokens
 from plantas.servicios.nodos import Nodos
 
 registro = logging.getLogger("plantas.servicios.cuentas")
+# Largo de la huella del correo que se anota en la bitácora de accesos.
+LARGO_DE_HUELLA = 12
 
 
 @cache
@@ -153,6 +155,16 @@ class ServicioDeCuentas:
                 "la revisión de huérfanas la limpiará (%s)",
                 type(error).__name__,
             )
+
+    def huella_de_correo(self, correo: str) -> str | None:
+        """Los primeros 12 caracteres del HMAC del correo, o ``None`` si no
+        es un correo válido. Es lo que se anota en la bitácora de accesos
+        (B13) en lugar del correo: sirve para ver que alguien insiste con la
+        misma cuenta, sin guardar el correo ni poder recuperarlo."""
+        try:
+            return self._hmac.calcular(correo)[:LARGO_DE_HUELLA]
+        except ErrorDeValidacion:
+            return None
 
     # --- inicio de sesión -------------------------------------------------
 

@@ -1,0 +1,35 @@
+﻿**********************
+Inicio de la transcripción de Windows PowerShell
+Hora de inicio: 20261202000656
+Nombre de usuario: CHRIS\chris
+Usuario RunAs: CHRIS\chris
+Nombre de la configuración: 
+Máquina: CHRIS (Microsoft Windows NT 10.0.19045.0)
+Aplicación host: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -noexit -command try { . "c:\Users\chris\AppData\Local\Programs\Microsoft VS Code\661626d0e7\resources\app\out\vs\workbench\contrib\terminal\common\scripts\shellIntegration.ps1" } catch {}
+Id. de proceso: 9476
+PSVersion: 5.1.19041.6456
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.6456
+BuildVersion: 10.0.19041.6456
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+La transcripción ha comenzado. El archivo de salida es docs\evidencias\c21_vm.txt
+
+Nombre             Region        Tamano             Estado
+-----------------  ------------  -----------------  ----------
+vm-skibidis-azure  chilecentral  Standard_B2ats_v2  VM running
+Name                ResourceGroup         Priority    SourcePortRanges    SourceAddressPrefixes    SourceASG    Access    Protocol    Direction    DestinationPortRanges    DestinationAddressPrefixes    DestinationASG
+------------------  --------------------  ----------  ------------------  -----------------------  -----------  --------  ----------  -----------  -----------------------  ----------------------------  ----------------
+default-allow-ssh   rg-skibidis-proyecto  1000        *                   MI_IP/32        None         Allow     Tcp         Inbound      22                       *                             None
+permitir-https      rg-skibidis-proyecto  1010        *                   *                        None         Allow     Tcp         Inbound      443                      *                             None
+permitir-wireguard  rg-skibidis-proyecto  1020        *                   *                        None         Allow     Udp         Inbound      51820                    *                             None
+
+
+
+**********************
+Fin de la transcripción de Windows PowerShell
+Hora de finalización: 20261202000700
+**********************

@@ -27,6 +27,7 @@ from tests.servicios.falsos import LLAVE_JWT, Falso  # noqa: E402
 
 ARCHIVO = Path(__file__).resolve().parents[3] / "docs" / "openapi.json"
 PUBLICAS = {("get", "/salud"), ("post", "/registro"), ("post", "/sesion")}
+DE_DISPOSITIVO = {("post", "/lecturas")}
 METODOS = {"get", "post", "patch", "put", "delete"}
 
 
@@ -105,6 +106,8 @@ def test_documenta_todas_las_rutas_de_la_api(generado):
         ("get", "/plantas/{planta_id}/cuidados"),
         ("post", "/plantas/{planta_id}/cuidados"),
         ("get", "/plantas/{planta_id}/proximo-riego"),
+        ("get", "/plantas/{planta_id}/lecturas"),
+        ("post", "/lecturas"),
         ("get", "/alertas"),
         ("post", "/alertas/{alerta_id}/atender"),
         ("get", "/admin/regiones/{region_id}/usuarios"),
@@ -127,7 +130,12 @@ def test_solo_las_rutas_publicas_no_piden_token(generado):
         if clave in PUBLICAS:
             assert "security" not in operacion, clave
         else:
-            assert operacion["security"] == [{"HTTPBearer": []}], clave
+            # Las personas usan su token de sesión; los sensores, su
+            # credencial de dispositivo (solo para mandar lecturas).
+            esquema = (
+                "Dispositivo" if clave in DE_DISPOSITIVO else "HTTPBearer"
+            )
+            assert operacion["security"] == [{esquema: []}], clave
             assert "401" in operacion["responses"], clave
 
 
@@ -143,7 +151,7 @@ def test_los_cuerpos_de_entrada_no_aceptan_campos_de_mas(generado):
     esquemas = generado["components"]["schemas"]
     entradas = [n for n in esquemas if n.endswith("Entrada")]
 
-    assert len(entradas) == 6
+    assert len(entradas) == 7
     for nombre in entradas:
         assert esquemas[nombre].get("additionalProperties") is False, nombre
 

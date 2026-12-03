@@ -19,6 +19,7 @@ Reglas del issue #29 que revisan las pruebas de tests/datos:
   llamadas a funciones y procedimientos.
 """
 
+from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Any
 from uuid import UUID
@@ -647,3 +648,80 @@ def atender_alerta(
     )
     if not cursor.rowcount:
         raise AlertaNoEncontrada
+
+
+# --- ingesta de lecturas (B15) -----------------------------------------------
+
+SQL_OBTENER_SENSOR_PARA_INGESTA = (
+    "SELECT s.planta_id, s.tipo, s.activo, p.usuario_id, p.estatus "
+    "FROM sensor s JOIN planta p "
+    "ON p.region_id = s.region_id AND p.planta_id = s.planta_id "
+    "WHERE s.region_id = %s AND s.sensor_id = %s"
+)
+# Solo una lectura MÁS NUEVA que la guardada cambia la planta: una lectura
+# atrasada o repetida no pisa a la última. El UPDATE de humedad_actual es lo
+# que dispara el trigger de alertas (A6): la API no inserta alertas.
+SQL_ACTUALIZAR_HUMEDAD_DE_PLANTA = (
+    "UPDATE planta SET humedad_actual = %s, fecha_ultima_lectura = %s "
+    "WHERE region_id = %s AND planta_id = %s AND estatus = 'activa' "
+    "AND (fecha_ultima_lectura IS NULL OR fecha_ultima_lectura < %s)"
+)
+
+
+@dataclass(frozen=True)
+class SensorParaIngesta:
+    """Lo que la ingesta necesita saber de un sensor y de su planta."""
+
+    planta_id: UUID
+    tipo: str
+    activo: bool
+    usuario_id: UUID
+    estatus_de_la_planta: str
+
+
+def obtener_sensor_para_ingesta(
+    cursor: Any, region_id: int, sensor_id: UUID | str
+) -> SensorParaIngesta | None:
+    """El sensor con su planta y dueña; ``None`` si no está en la región."""
+    cursor.execute(
+        SQL_OBTENER_SENSOR_PARA_INGESTA,
+        (validar_region(region_id), validar_uuid(sensor_id, "sensor_id")),
+    )
+    fila = cursor.fetchone()
+    if fila is None:
+        return None
+    return SensorParaIngesta(
+        planta_id=fila[0],
+        tipo=fila[1],
+        activo=fila[2],
+        usuario_id=fila[3],
+        estatus_de_la_planta=fila[4],
+    )
+
+
+def actualizar_humedad_de_planta(
+    cursor: Any,
+    region_id: int,
+    planta_id: UUID | str,
+    humedad: float,
+    momento: datetime,
+) -> bool:
+    """Pone la última humedad de la planta si la lectura es más nueva.
+
+    Regresa ``True`` si cambió la fila. ``False`` quiere decir que la planta
+    ya tenía una lectura igual o posterior (o que ya no está activa): no es un
+    error, así una lectura repetida no hace nada.
+    """
+    if momento.tzinfo is None:
+        raise ValueError("momento debe llevar zona horaria")
+    cursor.execute(
+        SQL_ACTUALIZAR_HUMEDAD_DE_PLANTA,
+        (
+            humedad,
+            momento,
+            validar_region(region_id),
+            validar_uuid(planta_id, "planta_id"),
+            momento,
+        ),
+    )
+    return bool(cursor.rowcount)
