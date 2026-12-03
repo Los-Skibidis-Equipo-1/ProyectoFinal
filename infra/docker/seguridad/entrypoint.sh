@@ -18,8 +18,8 @@ ssh-keygen -l -f "$LLAVE_HOST.pub"
 
 # 2. Llaves publicas autorizadas. El archivo montado desde Windows trae
 #    permisos que sshd rechaza (StrictModes), asi que se copia con los correctos.
-if [ ! -s "$ORIGEN_LLAVES" ]; then
-    echo "[seguridad] ERROR: no hay llaves publicas en $ORIGEN_LLAVES" >&2
+if [ ! -f "$ORIGEN_LLAVES" ] || [ ! -s "$ORIGEN_LLAVES" ]; then
+    echo "[seguridad] ERROR: no hay un archivo de llaves publicas en $ORIGEN_LLAVES (revisa authorized_keys o SSH_AUTHORIZED_KEYS)" >&2
     exit 1
 fi
 tr -d '\r' < "$ORIGEN_LLAVES" > "$DESTINO_LLAVES"
