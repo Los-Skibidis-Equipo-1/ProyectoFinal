@@ -24,6 +24,7 @@ from plantas.servicios.administracion import ServicioDeAdministracion
 from plantas.servicios.cuentas import ServicioDeCuentas
 from plantas.servicios.jardin import ServicioDePlantas
 from plantas.servicios.nodos import Nodos
+from plantas.web.accesos import registrar_accesos
 from plantas.web.cors import (
     CABECERAS_PERMITIDAS,
     METODOS_PERMITIDOS,
@@ -195,6 +196,8 @@ def crear_app(
     app.state.servicios = servicios
     app.middleware("http")(_limitar_cuerpo)
     app.middleware("http")(_cabeceras_de_seguridad)
+    # La más de afuera de las nuestras: anota también un 413.
+    app.middleware("http")(registrar_accesos)
     registrar_manejadores(app)
     app.include_router(router)
     _documentar_422(app)

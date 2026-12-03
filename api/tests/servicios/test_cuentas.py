@@ -449,3 +449,51 @@ def test_el_perfil_de_una_cuenta_borrada_o_desactivada_es_401(
     repo.usuario = hacer_usuario(activo=False)
     with pytest.raises(CredencialesInvalidas):
         servicio.obtener_perfil(2, UUID(int=1))
+
+
+# --- huella del correo para la bitácora de accesos (B13) --------------
+
+
+def test_la_huella_son_los_primeros_12_caracteres_del_hmac(
+    calculadora, tokens
+):
+    servicio = hacer_servicio(NodosFalsos(), calculadora, tokens)
+
+    huella = servicio.huella_de_correo("Ana@Example.com ")
+
+    assert huella == calculadora.calcular("ana@example.com")[:12]
+    assert len(huella) == 12
+    assert "ana" not in huella
+
+
+def test_la_huella_es_igual_sin_importar_mayusculas_y_espacios(
+    calculadora, tokens
+):
+    servicio = hacer_servicio(NodosFalsos(), calculadora, tokens)
+
+    assert servicio.huella_de_correo(" ANA@example.COM") == (
+        servicio.huella_de_correo("ana@example.com")
+    )
+    assert servicio.huella_de_correo("otra@example.com") != (
+        servicio.huella_de_correo("ana@example.com")
+    )
+
+
+@pytest.mark.parametrize(
+    "malo", ["", "no-es-correo", "a@b", None, 5, "x" * 400]
+)
+def test_un_correo_invalido_no_tiene_huella_ni_lanza_error(
+    calculadora, tokens, malo
+):
+    servicio = hacer_servicio(NodosFalsos(), calculadora, tokens)
+
+    assert servicio.huella_de_correo(malo) is None
+
+
+def test_la_huella_no_toca_la_base_de_datos(calculadora, tokens):
+    nodos = NodosFalsos()
+    servicio = hacer_servicio(nodos, calculadora, tokens)
+
+    servicio.huella_de_correo("ana@example.com")
+
+    assert nodos.abiertas == []

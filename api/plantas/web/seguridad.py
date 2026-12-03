@@ -33,7 +33,11 @@ def sesion_actual(
     if credenciales is None:
         raise TokenInvalido
     tokens: ServicioDeTokens = peticion.app.state.servicios.tokens
-    return tokens.verificar(credenciales.credentials)
+    datos = tokens.verificar(credenciales.credentials)
+    # Para la bitácora de accesos (B13): quién hizo la petición.
+    peticion.state.usuario_id = datos.usuario_id
+    peticion.state.region_id = datos.region_id
+    return datos
 
 
 def administrador_actual(
