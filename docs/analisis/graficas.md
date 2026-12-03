@@ -131,8 +131,8 @@ python -m plantas.analisis.graficas --ejemplo --salida ..\docs\graficas\ejemplo
 - Las dos consultas se probaron contra un PostgreSQL 16 real **de mi equipo**
   con la cuenta `plantas_reportes` (7 pruebas de integración, que se saltan si
   no hay base).
-- Cobertura de líneas: 99.8 % en total (solo queda sin ejecutar `sys.exit(main())`)
-   y 100 % en `reportes.py`. Se probaron 23 fallas metidas a propósito en el
+- Cobertura de líneas: 99.8 % entre `graficas.py` y `reportes.py` (solo queda
+  sin ejecutar `sys.exit(main())`). Se probaron 23 fallas metidas a propósito en el
   código y las 23 las detectó alguna prueba.
 
 ## Qué falta (por eso este issue se deja abierto)
