@@ -26,6 +26,8 @@ La salida no se filtra (`policy accept`): el nodo necesita salir hacia Azure, ha
 
 El firewall se carga en el arranque del contenedor, **antes** de levantar la VPN y SSH, así que no hay un momento con los puertos abiertos.
 
+Las reglas solo reemplazan la tabla `inet filtro`. No se usa `flush ruleset`, porque borraría las reglas NAT que Docker crea dentro de cada contenedor para su DNS interno (`127.0.0.11`): sin ellas el contenedor no resuelve nombres y la VPN no encuentra el centro.
+
 ## Cómo administrar la base sin abrir el puerto
 
 ```powershell

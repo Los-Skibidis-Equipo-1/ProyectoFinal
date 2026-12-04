@@ -8,7 +8,12 @@
 #          y la conexión de WireGuard hacia Azure)
 #   wg0  = VPN (10.10.0.0/24)
 
-flush ruleset
+# Solo se reemplaza NUESTRA tabla. No se usa "flush ruleset" porque borraría
+# también las reglas NAT que Docker pone dentro del contenedor para su DNS
+# interno (127.0.0.11); sin ellas el contenedor no resuelve nombres y la VPN
+# no encuentra skibidis-plantas.chilecentral.cloudapp.azure.com.
+table inet filtro
+delete table inet filtro
 
 define VPN = 10.10.0.0/24
 
