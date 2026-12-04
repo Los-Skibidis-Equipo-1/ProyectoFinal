@@ -3,6 +3,9 @@
 *.pem
 *.key
 *.crt
+# A14: los certificados PÚBLICOS de la CA y de los nodos sí se suben (las llaves privadas nunca salen de Docker)
+!db/tls/ca.crt
+!db/tls/nodos/*.crt
 *.p12
 id_rsa*
 id_ed25519*
