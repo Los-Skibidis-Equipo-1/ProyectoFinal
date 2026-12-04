@@ -8,7 +8,9 @@
 #   powershell -ExecutionPolicy Bypass -File db\lab\iniciar_lab.ps1
 #   powershell -ExecutionPolicy Bypass -File db\lab\iniciar_lab.ps1 -Datos
 # Con -Datos además genera (si no existen) y carga los 100 000 usuarios
-# sintéticos de A13 en PostgreSQL y sus lecturas en MongoDB (unos 3 minutos).
+# sintéticos de A13 en PostgreSQL y sus lecturas en MongoDB, toma las
+# muestras de monitoreo de antes y después de la carga (A16) y mide las
+# consultas frecuentes con esa carga (A18). Unos 5 minutos.
 # Necesita Python 3.10 o más nuevo (solo la biblioteca estándar).
 #
 # Necesita en .env: POSTGRES_PASSWORD, PG_PASS_ADMIN, PG_PASS_API,
@@ -21,8 +23,9 @@
 # IP de la VPN).
 #
 # Evidencias: docs\evidencias\a9_pruebas_<nodo>.txt, a11_pruebas_replicacion.txt,
-# a20_catalogo_<nodo>.txt, a15_mongo_<nodo>.txt y, con -Datos, a13_carga_<nodo>.txt
-# y a13_conteos.json
+# a20_catalogo_<nodo>.txt, a15_mongo_<nodo>.txt y, con -Datos, a13_carga_<nodo>.txt,
+# a13_conteos.json, a16_antes_a13*, a16_despues_a13* (con el reporte .md),
+# a18_explain_<nodo>.txt y a18_mongo_<nodo>.txt
 # Responsable: Alexa Yalee Sánchez Tejeda · IA: generado y revisado (Claude)
 # =====================================================================
 param([switch]$Datos)
@@ -187,6 +190,12 @@ foreach ($n in $nodos) {
 
 # --- 8. Datos sintéticos (A13), solo con -Datos -------------------------
 if ($Datos) {
+    # A16: muestra de monitoreo ANTES de cargar (base recién instalada).
+    $monitorear = Join-Path $raiz 'db\monitoreo\monitorear.ps1'
+    Write-Host '== Monitoreo (A16): muestra antes de cargar A13' -ForegroundColor Cyan
+    & powershell -NoProfile -ExecutionPolicy Bypass -File $monitorear -Etiqueta antes_a13 | Out-Null
+    if ($LASTEXITCODE -ne 0) { Fallar 'monitorear.ps1 falló en la muestra de antes' }
+
     $salidaA13 = Join-Path $raiz 'generados\a13'
     if (-not (Test-Path (Join-Path $salidaA13 'conteos.json'))) {
         Write-Host '== Generando los datos de A13 (semilla 2026)...' -ForegroundColor Cyan
@@ -235,6 +244,31 @@ if ($Datos) {
     }
     Copy-Item (Join-Path $salidaA13 'conteos.json') (Join-Path $raiz 'docs\evidencias\a13_conteos.json')
     Write-Host "   El CSV con errores para B8 está en $salidaA13\lecturas_sensores.csv" -ForegroundColor Green
+
+    # A16: muestra DESPUÉS de la carga y reporte de crecimiento.
+    Write-Host '== Monitoreo (A16): muestra después de cargar A13 y crecimiento' -ForegroundColor Cyan
+    & powershell -NoProfile -ExecutionPolicy Bypass -File $monitorear -Etiqueta despues_a13 -Antes antes_a13 | Out-Null
+    if ($LASTEXITCODE -ne 0) { Fallar 'monitorear.ps1 falló en la muestra de después' }
+    Write-Host "   Reporte: docs\evidencias\a16_despues_a13.md" -ForegroundColor Green
+
+    # A18: consultas frecuentes con la carga real (PostgreSQL y MongoDB).
+    Write-Host '== Consultas con la carga real (A18)' -ForegroundColor Cyan
+    foreach ($n in $nodos) {
+        $c = $n.Contenedor
+        $evidencia = Join-Path $raiz "docs\evidencias\a18_explain_$($n.Nombre).txt"
+        docker exec $c sh -c "psql -U postgres -d plantas -v repeticiones=7 -f /tmp/db/tests/a18_explain_carga.sql > /tmp/a18.txt 2>&1"
+        docker cp "${c}:/tmp/a18.txt" $evidencia | Out-Null
+        if ((Select-String -Path $evidencia -Pattern 'ERROR').Count -gt 0) { Fallar "A18 falló en $c (revisa $evidencia)" }
+        Write-Host "   A18 $c -> $evidencia" -ForegroundColor Green
+
+        $m = $n.Mongo
+        $evidencia = Join-Path $raiz "docs\evidencias\a18_mongo_$($n.Nombre).txt"
+        docker cp (Join-Path $raiz 'db\tests\a18_explain_mongo.js') "${m}:/tmp/mongo/" | Out-Null
+        docker exec -e "REGION=$($n.Region)" -e REPETICIONES=7 $m mongosh --quiet --nodb /tmp/mongo/a18_explain_mongo.js 2>&1 |
+            Out-File -Encoding utf8 $evidencia
+        if ((Select-String -Path $evidencia -Pattern 'ERROR').Count -gt 0) { Fallar "A18 falló en $m (revisa $evidencia)" }
+        Write-Host "   A18 $m -> $evidencia" -ForegroundColor Green
+    }
 }
 
 Write-Host ''
