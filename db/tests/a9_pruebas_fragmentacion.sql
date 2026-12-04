@@ -86,9 +86,15 @@ SELECT pg_temp.verifica('07 cada nodo es primario de una región y copia de otra
        (SELECT count(DISTINCT nodo_primario) = 3 AND count(DISTINCT nodo_copia) = 3 FROM fragmento));
 
 \echo '--- Cada fila cae en el fragmento de su región ---'
-INSERT INTO especie (nombre_comun, nombre_cientifico, humedad_ideal_min, humedad_ideal_max,
+-- El id se da a mano: en los nodos que NO son el escritor el contador de
+-- especie_id no avanza (las especies llegan por replicación con su id), así
+-- que el siguiente valor chocaría con el catálogo de A20. Todo se deshace al final.
+INSERT INTO especie (especie_id, nombre_comun, nombre_cientifico, humedad_ideal_min, humedad_ideal_max,
                      frecuencia_riego_dias, luz, temp_min, temp_max, fuente)
-VALUES ('Especie A9', 'Plantae a9', 40, 60, 7, 'indirecta', 15, 28, 'Dato de prueba A9');
+OVERRIDING SYSTEM VALUE
+SELECT coalesce(max(especie_id), 0) + 1000, 'Especie A9', 'Plantae a9', 40, 60, 7, 'indirecta', 15, 28,
+       'Dato de prueba A9'
+FROM especie;
 
 -- Un usuario por región, cada uno en un estado de su región:
 -- Chihuahua (8, Norte), Querétaro (22, Centro), Yucatán (31, Sur).
