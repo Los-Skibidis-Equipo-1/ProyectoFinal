@@ -93,7 +93,7 @@ switch ($Fase) {
         $nombre = Split-Path $Archivo -Leaf
         $lineas = @("A17 · Restauración de $nombre en $env:COMPUTERNAME · $(Get-Date -Format 'yyyy-MM-dd HH:mm')", '')
 
-        Paso "Creando $destino: un PostgreSQL 16 vacío y aparte (no toca pg-nodo ni el laboratorio)"
+        Paso "Creando ${destino}: un PostgreSQL 16 vacío y aparte (no toca pg-nodo ni el laboratorio)"
         # Contraseña desechable: el contenedor no publica puertos y se borra al terminar.
         $b = New-Object byte[] 24; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b)
         $env:PG_RESTAURADO_PASS = [Convert]::ToBase64String($b)
