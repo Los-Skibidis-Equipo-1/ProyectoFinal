@@ -125,9 +125,13 @@ switch ($Fase) {
     'suscribir' {
         Copiar-Db
         Paso 'Suscribiendo por la VPN (10)...'
+        # A14: si este nodo ya tiene la CA del equipo, las suscripciones nuevas
+        # verifican el certificado del otro nodo (verify-full); si no, prefer.
+        & docker exec $c test -f /var/lib/postgresql/data/tls/ca.crt
+        $ssl = if ($LASTEXITCODE -eq 0) { 'verify-full sslrootcert=/var/lib/postgresql/data/tls/ca.crt' } else { 'prefer' }
         Ejecutar-Psql '10_suscripciones.sql' @('-v', "escritor=$escritor", '-v', "pass_replica=$env:PG_PASS_REPLICA",
             '-v', "host_norte=$($ip['norte'])", '-v', "host_centro=$($ip['centro'])", '-v', "host_sur=$($ip['sur'])",
-            '-f', '/tmp/db/10_suscripciones.sql')
+            '-v', "sslmode=$ssl", '-f', '/tmp/db/10_suscripciones.sql')
         Bien 'suscripciones creadas'
         Write-Host 'Siguiente: espera unos segundos y corre -Fase probar' -ForegroundColor Yellow
     }

@@ -308,3 +308,61 @@ Consecuencias
 Las bases de cada nodo deben unirse a la red del contenedor de seguridad para ser alcanzables por la VPN (coordinar con A10).
 La API en la VM debe compartir la red de vpn-centro para llegar a 10.10.0.x.
 Si se cambia a la opción B, las llaves y las IP siguen sirviendo; solo cambia dónde corre el cliente.
+
+---
+
+## D-05: Índices con la carga real (A18) y confirmación de las regiones de D-01
+
+- **Fecha:** 2026-12-03
+- **Tarea:** A18 (Closes #18), con datos de A13 y A16
+- **Hecha por:** Alexa, con ayuda de IA (ver `docs/bitacora-ia.md`)
+- **Revisa:** Andrea (punto 4, porque toca la API) y Chris
+- **Estado:** propuesta. Los tiempos son medidos; las decisiones las confirma el equipo al revisar el PR.
+
+### 1. Cómo se midió
+
+- Laboratorio de 3 nodos en la computadora de Alexa (`db/lab/iniciar_lab.ps1 -Datos`), con los 100 000 usuarios de A13. Cada nodo tiene su región y la copia del anillo.
+- Cada consulta de A1 (las de `db/tests/a4_consultas.sql`) se corrió con `EXPLAIN (ANALYZE, BUFFERS)` 8 veces. La primera no cuenta, porque calienta la caché; se reporta la **mediana** de las otras 7.
+- Cada consulta se midió dos veces: **con índices** y **sin índices**. «Sin índices» quiere decir que el planificador tiene prohibido usarlos (`enable_indexscan`, `enable_bitmapscan` y `enable_indexonlyscan` en `off`): así se ve cuánto aporta cada índice sin borrarlo.
+- Los parámetros son el peor caso de los datos: el usuario con más plantas, el usuario con más alertas pendientes y la planta con más cuidados.
+- Q8 y Q9 (MongoDB) se midieron igual. Para el caso sin índice se usó `hint({$natural: 1})`, que obliga a recorrer toda la colección.
+- Evidencias: `docs/evidencias/a18_explain_<nodo>.txt`, `a18_mongo_<nodo>.txt` y `a16_despues_a13.md`.
+
+### 2. Tiempos medidos (mediana, en milisegundos; rango entre los 3 nodos)
+
+| Consulta | Con índices | Sin índices | Cuántas veces más rápida | Planear | Índice que usa |
+|---|---|---|---|---|---|
+| Q1 iniciar sesión (directorio) | 0.008 – 0.009 | 5.5 – 5.7 | 630 – 710 | 0.01 – 0.02 | `directorio_correo_pkey` |
+| Q2 plantas de un usuario | 0.010 – 0.011 | 3.7 – 4.9 | 340 – 480 | 0.07 | `idx_planta_usuario` |
+| Q3 detalle de planta y especie | 0.017 – 0.019 | 3.7 – 4.9 | 190 – 290 | 0.11 – 0.13 | llaves primarias |
+| Q4 historial de cuidados | 0.012 – 0.013 | 13.8 – 15.9 | 1 060 – 1 330 | 0.06 – 0.07 | `idx_cuidado_planta_fecha` |
+| Q5 último riego por planta | 0.058 – 0.069 | 76 – 122 | 1 100 – 2 100 | 0.27 | `idx_cuidado_riego` (solo lee el índice) |
+| Q6 alertas pendientes | 0.025 – 0.068 | 5.5 – 11.2 | 160 – 280 | 0.17 – 0.48 | `idx_alerta_pendiente` |
+| Q7 buscar especie | 0.021 – 0.024 | 0.020 – 0.023 | 1 (igual) | 0.02 | ninguno: recorre las 38 especies |
+| Q10 plantas fuera de rango | 6.7 – 9.7 | 10.0 – 15.2 | 1.5 | 0.17 – 0.24 | `idx_planta_lectura_activa` |
+| Q8 últimas lecturas de un sensor (Mongo) | 0 | 12 – 15 | revisa 100 documentos en vez de 26 900 – 36 600 | — | `sensor_id_1_timestamp_-1` |
+| Q9 lecturas de una planta en un día (Mongo) | 0 – 1 | 13 – 18 | revisa 97 – 194 en vez de todos | — | `planta_id_1_timestamp_1` |
+
+### 3. Decisiones
+
+1. **Se quedan los índices de A4 y A15 tal como están; no se agrega ninguno.** Con la carga real, todas las consultas que la app hace por persona (Q1 a Q6, Q8 y Q9) tardan menos de 0.07 ms, y ningún plan con índices recorre una tabla grande. Sin los índices, la peor (Q5) tarda hasta 122 ms. Q5 revisa el índice solo en la partición de su región: las otras dos aparecen en el plan como «never executed».
+2. **El índice de trigramas de Q7 (`idx_especie_nombre_trgm`) se queda, aunque hoy no se usa.** Con 38 especies, PostgreSQL decide que es igual de rápido revisar el catálogo completo (0.02 ms). El índice ocupa 32 kB y solo cuesta al escribir en `especie`, que casi nunca cambia. En A4, con más especies de prueba, sí se usó. Si el catálogo crece a cientos de especies, PostgreSQL lo empezará a usar solo. *Alternativa que el equipo puede elegir:* quitarlo de `db/03_indices.sql` y de la prueba de A4.
+3. **Q10 se vuelve a medir con lecturas reales (B15).** El índice solo la hace 1.5 veces más rápida porque en A13 todas las «últimas lecturas» se generaron dentro de 3 horas, así que la ventana de 2 horas atrapa a casi todas las plantas con sensor (8 707 a 11 318 filas). Con sensores reales, que dejan de reportar en momentos distintos, la ventana es más selectiva y el índice parcial ayuda más.
+4. **Para la API (Andrea, D-02): no hace falta cambiar nada, pero conviene saberlo.** En casi todas estas consultas, *planear* tarda más que *ejecutar* (por ejemplo, Q6: 0.17 ms planeando y 0.03 ms ejecutando). psycopg 3 ya prepara del lado del servidor una consulta que se repite (a partir de la quinta vez, por omisión), así que la API se ahorra ese tiempo en las rutas frecuentes. No hay que desactivar esa opción.
+
+### 4. Confirmación de las regiones (D-01, sección 11 b)
+
+D-01 pide revisar el diseño de regiones si algún nodo pasa de **40 %** de la carga, medida de tres formas:
+
+| Medida | Norte | Centro | Sur | ¿Pasa de 40 %? |
+|---|---|---|---|---|
+| Filas de su región (usuarios, A13) | 35.8 % | 36.3 % | 28.0 % | No |
+| Almacenamiento del nodo (su región + copia; A16) | 241 MB (32 %) | 268 MB (36 %) | 242 MB (32 %) | No |
+| Tiempos de las consultas (A18) | iguales entre nodos (tabla de arriba) | | | No |
+
+**La opción B de D-01 queda confirmada con datos.** Esto cierra el pendiente «Confirmación final» de D-01 §12.
+
+### 5. Pendientes
+
+- Repetir Q10 con lecturas del simulador de B15.
+- Si el catálogo de especies crece a cientos, revisar que Q7 empiece a usar su índice.
