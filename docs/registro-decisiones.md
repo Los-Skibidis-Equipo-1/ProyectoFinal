@@ -366,3 +366,43 @@ D-01 pide revisar el diseño de regiones si algún nodo pasa de **40 %** de la c
 
 - Repetir Q10 con lecturas del simulador de B15.
 - Si el catálogo de especies crece a cientos, revisar que Q7 empiece a usar su índice.
+
+---
+
+## D-06: Criptografía aplicada: cifrado AES-256-GCM y firma Ed25519 (B18)
+
+- **Fecha:** 2026-12-04
+- **Tarea:** B18 (Closes #37 al integrarse, si Andrea confirma la sección 3)
+- **Hecha por:** Andrea, con ayuda de IA (ver `docs/bitacora-ia.md`)
+- **Revisa:** Alexa
+- **Estado:** propuesta. La IA escribió las herramientas y sus pruebas; Andrea decide el punto 3 y verifica el paquete (ver `docs/dependencias.md`).
+
+### 1. Qué se decidió
+
+- **Cifrado de datos pequeños: AES-256-GCM** (`plantas/seguridad/cifrado.py`), token `c1.…`, llave en `CIFRADO_LLAVE`, contexto como datos asociados.
+- **Firma de archivos: Ed25519** (`plantas/seguridad/firmas.py`), firma de `plantas-firma-v1|` + SHA-256 del archivo, llave privada fuera del repo.
+- **Biblioteca: `cryptography` (PyCA)**, versión fijada. No se implementó ningún algoritmo a mano.
+- Dos excepciones nuevas bajo `ErrorDeCriptografia` (`DescifradoFallido`, `FirmaInvalida`) con mensajes genéricos.
+
+### 2. Alternativas que se descartaron
+
+| Alternativa | Por qué no |
+|---|---|
+| AES-CBC + HMAC (lo que usa el respaldo de A17 en shell) | Hay que acordarse de verificar el HMAC antes de descifrar y de derivar dos llaves; GCM lo hace en una operación. A17 se queda como está porque es shell y funciona |
+| Fernet (de la misma biblioteca) | Es fácil, pero usa AES-128-CBC y no admite contexto; los lineamientos piden razonar el algoritmo |
+| RSA para firmar | Llaves y firmas grandes, más parámetros que elegir mal (relleno, tamaño) |
+| ECDSA | Necesita un nonce por firma; si se repite se filtra la llave privada. Ed25519 es determinista |
+| HMAC como «firma» | La misma llave firma y verifica: quien verifica podría falsificar |
+| Cifrar en PostgreSQL con `pgcrypto` | Las llaves pasarían por el motor y sus registros; se prefiere cifrar en la API y guardar solo el token |
+
+### 3. Pendiente de Andrea (la IA no lo decide)
+
+1. **¿Qué dato se cifra?** Hoy la API guarda el correo como HMAC (no se puede recuperar) y el resto de datos personales sin cifrar a nivel de columna (A14 dejó esa decisión al equipo). Propuesta mínima: dejar `Cifrador` como herramienta documentada y probada y **no cambiar el esquema**, porque cifrar una columna toca `db/` (Alexa) y las consultas de B9. Si el equipo prefiere cifrar una columna (por ejemplo, el nombre del usuario), se hace en un PR aparte con Alexa.
+2. **¿Qué archivo se firma?** Propuesta: el respaldo cifrado de A17 y el informe final de B19, para demostrar que no cambiaron después de entregarse.
+3. **¿Dónde guarda su llave privada y su contraseña?** Fuera del repositorio; la IA nunca debe verlas.
+
+### 4. Consecuencias
+
+- Se agrega una dependencia (`cryptography`), que se vigila con `pip-audit` en el CI.
+- Quien pierda `CIFRADO_LLAVE` pierde lo cifrado con ella.
+- No hay rotación de llaves; si se necesita, se agrega un identificador de llave al token (`c2`).
