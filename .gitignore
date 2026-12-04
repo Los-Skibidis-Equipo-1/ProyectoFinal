@@ -26,6 +26,8 @@ app/build/
 # Datos generados (los 100 mil registros no se suben)
 *.csv
 !docs/**/*.csv
+# Los dos CSV de ejemplo de la API (B7/B8) sí se suben: las pruebas los leen
+!api/ejemplos/*.csv
 
 # Editor y sistema
 .vscode/
