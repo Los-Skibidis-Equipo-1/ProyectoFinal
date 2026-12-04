@@ -1,0 +1,14 @@
+﻿A10 · Nodo norte (región 1, VPN 10.10.0.2) · 2026-12-03 20:09
+
+OK    norte responde por la VPN: 10.10.0.2/32 región 1 · 32 estados
+OK    centro responde por la VPN: 10.10.0.3/32 región 2 · 32 estados
+OK    sur responde por la VPN: 10.10.0.4/32 región 3 · 32 estados
+
+Suscripciones (nombre | estado | último mensaje):
+sub_frag_r3 | recibiendo | 02:08:55
+
+Pruebas de A9 en este nodo: 22 de 22 OK
+
+Latencia a Azure (10.10.0.1), 20 pings:
+20 packets transmitted, 20 received, 0% packet loss, time 9512ms
+rtt min/avg/max/mdev = 157.458/205.345/289.764/40.838 ms
