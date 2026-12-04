@@ -37,6 +37,8 @@ El anillo de copias es Norte → Centro → Sur → Norte, y el nodo escritor de
 
 Cada fase se corre en las **3 computadoras** antes de pasar a la siguiente. Avísense por el chat del equipo al terminar cada una.
 
+> **La fase 3 (`suscribir`) va UNA POR UNA, en orden: Norte, luego Centro, luego Sur.** Cada quien empieza cuando el anterior ya vio «suscripciones creadas». Si se corre en las 3 a la vez, se traban en círculo: para crear una suscripción, el nodo del que se copia espera a que terminen sus operaciones en curso, y esa operación es su propia suscripción, que espera al siguiente nodo del anillo. Las otras tres fases sí se pueden correr al mismo tiempo.
+
 | Fase | Comando (raíz del repo) | Qué hace | Debe terminar con |
 |---|---|---|---|
 | 1 | `powershell -ExecutionPolicy Bypass -File db\nodo\instalar_nodo.ps1 -Fase base` | Levanta `pg-nodo` e instala del 00 al 08 | «base instalada; este nodo atiende la región N» |
@@ -54,6 +56,7 @@ La fase 4 deja la evidencia en `docs/evidencias/a10_nodo_<nodo>.txt`. Cada quien
 | «la VPN no llega al centro» | La VM de Azure apagada o la VPN caída: avisar a Chris |
 | `X no responde` en la fase 4 | Ese nodo no ha corrido la fase 1, o su VPN está caída |
 | `password authentication failed` | Las 4 contraseñas compartidas no son iguales en los 3 `.env` |
+| La fase 3 se queda en «Suscribiendo por la VPN» | Se corrió en dos o más nodos a la vez. En otra terminal: `docker exec pg-nodo psql -U postgres -d plantas -c "SELECT pg_cancel_backend(pid) FROM pg_stat_activity WHERE query ILIKE 'CREATE SUBSCRIPTION%' AND pid <> pg_backend_pid()"` en los nodos trabados y repetir la fase en orden |
 | Una suscripción «sin proceso» | El nodo del que copia está apagado; al encenderlo se pone al día solo |
 
 ## Para apagar y volver a encender

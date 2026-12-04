@@ -9,7 +9,9 @@
 #   2. -Fase publicar   09: publica la región de este nodo (y las globales
 #                       si este nodo es el escritor)
 #   3. -Fase suscribir  10: se suscribe a la región del nodo anterior del
-#                       anillo y a las globales, por las IP de la VPN
+#                       anillo y a las globales, por las IP de la VPN.
+#                       UNA COMPUTADORA A LA VEZ: norte, centro y sur (si
+#                       se corre en paralelo las 3 se esperan en círculo)
 #   4. -Fase probar     pruebas de A9 en este nodo, prueba de A10 (los 3
 #                       nodos responden por la VPN), estado de la
 #                       replicación y latencia a Azure (para D-01 §4)
@@ -117,7 +119,7 @@ switch ($Fase) {
         Paso 'Publicando (09)...'
         Ejecutar-Psql '09_publicaciones.sql' @('-v', "escritor=$escritor", '-f', '/tmp/db/09_publicaciones.sql')
         & docker exec $c psql -U postgres -d plantas -c "SELECT pubname AS publicacion FROM pg_publication ORDER BY 1"
-        Write-Host 'Siguiente: cuando los 3 publiquen, corre -Fase suscribir' -ForegroundColor Yellow
+        Write-Host 'Siguiente: cuando los 3 publiquen, corran -Fase suscribir UNO POR UNO (norte, centro, sur)' -ForegroundColor Yellow
     }
 
     'suscribir' {
