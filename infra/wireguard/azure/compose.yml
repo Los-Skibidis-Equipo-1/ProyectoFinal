@@ -1,4 +1,4 @@
-# Nodo remoto en la VM de Azure: centro de la VPN (C9), firewall (C11),
+git # Nodo remoto en la VM de Azure: centro de la VPN (C9), firewall (C11),
 # proxy HTTPS (C12) y API.
 #
 # Los tres contenedores comparten la red de `wireguard` (vpn-centro):
