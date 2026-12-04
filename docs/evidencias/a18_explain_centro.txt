@@ -1,0 +1,105 @@
+SET
+SET
+
+A18 · Nodo con región 2 · usuarios 36251 · plantas 79545 · cuidados 317719 · alertas 21290 · directorio 100000
+Repeticiones por consulta: 7 (se reporta la mediana; la primera corrida calienta la caché y no cuenta)
+CREATE TABLE
+CREATE FUNCTION
+ medir 
+-------
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+(16 rows)
+
+
+=== Tiempos de ejecución (mediana de las repeticiones, en milisegundos) ===
+    planear_ms: lo que tarda PostgreSQL en armar el plan (con índices); la API lo evita al reutilizar consultas preparadas
+              consulta               | con_indices_ms | sin_indices_ms | veces_mas_rapido | planear_ms | filas | bufers_con | bufers_sin 
+-------------------------------------+----------------+----------------+------------------+------------+-------+------------+------------
+ Q1 iniciar sesión (directorio)      |          0.009 |          5.712 |            634.7 |      0.017 |     1 |          4 |       1539
+ Q2 plantas de un usuario            |          0.011 |          4.910 |            446.4 |      0.066 |     5 |          4 |       1495
+ Q3 detalle de planta con especie    |          0.017 |          4.766 |            280.4 |      0.105 |     1 |          6 |       1499
+ Q4 historial de cuidados (20)       |          0.013 |         13.777 |           1059.8 |      0.067 |     8 |          4 |       3297
+ Q5 último riego por planta          |          0.060 |         97.914 |           1631.9 |      0.272 |     5 |         24 |      17614
+ Q6 alertas pendientes de un usuario |          0.026 |          7.348 |            282.6 |      0.166 |     3 |         15 |       1933
+ Q7 buscar especie por nombre        |          0.024 |          0.020 |              0.8 |      0.019 |     3 |          4 |          4
+ Q10 plantas fuera de rango (2 h)    |          9.132 |         14.034 |              1.5 |      0.233 | 11318 |       1524 |       1499
+(8 rows)
+
+
+=== Plan elegido (recorridos que se ejecutaron) ===
+Expanded display is on.
+-[ RECORD 1 ]-----------------------------------------------------------------------------------------------------------------------------------------------------------
+consulta    | Q1 iniciar sesión (directorio)
+con_indices | Index Scan directorio_correo [directorio_correo_pkey]
+sin_indices | Seq Scan directorio_correo
+-[ RECORD 2 ]-----------------------------------------------------------------------------------------------------------------------------------------------------------
+consulta    | Q2 plantas de un usuario
+con_indices | Index Scan planta_r2 [planta_r2_region_id_usuario_id_idx]
+sin_indices | Seq Scan planta_r2
+-[ RECORD 3 ]-----------------------------------------------------------------------------------------------------------------------------------------------------------
+consulta    | Q3 detalle de planta con especie
+con_indices | Index Scan especie [especie_pkey] + Index Scan planta_r2 [planta_r2_pkey]
+sin_indices | Seq Scan especie + Seq Scan planta_r2
+-[ RECORD 4 ]-----------------------------------------------------------------------------------------------------------------------------------------------------------
+consulta    | Q4 historial de cuidados (20)
+con_indices | Index Scan cuidado_r2 [cuidado_r2_region_id_planta_id_fecha_hora_idx]
+sin_indices | Seq Scan cuidado_r2
+-[ RECORD 5 ]-----------------------------------------------------------------------------------------------------------------------------------------------------------
+consulta    | Q5 último riego por planta
+con_indices | Index Only Scan cuidado_r2 [cuidado_r2_region_id_planta_id_fecha_hora_idx1] + Index Scan planta_r2 [planta_r2_region_id_usuario_id_idx] + Seq Scan especie
+sin_indices | Seq Scan cuidado_r2 + Seq Scan especie + Seq Scan planta_r2
+-[ RECORD 6 ]-----------------------------------------------------------------------------------------------------------------------------------------------------------
+consulta    | Q6 alertas pendientes de un usuario
+con_indices | Index Scan alerta_r2 [alerta_r2_region_id_planta_id_fecha_generada_idx] + Index Scan planta_r2 [planta_r2_region_id_usuario_id_idx]
+sin_indices | Seq Scan alerta_r2 + Seq Scan planta_r2
+-[ RECORD 7 ]-----------------------------------------------------------------------------------------------------------------------------------------------------------
+consulta    | Q7 buscar especie por nombre
+con_indices | Seq Scan especie
+sin_indices | Seq Scan especie
+-[ RECORD 8 ]-----------------------------------------------------------------------------------------------------------------------------------------------------------
+consulta    | Q10 plantas fuera de rango (2 h)
+con_indices | Bitmap Heap Scan planta_r2 + Bitmap Index Scan [planta_r2_region_id_fecha_ultima_lectura_idx] + Seq Scan especie
+sin_indices | Seq Scan especie + Seq Scan planta_r2
+
+Expanded display is off.
+
+=== Índices de app en este nodo: tamaño y si se usaron en esta medición ===
+                      indice                       |     particion     | tamano  | usos_totales 
+---------------------------------------------------+-------------------+---------+--------------
+ cuidado_r2_region_id_planta_id_fecha_hora_idx     | cuidado_r2        | 19 MB   |            8
+ cuidado_r2_pkey                                   | cuidado_r2        | 16 MB   |       317719
+ directorio_correo_pkey                            | directorio_correo | 12 MB   |           21
+ cuidado_r2_region_id_planta_id_fecha_hora_idx1    | cuidado_r2        | 12 MB   |           40
+ directorio_correo_usuario_id_key                  | directorio_correo | 4304 kB |        72017
+ planta_r2_pkey                                    | planta_r2         | 4272 kB |       457308
+ planta_r2_region_id_usuario_id_idx                | planta_r2         | 2520 kB |           26
+ sensor_r2_pkey                                    | sensor_r2         | 2008 kB |        38746
+ usuario_r2_pkey                                   | usuario_r2        | 1968 kB |       115796
+ usuario_r2_region_id_correo_key                   | usuario_r2        | 1784 kB |        36254
+ sensor_r2_region_id_planta_id_idx                 | sensor_r2         | 1712 kB |         7915
+ alerta_r2_region_id_planta_id_idx                 | alerta_r2         | 1168 kB |            1
+ alerta_r2_pkey                                    | alerta_r2         | 1136 kB |        21290
+ planta_r2_especie_id_idx                          | planta_r2         | 624 kB  |            1
+ alerta_r2_region_id_planta_id_fecha_generada_idx  | alerta_r2         | 320 kB  |           34
+ planta_r2_region_id_fecha_ultima_lectura_idx      | planta_r2         | 312 kB  |            8
+ sensor_r2_region_id_identificador_dispositivo_key | sensor_r2         | 264 kB  |            1
+ idx_especie_nombre_trgm                           | especie           | 32 kB   |            0
+ especie_pkey                                      | especie           | 16 kB   |        79558
+ especie_nombre_cientifico_key                     | especie           | 16 kB   |            8
+(20 rows)
+

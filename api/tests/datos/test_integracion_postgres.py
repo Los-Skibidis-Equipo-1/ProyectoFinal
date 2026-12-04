@@ -9,7 +9,7 @@ Cómo correrlas contra el laboratorio de A9 (PowerShell, desde ``api/``):
 
     $env:PLANTAS_PRUEBAS_PG = "1"
     $env:PLANTAS_PRUEBAS_REGION = "1"        # 1 = Norte, 2 = Centro, 3 = Sur
-    $env:API_NODO_NORTE_HOST = "localhost"
+    $env:API_NODO_NORTE_HOST = "127.0.0.1"   # no "localhost" (130 s)
     $env:API_NODO_NORTE_PUERTO = "5441"      # Centro 5442, Sur 5443
     $env:PG_PASS_API = "<la de tu .env>"
     $env:PG_PASS_ADMIN = "<la de tu .env>"
@@ -114,6 +114,10 @@ class Admin:
         cursor = self.conexion.cursor()
         cursor.execute(sql, parametros)
         return cursor.fetchall()
+
+    def ejecutar(self, sql):
+        """Corre una sentencia que no devuelve filas (``SET``, por ejemplo)."""
+        self.conexion.cursor().execute(sql)
 
     def contar(self, tabla, columna, valor):
         # tabla y columna son constantes de este archivo, no datos externos.
@@ -490,7 +494,7 @@ def test_mientras_se_registra_un_cuidado_la_planta_queda_bloqueada(
         registrar_cuidado(cursor, poda)
         # Otra conexión no puede cambiarle el estatus hasta que esta termine
         # (si pudiera, el cuidado se registraría en una planta ya fallecida).
-        admin.consultar("SET lock_timeout = '300ms'")
+        admin.ejecutar("SET lock_timeout = '300ms'")
         with pytest.raises(Exception) as error:  # noqa: B017
             admin.consultar(
                 "UPDATE planta SET estatus = 'fallecida' "

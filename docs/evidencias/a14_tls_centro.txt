@@ -1,0 +1,17 @@
+﻿A14 · Nodo centro (10.10.0.3) · 2026-12-03 20:41
+
+--- TLS (desde este nodo hacia los 3, por la VPN) ---
+OK    norte rechaza la conexión sin TLS (pg_hba: no encryption)
+OK    norte acepta TLS verificado (TLSv1.3 TLS_AES_256_GCM_SHA384)
+OK    centro rechaza la conexión sin TLS (pg_hba: no encryption)
+OK    centro acepta TLS verificado (TLSv1.3 TLS_AES_256_GCM_SHA384)
+OK    sur rechaza la conexión sin TLS (pg_hba: no encryption)
+OK    sur acepta TLS verificado (TLSv1.3 TLS_AES_256_GCM_SHA384)
+OK    todas las suscripciones de este nodo usan sslmode=verify-full
+      copia hacia otro nodo: sub_frag_r2 | t | TLSv1.3
+OK    las 1 copias que salen de este nodo van cifradas
+
+Pruebas de A14 en este nodo: todas OK
+
+--- Cifrado en reposo ---
+Unidad C:, donde Docker Desktop guarda el volumen de pg-nodo: no se pudo saber (Windows no lo reporta en esta edición)

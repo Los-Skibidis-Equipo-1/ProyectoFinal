@@ -1,0 +1,5 @@
+﻿A18 · MongoDB región 2 · 36600 lecturas · 7 repeticiones (mediana; la primera no cuenta)
+
+consulta | con índice ms | sin índice ms | devueltos | docs revisados con / sin | plan con | plan sin
+Q8 últimas 100 lecturas de un sensor | 0 | 12 | 100 | 100 / 36600 | IXSCAN sensor_id_1_timestamp_-1 | COLLSCAN
+Q9 lecturas de una planta en un día | 0 | 13 | 194 | 194 / 36600 | IXSCAN planta_id_1_timestamp_1 | COLLSCAN
