@@ -115,6 +115,10 @@ class Admin:
         cursor.execute(sql, parametros)
         return cursor.fetchall()
 
+    def ejecutar(self, sql):
+        """Corre una sentencia que no devuelve filas (``SET``, por ejemplo)."""
+        self.conexion.cursor().execute(sql)
+
     def contar(self, tabla, columna, valor):
         # tabla y columna son constantes de este archivo, no datos externos.
         sql = f"SELECT count(*) FROM {tabla} WHERE {columna} = %s"  # nosec B608
@@ -490,7 +494,7 @@ def test_mientras_se_registra_un_cuidado_la_planta_queda_bloqueada(
         registrar_cuidado(cursor, poda)
         # Otra conexión no puede cambiarle el estatus hasta que esta termine
         # (si pudiera, el cuidado se registraría en una planta ya fallecida).
-        admin.consultar("SET lock_timeout = '300ms'")
+        admin.ejecutar("SET lock_timeout = '300ms'")
         with pytest.raises(Exception) as error:  # noqa: B017
             admin.consultar(
                 "UPDATE planta SET estatus = 'fallecida' "

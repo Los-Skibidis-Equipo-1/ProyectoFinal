@@ -59,6 +59,10 @@ La fase 4 deja la evidencia en `docs/evidencias/a10_nodo_<nodo>.txt`. Cada quien
 | La fase 3 se queda en «Suscribiendo por la VPN» | Se corrió en dos o más nodos a la vez. En otra terminal: `docker exec pg-nodo psql -U postgres -d plantas -c "SELECT pg_cancel_backend(pid) FROM pg_stat_activity WHERE query ILIKE 'CREATE SUBSCRIPTION%' AND pid <> pg_backend_pid()"` en los nodos trabados y repetir la fase en orden |
 | Una suscripción «sin proceso» | El nodo del que copia está apagado; al encenderlo se pone al día solo |
 
+## TLS (A14)
+
+Después de A14 el nodo **solo acepta conexiones cifradas** (`hostssl` en `pg_hba.conf`) y las suscripciones verifican el certificado del otro nodo (`verify-full`). Cómo se instala y se prueba: `db/tls/README.md`. Si se reinstala un nodo desde cero, hay que repetir sus fases `solicitud` y `activar` de A14 (la llave privada vive en el volumen del nodo).
+
 ## Para apagar y volver a encender
 
 - Apagar el nodo: `docker stop pg-nodo` (los datos se conservan en el volumen).
