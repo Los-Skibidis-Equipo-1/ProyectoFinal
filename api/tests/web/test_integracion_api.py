@@ -14,7 +14,7 @@ y el usuario de prueba::
     $env:PLANTAS_PRUEBAS_PG = "1"
     $env:PLANTAS_PRUEBAS_REGION = "1"      # la misma que ESCRITOR_GLOBALES
     $env:ESCRITOR_GLOBALES = "norte"
-    $env:API_NODO_NORTE_HOST = "127.0.0.1"   # no "localhost" (130 s en Windows)
+    $env:API_NODO_NORTE_HOST = "127.0.0.1"   # no "localhost" (130 s)
     $env:API_NODO_NORTE_PUERTO = "5441"
     $env:PG_PASS_API = "<la de tu .env>"
     $env:PG_PASS_ADMIN = "<la de tu .env>"
