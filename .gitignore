@@ -28,6 +28,10 @@ app/build/
 !docs/**/*.csv
 # Los dos CSV de ejemplo de la API (B7/B8) sí se suben: las pruebas los leen
 !api/ejemplos/*.csv
+# A20: el catálogo de especies sí se sube (es la fuente del 11_catalogo_especies.sql)
+!db/datos/*.csv
+# A13: salida del generador (unos 240 MB; se vuelve a generar con la semilla)
+generados/
 
 # Editor y sistema
 .vscode/

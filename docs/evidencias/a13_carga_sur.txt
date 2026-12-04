@@ -1,0 +1,82 @@
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+GRANT
+SET
+psql:/tmp/db/tests/a13_pruebas_carga.sql:19: NOTICE:  OK    1 directorio con 100000 usuarios  (0.03 s)
+ espera 
+--------
+ 
+(1 row)
+
+psql:/tmp/db/tests/a13_pruebas_carga.sql:29: NOTICE:  OK    2 región 1: 35.76 % de usuarios vs 35.52 % de población (dif. ≤ 1 punto)
+psql:/tmp/db/tests/a13_pruebas_carga.sql:29: NOTICE:  OK    2 región 2: 36.25 % de usuarios vs 36.41 % de población (dif. ≤ 1 punto)
+psql:/tmp/db/tests/a13_pruebas_carga.sql:29: NOTICE:  OK    2 región 3: 27.99 % de usuarios vs 28.07 % de población (dif. ≤ 1 punto)
+ verifica 
+----------
+ 
+ 
+ 
+(3 rows)
+
+psql:/tmp/db/tests/a13_pruebas_carga.sql:40: NOTICE:  OK    3 región 2: usuarios = filas del directorio  (0.02 s)
+psql:/tmp/db/tests/a13_pruebas_carga.sql:40: NOTICE:  OK    3 región 3: usuarios = filas del directorio  (0.01 s)
+ espera 
+--------
+ 
+ 
+(2 rows)
+
+psql:/tmp/db/tests/a13_pruebas_carga.sql:46: NOTICE:  OK    4 ningún usuario fuera del directorio o en otra región
+ verifica 
+----------
+ 
+(1 row)
+
+psql:/tmp/db/tests/a13_pruebas_carga.sql:59: NOTICE:  OK    5 región 2: sus 8 estados siguen a su población (dif. máx. 0.25 puntos)
+psql:/tmp/db/tests/a13_pruebas_carga.sql:59: NOTICE:  OK    5 región 3: sus 9 estados siguen a su población (dif. máx. 0.26 puntos)
+ verifica 
+----------
+ 
+ 
+(2 rows)
+
+psql:/tmp/db/tests/a13_pruebas_carga.sql:63: NOTICE:  OK    6a cada planta usa una especie del catálogo A20
+ verifica 
+----------
+ 
+(1 row)
+
+psql:/tmp/db/tests/a13_pruebas_carga.sql:66: NOTICE:  OK    6b a lo más UNA alerta pendiente por planta y tipo
+ verifica 
+----------
+ 
+(1 row)
+
+psql:/tmp/db/tests/a13_pruebas_carga.sql:68: NOTICE:  OK    6c sensores solo en plantas activas
+ verifica 
+----------
+ 
+(1 row)
+
+psql:/tmp/db/tests/a13_pruebas_carga.sql:70: NOTICE:  OK    6d ningún correo real (todos @ejemplo.com)
+ verifica 
+----------
+ 
+(1 row)
+
+psql:/tmp/db/tests/a13_pruebas_carga.sql:75: NOTICE:  OK    7 auditoría: una fila de resumen por carga, sin filas sueltas de la carga
+ verifica 
+----------
+ 
+(1 row)
+
+
+Resumen de este nodo
+ region_id | region | directorio | pct_usuarios | pct_poblacion | usuarios_aqui | plantas_aqui | sensores_aqui | cuidados_aqui | alertas_aqui 
+-----------+--------+------------+--------------+---------------+---------------+--------------+---------------+---------------+--------------
+         1 | Norte  |      35763 |        35.76 |         35.52 |             0 |            0 |             0 |             0 |            0
+         2 | Centro |      36251 |        36.25 |         36.41 |         36251 |        79545 |         38746 |        317719 |        21290
+         3 | Sur    |      27986 |        27.99 |         28.07 |         27986 |        61359 |         29785 |        245475 |        16785
+(3 rows)
+

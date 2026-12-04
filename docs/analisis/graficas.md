@@ -43,8 +43,10 @@ ORDER BY fecha_generada, alerta_id
 ```
 
 Las lecturas de humedad **no están en PostgreSQL**: salen del CSV limpio de
-B8 (`python -m plantas.analisis.limpieza`), que a su vez se exporta de
-MongoDB. Por eso la gráfica 1 recibe `--lecturas`.
+B8. B8 no tiene línea de comandos propia; se llama a su función
+`limpiar_archivo` (ver «Cómo generarlas»). El CSV de entrada es el que genera
+A13 (`lecturas_sensores.csv`, las mismas lecturas que se cargan en MongoDB).
+Por eso la gráfica 1 recibe `--lecturas`.
 
 ### Con qué cuenta se consulta
 
@@ -110,9 +112,18 @@ denegado» y que `SELECT apodo FROM planta` también.
 Desde `api/`, con las direcciones de los nodos y `PG_PASS_REPORTES` en el
 entorno (ver `.env.example`):
 
-```powershell
-python -m plantas.analisis.graficas --lecturas lecturas_limpias.csv --salida ..\docs\graficas
-```
+1. Limpiar el CSV de lecturas con B8 (desde `api/`; las comillas dobles por
+   fuera y las simples por dentro funcionan en PowerShell):
+
+   ```powershell
+   python -c "from plantas.analisis.limpieza import limpiar_archivo; print(limpiar_archivo('../generados/a13/lecturas_sensores.csv', '../generados/a13/lecturas_limpias.csv', '../generados/a13/reporte_b8.json').a_diccionario())"
+   ```
+
+2. Generar las gráficas:
+
+   ```powershell
+   python -m plantas.analisis.graficas --lecturas ..\generados\a13\lecturas_limpias.csv --salida ..\docs\graficas
+   ```
 
 Opciones: `--regiones 1 2` (solo algunas), `--permitir-regiones-caidas`.
 Para ver cómo quedan sin base de datos:
@@ -141,7 +152,10 @@ python -m plantas.analisis.graficas --ejemplo --salida ..\docs\graficas\ejemplo
   El criterio «salen de consultas reales» se cumple cuando se corra el comando
   de arriba en el laboratorio, con los tres nodos arriba y datos reales: eso
   depende de los nodos (A9/A15) y de las lecturas de A13 (Alexa).
-- Las lecturas de MongoDB llegan por el CSV de B8: la exportación desde
-  MongoDB a ese CSV no está automatizada.
+- Las lecturas de la gráfica 1 salen del CSV de A13 limpiado con B8, no se
+  leen de MongoDB. Con los datos de A13 la gráfica 2 sale con todas las
+  plantas en 1 alerta (el generador crea a lo más una por planta), así que el
+  orden es solo por id: para que sea informativa hacen falta más alertas
+  atendidas por planta.
 - Al correrlo con datos reales hay que revisar a ojo que ninguna etiqueta se
   corte (los nombres de especie más largos).
