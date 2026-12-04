@@ -35,55 +35,55 @@ INSERT 0 1
 INSERT 0 3
 INSERT 0 3
 INSERT 0 3
-psql:/tmp/db/tests/a9_pruebas_fragmentacion.sql:110: NOTICE:  OK    08 cada usuario quedó en la partición de su región (usuario_r1/_r2/_r3)
+psql:/tmp/db/tests/a9_pruebas_fragmentacion.sql:116: NOTICE:  OK    08 cada usuario quedó en la partición de su región (usuario_r1/_r2/_r3)
  
 
-psql:/tmp/db/tests/a9_pruebas_fragmentacion.sql:113: NOTICE:  OK    09 cada planta quedó en la partición de su región
+psql:/tmp/db/tests/a9_pruebas_fragmentacion.sql:119: NOTICE:  OK    09 cada planta quedó en la partición de su región
  
 
-psql:/tmp/db/tests/a9_pruebas_fragmentacion.sql:116: NOTICE:  OK    10 cada cuidado quedó en la partición de su región
+psql:/tmp/db/tests/a9_pruebas_fragmentacion.sql:122: NOTICE:  OK    10 cada cuidado quedó en la partición de su región
  
 
-psql:/tmp/db/tests/a9_pruebas_fragmentacion.sql:120: NOTICE:  OK    11 una consulta con region_id = 3 solo entra a usuario_r3 (plan de ejecución)
+psql:/tmp/db/tests/a9_pruebas_fragmentacion.sql:126: NOTICE:  OK    11 una consulta con region_id = 3 solo entra a usuario_r3 (plan de ejecución)
  
 
 --- Directorio de correos ---
 INSERT 0 6
-psql:/tmp/db/tests/a9_pruebas_fragmentacion.sql:133: NOTICE:  OK    12 fecha_reserva se llena sola al reservar
+psql:/tmp/db/tests/a9_pruebas_fragmentacion.sql:139: NOTICE:  OK    12 fecha_reserva se llena sola al reservar
  
 
-psql:/tmp/db/tests/a9_pruebas_fragmentacion.sql:136: NOTICE:  OK    13 fn_ubicar_usuario devuelve la región y el usuario del correo
+psql:/tmp/db/tests/a9_pruebas_fragmentacion.sql:142: NOTICE:  OK    13 fn_ubicar_usuario devuelve la región y el usuario del correo
  
 
-psql:/tmp/db/tests/a9_pruebas_fragmentacion.sql:138: NOTICE:  OK    14 un correo no registrado no devuelve nada
+psql:/tmp/db/tests/a9_pruebas_fragmentacion.sql:144: NOTICE:  OK    14 un correo no registrado no devuelve nada
  
 
 SET
-psql:/tmp/db/tests/a9_pruebas_fragmentacion.sql:143: NOTICE:  OK    15 huérfanas: detecta la reserva vieja sin usuario de su región
+psql:/tmp/db/tests/a9_pruebas_fragmentacion.sql:149: NOTICE:  OK    15 huérfanas: detecta la reserva vieja sin usuario de su región
  
 
-psql:/tmp/db/tests/a9_pruebas_fragmentacion.sql:145: NOTICE:  OK    16 huérfanas: NO marca la reserva reciente (puede estar en curso)
+psql:/tmp/db/tests/a9_pruebas_fragmentacion.sql:151: NOTICE:  OK    16 huérfanas: NO marca la reserva reciente (puede estar en curso)
  
 
-psql:/tmp/db/tests/a9_pruebas_fragmentacion.sql:147: NOTICE:  OK    17 huérfanas: NO revisa reservas de otra región
+psql:/tmp/db/tests/a9_pruebas_fragmentacion.sql:153: NOTICE:  OK    17 huérfanas: NO revisa reservas de otra región
  
 
-psql:/tmp/db/tests/a9_pruebas_fragmentacion.sql:149: NOTICE:  OK    18 huérfanas: un usuario con su reserva no aparece
+psql:/tmp/db/tests/a9_pruebas_fragmentacion.sql:155: NOTICE:  OK    18 huérfanas: un usuario con su reserva no aparece
  
 
 INSERT 0 1
-psql:/tmp/db/tests/a9_pruebas_fragmentacion.sql:155: NOTICE:  OK    19 detecta un usuario de su región sin fila en el directorio
+psql:/tmp/db/tests/a9_pruebas_fragmentacion.sql:161: NOTICE:  OK    19 detecta un usuario de su región sin fila en el directorio
  
 
 --- Permisos (modelo de A7) ---
 SET
-psql:/tmp/db/tests/a9_pruebas_fragmentacion.sql:161: NOTICE:  OK    20 la API puede ubicar usuarios y leer la topología
+psql:/tmp/db/tests/a9_pruebas_fragmentacion.sql:167: NOTICE:  OK    20 la API puede ubicar usuarios y leer la topología
  
 
-psql:/tmp/db/tests/a9_pruebas_fragmentacion.sql:163: NOTICE:  OK    21 la API NO puede cambiar la topología del anillo (como plantas_api)
+psql:/tmp/db/tests/a9_pruebas_fragmentacion.sql:169: NOTICE:  OK    21 la API NO puede cambiar la topología del anillo (como plantas_api)
  
 
-psql:/tmp/db/tests/a9_pruebas_fragmentacion.sql:165: NOTICE:  OK    22 la API NO puede ver las vistas de huérfanas (como plantas_api)
+psql:/tmp/db/tests/a9_pruebas_fragmentacion.sql:171: NOTICE:  OK    22 la API NO puede ver las vistas de huérfanas (como plantas_api)
  
 
 RESET
