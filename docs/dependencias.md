@@ -156,3 +156,5 @@ iputils-ping	VERSION	Paquete apt	Repositorio oficial de Debian 12	seguridad y vp
 iptables	VERSION	Paquete apt	Repositorio oficial de Debian 12	vpn-centro	Para el firewall del centro (C11)
 |------------|----------------|----------------|-----------------|
 Módulo wireguard del kernel	Incluido en el kernel	Módulo del sistema	Kernel de Ubuntu 24.04 en Azure y kernel de WSL2	VM y laptops	No se instala nada; solo se carga
+|------------|----------------|----------------|-----------------|
+| nftables | 1.0.6-2+deb12u2 | Paquete apt | Repositorio oficial de Debian 12 | seguridad y vpn-centro | Paquete firmado de Debian; reemplaza a iptables en vpn-centro (C11) |

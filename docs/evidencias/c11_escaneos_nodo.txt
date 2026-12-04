@@ -1,20 +1,6 @@
 ﻿**********************
-Inicio de la transcripción de Windows PowerShell
 Hora de inicio: 20261203222327
-Nombre de usuario: CHRIS\chris
-Usuario RunAs: CHRIS\chris
-Nombre de la configuración: 
-Máquina: CHRIS (Microsoft Windows NT 10.0.19045.0)
-Aplicación host: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -noexit -command try { . "c:\Users\chris\AppData\Local\Programs\Microsoft VS Code\661626d0e7\resources\app\out\vs\workbench\contrib\terminal\common\scripts\shellIntegration.ps1" } catch {}
-Id. de proceso: 4592
-PSVersion: 5.1.19041.6456
-PSEdition: Desktop
-PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.6456
-BuildVersion: 10.0.19041.6456
-CLRVersion: 4.0.30319.42000
-WSManStackVersion: 3.0
-PSRemotingProtocolVersion: 2.3
-SerializationVersion: 1.1.0.1
+Chris
 **********************
 La transcripción ha comenzado. El archivo de salida es docs\evidencias\c11_escaneos_nodo.txt
 PS C:\proyectoFinal_CiberSeg\proyecto_final\ProyectoFinal> 
@@ -24,9 +10,35 @@ PS C:\proyectoFinal_CiberSeg\proyecto_final\ProyectoFinal>
 PS>docker exec seguridad nft list ruleset
 
 PS C:\proyectoFinal_CiberSeg\proyecto_final\ProyectoFinal> 
+debconf: delaying package configuration, since apt-utils is not installed
+Starting Nmap 7.93 ( https://nmap.org ) at 2026-12-04 05:19 UTC
+Nmap scan report for skibidis-plantas.chilecentral.cloudapp.azure.com (IP_DE_LA_VM)
+Host is up (0.15s latency).
+
+PORT      STATE    SERVICE
+22/tcp    open     ssh
+80/tcp    filtered http
+443/tcp   filtered https
+3389/tcp  filtered ms-wbt-server
+5432/tcp  filtered postgresql
+8000/tcp  filtered http-alt
+27017/tcp filtered mongod
+
+Nmap done: 1 IP address (1 host up) scanned in 15.89 seconds
+Starting Nmap 7.93 ( https://nmap.org ) at 2026-12-04 05:19 UTC
+Nmap scan report for skibidis-plantas.chilecentral.cloudapp.azure.com (IP_DE_LA_VM)
+Host is up.
+
+PORT      STATE         SERVICE
+51820/udp open|filtered unknown
+
+
+
+
 PS>Stop-Transcript
 **********************
 Fin de la transcripción de Windows PowerShell
 Hora de finalización: 20261203222651
 **********************
+
 

@@ -111,3 +111,54 @@ Regla del equipo: quien termine de usar la VM la desasigna desde Cloud Shell. La
 
 az vm deallocate -g rg-skibidis-proyecto -n vm-skibidis-azure   # apagar sin cobrar cómputo
 az vm start      -g rg-skibidis-proyecto -n vm-skibidis-azure 
+
+
+9. Firewall, NAT y ACL (C11)
+
+Tres capas, de afuera hacia adentro. Si una falla, la siguiente sigue protegiendo:
+
+Capa	Dónde	Qué hace	Evidencia
+ACL de la nube	NSG de Azure (vm-skibidis-azureNSG)	Solo deja entrar 22/tcp desde la IP del administrador, 443/tcp y 51820/udp; lo demás lo descarta DenyAllInBound	docs/evidencias/c21_nsg.png
+NAT	Docker en la VM y en cada nodo	Solo se publica lo necesario: en la VM, 51820/udp hacia vpn-centro (DNAT udp dpt:51820 to:172.18.0.2:51820); en los nodos, SSH solo en 127.0.0.1:2222. PostgreSQL no se publica en ningún equipo	docs/evidencias/c11_centro.txt
+Firewall	nftables dentro de seguridad (cada nodo) y de vpn-centro (Azure)	Bloqueo por omisión (policy drop); solo se permite lo listado abajo. Se carga al arrancar el contenedor, antes de la VPN y de SSH	docs/evidencias/c11_escaneos_nodo.txt, c11_centro.txt
+
+Reglas en infra/firewall/nodo.nft y infra/firewall/centro.nft; explicación y cómo cambiar una regla en infra/firewall/README.md.
+
+Qué se permite
+Contenedor	Entra	Desde
+seguridad (nodo; pg-nodo comparte su red)	22/tcp	VPN (wg0) o SSH local (eth0, 127.0.0.1:2222)
+	5432/tcp (PostgreSQL), 27017/tcp (MongoDB)	Solo VPN (wg0, 10.10.0.0/24)
+	ping	Solo VPN
+vpn-centro (Azure)	51820/udp	eth0 (lo que entra por el NAT de Docker)
+	ping	VPN
+vpn-centro, reenvío entre nodos (ACL)	ping, 5432, 27017 y 22	De un nodo a otro, dentro de 10.10.0.0/24
+
+Todo lo demás se cuenta y se bloquea. Los contadores (counter ... comment "bloqueado ...") son la bitácora del firewall: docker exec seguridad nft list ruleset o sudo docker exec vpn-centro nft list ruleset.
+
+La salida no se filtra: el nodo necesita salir hacia Azure, hacia los otros nodos y para actualizarse.
+
+Resultados de los escaneos (nmap, 2026-12-03)
+
+Nodo Centro, desde fuera de la VPN (otra máquina de la red de Docker, sin VPN):
+
+Puerto	Estado
+22/tcp	open
+5432/tcp (PostgreSQL)	filtered
+27017/tcp (MongoDB)	filtered
+
+El contador de bloqueos subió a 4 paquetes, que son los intentos del escaneo.
+
+Nodo Centro, desde dentro de la VPN (desde el nodo Sur): (completar con c11_escaneo_desde_sur.txt; se espera 5432 open).
+
+VM de Azure, desde internet (fuera de la VPN):
+
+Puerto	Estado	Motivo
+22/tcp	open	Permitido solo para la IP del administrador; desde cualquier otra IP se ve filtered
+51820/udp	open|filtered	WireGuard no responde a quien no tiene una llave válida
+443/tcp	filtered	El NSG lo permite, pero todavía no hay proxy escuchando
+80, 3389, 5432, 8000, 27017/tcp	filtered	Bloqueados por el NSG
+Administrar la base sin abrir el puerto
+powershell
+docker exec -it pg-nodo psql -U postgres
+
+docker exec no pasa por la red, así que el 5432 sigue cerrado para todo lo que no venga de la VPN.
