@@ -25,6 +25,7 @@ from plantas.seguridad.dispositivos import (
     VARIABLE_DE_LA_LLAVE,
     CredencialesDeDispositivo,
 )
+from plantas.seguridad.limitador import LimitadorDeIntentos
 from plantas.seguridad.tokens import ServicioDeTokens
 from plantas.servicios.administracion import ServicioDeAdministracion
 from plantas.servicios.cuentas import ServicioDeCuentas
@@ -78,7 +79,10 @@ def servicios_desde_entorno(
     repositorio_de_lecturas = RepositorioDeLecturas(NodosMongo(datos))
     return Servicios(
         cuentas=ServicioDeCuentas(
-            nodos, CalculadoraDeHmac.desde_entorno(datos), tokens
+            nodos,
+            CalculadoraDeHmac.desde_entorno(datos),
+            tokens,
+            LimitadorDeIntentos.desde_entorno(datos),
         ),
         jardin=ServicioDePlantas(nodos),
         administracion=ServicioDeAdministracion(nodos),

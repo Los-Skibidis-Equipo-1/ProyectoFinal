@@ -23,6 +23,7 @@ from plantas.dominio.excepciones import (  # noqa: E402
     ConfiguracionInvalida,
     CorreoYaRegistrado,
     CredencialesInvalidas,
+    DemasiadosIntentos,
     DirectorioNoDisponible,
     ErrorDeBaseDeDatos,
     ErrorDeValidacion,
@@ -304,6 +305,20 @@ def test_credenciales_malas_son_401_con_texto_generico(cliente, cuentas):
 
     assert respuesta.status_code == 401
     assert respuesta.headers["www-authenticate"] == "Bearer"
+    assert "ana@example.com" not in respuesta.text
+    assert CLAVE not in respuesta.text
+
+
+def test_demasiados_intentos_son_429_con_retry_after(cliente, cuentas):
+    cuentas.respuestas["iniciar_sesion"] = DemasiadosIntentos(120)
+
+    respuesta = cliente.post(
+        "/sesion", json={"correo": "ana@example.com", "password": CLAVE}
+    )
+
+    assert respuesta.status_code == 429
+    assert respuesta.headers["retry-after"] == "120"
+    assert "www-authenticate" not in respuesta.headers
     assert "ana@example.com" not in respuesta.text
     assert CLAVE not in respuesta.text
 

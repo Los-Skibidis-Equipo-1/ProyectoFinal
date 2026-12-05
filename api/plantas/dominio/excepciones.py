@@ -23,6 +23,7 @@ inesperados sigan su camino.
     │   ├── CorreoYaRegistrado
     │   └── ErrorDeAutenticacion   quién llama no pudo comprobar su identidad
     │       ├── CredencialesInvalidas
+    │       ├── DemasiadosIntentos     intentos de sesión agotados (429)
     │       └── TokenInvalido
     │           └── TokenExpirado
     └── ErrorDeInfraestructura     el dato está bien, pero un servicio falló
@@ -208,6 +209,20 @@ class CredencialesInvalidas(ErrorDeAutenticacion):
 
     def __init__(self) -> None:
         super().__init__("Correo o contraseña incorrectos")
+
+
+class DemasiadosIntentos(ErrorDeAutenticacion):
+    """Demasiados intentos fallidos de iniciar sesión (la API responde 429).
+
+    Frena la adivinanza de contraseñas (B19). Solo guarda cuántos segundos
+    hay que esperar; el mensaje no dice de qué correo se trata.
+    """
+
+    def __init__(self, espera_segundos: int) -> None:
+        super().__init__(
+            "Demasiados intentos; espera unos minutos antes de volver a probar"
+        )
+        self.espera_segundos = max(1, int(espera_segundos))
 
 
 class TokenInvalido(ErrorDeAutenticacion):
