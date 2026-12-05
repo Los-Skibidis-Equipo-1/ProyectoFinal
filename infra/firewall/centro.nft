@@ -1,0 +1,52 @@
+#!/usr/sbin/nft -f
+# C11 - Firewall del centro de la VPN (contenedor vpn-centro en la VM de Azure).
+# Por fuera ya filtra el NSG de Azure (443/tcp, 51820/udp y SSH restringido);
+# esto es la segunda capa, dentro del contenedor.
+#
+#   eth0 = red de Docker en la VM (por aquí entra el 51820/udp publicado)
+#   wg0  = VPN (10.10.0.0/24)
+
+# Solo se reemplaza NUESTRA tabla. No se usa "flush ruleset" porque borraría
+# también las reglas NAT que Docker pone dentro del contenedor para su DNS
+# interno (127.0.0.11); sin ellas el contenedor no resuelve nombres y la VPN
+# no encuentra skibidis-plantas.chilecentral.cloudapp.azure.com.
+table inet filtro
+delete table inet filtro
+
+define VPN = 10.10.0.0/24
+
+table inet filtro {
+
+    chain entrada {
+        type filter hook input priority filter; policy drop;
+
+        iif "lo" accept
+        ct state established,related accept
+        ct state invalid counter drop
+
+        iifname "eth0" udp dport 51820 accept comment "WireGuard"
+        iifname "eth0" tcp dport 443 accept comment "HTTPS (Caddy, C12)"
+        iifname "wg0" ip saddr $VPN icmp type echo-request accept comment "ping por la VPN"
+
+        counter comment "bloqueado en entrada"
+    }
+
+    # ACL entre nodos: qué puede pasar de un nodo a otro a través del centro.
+    chain reenvio {
+        type filter hook forward priority filter; policy drop;
+
+        ct state established,related accept
+        ct state invalid counter drop
+
+        iifname "wg0" oifname "wg0" ip saddr $VPN ip daddr $VPN icmp type echo-request accept comment "ping entre nodos"
+        iifname "wg0" oifname "wg0" ip saddr $VPN ip daddr $VPN tcp dport 5432 accept comment "réplica PostgreSQL entre nodos"
+        iifname "wg0" oifname "wg0" ip saddr $VPN ip daddr $VPN tcp dport 27017 accept comment "MongoDB entre nodos"
+        iifname "wg0" oifname "wg0" ip saddr $VPN ip daddr $VPN tcp dport 22 accept comment "SSH de administración entre nodos"
+
+        counter comment "bloqueado entre nodos"
+    }
+
+    chain salida {
+        type filter hook output priority filter; policy accept;
+    }
+}
