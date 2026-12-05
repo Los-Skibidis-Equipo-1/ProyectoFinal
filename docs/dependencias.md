@@ -184,6 +184,4 @@ docker image inspect python:3.13-slim-bookworm --format '{{index .RepoDigests 0}
 
 y se escribe en el `Dockerfile` como `python:3.13-slim-bookworm@sha256:<huella>`.
 
-**Verificación en Docker Hub.** La IA no pudo abrir la API de Docker Hub desde su entorno; solo pudo ver, en resultados de búsqueda, que `python:3.13-slim-bookworm` aparece en `hub.docker.com/_/python` como «Docker Official Image» con varias arquitecturas (amd64 incluida). Esa búsqueda **no sirve como evidencia fechada**, así que no se anota ninguna huella. `postgres:16`, `mongo:7.0` y `debian:12-slim` ya las usan A10/A12/C10 y no se pudieron comprobar aquí.
-
-**Pendiente de Andrea:** abrir la página de cada imagen de la tabla (la etiqueta existe y dice «Docker Official Image»), correr los dos comandos de arriba para guardar la huella y anotar aquí la fecha de la comprobación y, si se quiere, la huella.
+**Verificación en Docker Hub.** Andrea abrió en `hub.docker.com` la página de las cuatro imágenes de la tabla (python, postgres, mongo y debian) y en todas vio la insignia «Docker Official Image» (comprobado el 2026-12-05). Además, la construcción de B21 en su computadora descargó `python:3.13-slim-bookworm` y el laboratorio ya había descargado `postgres:16` y `mongo:7.0`, así que esas etiquetas existen. No se anotó la huella (digest): las etiquetas se mueven con cada actualización de seguridad; para fijarla, `docker buildx imagetools inspect python:3.13-slim-bookworm`.
