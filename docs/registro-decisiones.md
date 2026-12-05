@@ -372,7 +372,7 @@ D-01 pide revisar el diseño de regiones si algún nodo pasa de **40 %** de la c
 ## D-06: Criptografía aplicada: cifrado AES-256-GCM y firma Ed25519 (B18)
 
 - **Fecha:** 2026-12-04
-- **Tarea:** B18 (Closes #37 al integrarse, si Andrea confirma la sección 3)
+- **Tarea:** B18 (Closes #38 al integrarse, si Andrea confirma la sección 3)
 - **Hecha por:** Andrea, con ayuda de IA (ver `docs/bitacora-ia.md`)
 - **Revisa:** Alexa
 - **Estado:** propuesta. La IA escribió las herramientas y sus pruebas; Andrea decide el punto 3 y verifica el paquete (ver `docs/dependencias.md`).
