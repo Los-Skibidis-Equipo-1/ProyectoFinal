@@ -160,9 +160,11 @@ nmap -sV -T3 -Pn <IP-O-NOMBRE> -oN docs\evidencias\b19_nmap_azure.txt
 nmap -sU -p 51820 -T3 -Pn <IP-O-NOMBRE> -oN docs\evidencias\b19_nmap_azure_udp.txt
 ```
 
-Esperado: 443 (y 80 solo para redirigir) y 51820/udp (VPN). **SSH (22) no
-debe verse abierto a Internet** si C10/C11 lo restringen; si se ve, es un
-hallazgo. Nada de `--script` de categorías `dos`, `brute` ni `exploit`.
+Esperado según el NSG de `docs/red.md`: abiertos solo **443/tcp** y
+**51820/udp** (VPN). El **22/tcp** solo acepta la IP del administrador (/32):
+desde cualquier otra IP debe verse `filtered`; si se ve `open`, es un
+hallazgo. Cualquier otro puerto abierto también. Nada de `--script` de
+categorías `dos`, `brute` ni `exploit`.
 
 ```powershell
 docker run --rm -v "${PWD}\docs\evidencias:/zap/wrk:rw" `
