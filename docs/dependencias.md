@@ -124,4 +124,35 @@ Cada paquete trae otros (por ejemplo `pydantic` y `starlette` con FastAPI, y `nu
 | Componente | Imagen/Paquete | Fuente oficial | Para qué se usa |
 |------------|----------------|----------------|-----------------|
 |debian:12-slim| Imagen       |Docker Hub (hub.docker.com/_/debian)| Contenedor de debian para servidor|
+|------------|----------------|----------------|-----------------|
 |openssh-server|Paquete       |repositorios oficiales de Debian| generar y leer llaves para ssh|
+|------------|----------------|----------------|-----------------|
+| Ubuntu Server 24.04 LTS |Imagen|Canonical, Azure Marketplace|  Imagen publicada por Canonical; sistema actualizado con apt upgrade al crear la VM y unattended-upgrades activo|
+|------------|----------------|----------------|-----------------|
+|Docker Engine| Paquete apt  | https://download.docker.com/linux/ubuntu| Repositorio firmado: apt verifica cada paquete con la llave pública GPG de Docker|
+|------------|----------------|----------------|-----------------|
+|containerd.io|	Paquete app| Repositorio oficial de Docker| Dependencia de Docker Engine; misma verificación de firma|
+|------------|----------------|----------------|-----------------|
+|docker-compose-plugin| Paquete apt	| Repositorio oficial de Docker	|Necesario para el archivo de composición (lineamiento e.2)
+|------------|----------------|----------------|-----------------|
+| docker-buildx-plugin|	Paquete apt | Repositorio oficial de Docker	Instalado con Docker Engine|
+|------------|----------------|----------------|-----------------|
+| docker-ce-rootless-extras	|Paquete apt | Repositorio oficial de Docker | Dependencia recomendada de Docker Engine
+|------------|----------------|----------------|-----------------|
+|pigz| Paquete apt |Repositorio de Ubuntu | Dependencia de Docker para comprimir capas|
+|------------|----------------|----------------|-----------------|
+| unattended-upgrades | Paquete apt	| Repositorio de Ubuntu| Ya venía en la imagen; se dejó activo para parches de seguridad automáticos
+|------------|----------------|----------------|-----------------|
+|hello-world| Imagen Docker	Docker Hub | imagen oficial (library/hello-world)| Solo para comprobar la instalación; no forma parte del sistema
+|------------|----------------|----------------|-----------------|
+|debian:12-slim	12 |Imagen Docker | Docker Hub, imagen oficial (library/debian)	seguridad y vpn-centro	Imagen oficial; ya registrada en C10
+|------------|----------------|----------------|-----------------|
+wireguard-tools	VERSION	Paquete apt	Repositorio oficial de Debian 12	seguridad y vpn-centro	Paquete firmado de Debian; provee wg y wg-quick
+|------------|----------------|----------------|-----------------|
+iproute2	VERSION	Paquete apt	Repositorio oficial de Debian 12	seguridad y vpn-centro	Necesario para ip link y ip address
+|------------|----------------|----------------|-----------------|
+iputils-ping	VERSION	Paquete apt	Repositorio oficial de Debian 12	seguridad y vpn-centro	Para las pruebas de conectividad
+|------------|----------------|----------------|-----------------|
+iptables	VERSION	Paquete apt	Repositorio oficial de Debian 12	vpn-centro	Para el firewall del centro (C11)
+|------------|----------------|----------------|-----------------|
+Módulo wireguard del kernel	Incluido en el kernel	Módulo del sistema	Kernel de Ubuntu 24.04 en Azure y kernel de WSL2	VM y laptops	No se instala nada; solo se carga

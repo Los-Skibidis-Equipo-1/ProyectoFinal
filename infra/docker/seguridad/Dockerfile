@@ -1,4 +1,6 @@
-# C10 - Contenedor de seguridad del nodo: SSH solo con llaves.
+# Contenedor de seguridad del nodo.
+#  - C10: SSH solo con llaves.
+#  - C9: WireGuard, para unirse a la VPN en estrella con Azure al centro.
 # Se construye con la carpeta infra/ como contexto, para poder copiar la
 # configuracion de infra/ssh (y despues infra/firewall e infra/ids).
 # Imagen base oficial de Debian 12 (bookworm), version slim.
@@ -7,7 +9,9 @@ FROM debian:12-slim
 # Solo instalamos lo necesario: el servidor SSH.
 # --no-install-recommends evita paquetes extra (menos superficie de ataque).
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends openssh-server \
+    && apt-get install -y --no-install-recommends \
+        openssh-server \
+        wireguard-tools iproute2 iputils-ping \
     && rm -rf /var/lib/apt/lists/*
 
 # Usuario administrador del nodo. Nunca se entra como root.
@@ -20,7 +24,7 @@ RUN useradd --create-home --shell /bin/bash admin_nodo \
 #  - /run/sshd: la necesita sshd para arrancar.
 #  - /etc/ssh/llaves_host: llaves propias del servidor (se generan al arrancar).
 #  - /etc/ssh/authorized_keys: llaves publicas de quien puede entrar.
-RUN mkdir -p /run/sshd /etc/ssh/llaves_host /etc/ssh/authorized_keys \
+RUN mkdir -p /run/sshd /etc/ssh/llaves_host /etc/ssh/authorized_keys /etc/wireguard \
     && rm -f /etc/ssh/ssh_host_*
 
 # Dentro de un contenedor no se puede escribir /proc/self/loginuid, y si

@@ -1,0 +1,16 @@
+# C9 - Plantilla de la configuracion de un NODO (laptop).
+# Copia real: $HOME\.wireguard\wg0.conf (fuera del repo).
+# Cambia X por la IP de tu nodo: Norte = 2, Centro = 3, Sur = 4.
+
+[Interface]
+Address = 10.10.0.X/24
+PrivateKey = LLAVE_PRIVADA_DE_TU_NODO
+
+# Centro de la estrella: VM de Azure
+[Peer]
+PublicKey = LLAVE_PUBLICA_DEL_CENTRO
+Endpoint = skibidis-plantas.chilecentral.cloudapp.azure.com:51820
+# Todo el rango de la VPN va por Azure (asi Norte llega a Sur pasando por el centro).
+AllowedIPs = 10.10.0.0/24
+# Mantiene abierto el camino a traves del router de la casa.
+PersistentKeepalive = 25

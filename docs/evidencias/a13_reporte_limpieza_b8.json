@@ -1,0 +1,22 @@
+{
+  "nota": "Reporte de limpiar_archivo (B8, Andrea) sobre lecturas_sensores.csv de A13, semilla 2026, sha256 2b044bcc968667389c85b8e14e61b71cd65d31a1ed8453f0d8827e00c476e72c",
+  "filas_entrada": 100571,
+  "filas_salida": 98671,
+  "filas_eliminadas": 1900,
+  "eliminadas_por_motivo": {
+    "region_invalida": 288,
+    "fecha_sin_zona": 280,
+    "fecha_futura": 227,
+    "dato_faltante": 265,
+    "fuera_de_rango": 269,
+    "duplicado_exacto": 277,
+    "duplicado_de_clave": 294
+  },
+  "celdas_corregidas": {
+    "espacios_sobrantes": 261,
+    "mayusculas_a_minusculas": 269,
+    "uuid_normalizado": 292,
+    "coma_decimal": 309
+  },
+  "atipicas_marcadas": 1063
+}

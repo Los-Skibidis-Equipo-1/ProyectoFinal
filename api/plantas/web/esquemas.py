@@ -15,7 +15,13 @@ from datetime import date, datetime
 from typing import Annotated
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Field,
+)
 
 # strict=True: sin conversiones de tipo. extra=forbid: sin campos de más.
 _ESTRICTO = ConfigDict(strict=True, extra="forbid")
@@ -165,3 +171,51 @@ class ErrorSalida(BaseModel):
 
     detalle: str
     campo: str | None = None
+
+
+# --- lecturas ---------------------------------------------------------------
+
+
+class LecturaSalida(_Salida):
+    """Una lectura. Solo trae las medidas de su tipo (``humedad`` o
+    ``ambiente``); las demás van en ``null``."""
+
+    sensor_id: UUID
+    tipo: str
+    timestamp: datetime
+    humedad_suelo_pct: float | None = None
+    temperatura_c: float | None = None
+    humedad_relativa_pct: float | None = None
+
+
+def _solo_texto_iso(valor: object) -> object:
+    """El instante llega como texto ISO 8601, no como número (epoch)."""
+    if not isinstance(valor, str):
+        raise ValueError("debe ser un texto con fecha y hora ISO 8601")
+    return valor
+
+
+InstanteConZona = Annotated[
+    AwareDatetime, BeforeValidator(_solo_texto_iso), Field(strict=False)
+]
+
+
+class LecturaEntrada(_Entrada):
+    """Lo que manda un sensor. Solo las medidas de su tipo (humedad: la del
+    suelo; ambiente: temperatura y humedad relativa) y, si quiere, el
+    instante de la medición. Nunca la planta, la región ni el sensor: salen de
+    la credencial y de la base."""
+
+    timestamp: InstanteConZona | None = None
+    humedad_suelo_pct: Annotated[float, Field(allow_inf_nan=False)] | None = (
+        None
+    )
+    temperatura_c: Annotated[float, Field(allow_inf_nan=False)] | None = None
+    humedad_relativa_pct: (
+        Annotated[float, Field(allow_inf_nan=False)] | None
+    ) = None
+
+
+class IngestaSalida(_Salida):
+    guardada: bool
+    planta_actualizada: bool

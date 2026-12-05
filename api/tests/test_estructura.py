@@ -11,6 +11,7 @@ PAQUETES = [
     "plantas.datos",
     "plantas.analisis",
     "plantas.web",
+    "plantas.simulador",
 ]
 
 

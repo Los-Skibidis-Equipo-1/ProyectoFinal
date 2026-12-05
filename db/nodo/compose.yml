@@ -1,0 +1,48 @@
+# =====================================================================
+# A10 · Nodo REAL de PostgreSQL (uno por computadora)
+#
+# PostgreSQL comparte la red del contenedor `seguridad` (C9/C10), que es
+# donde vive la VPN WireGuard (wg0). Así:
+#   * escucha en la IP de la VPN de este equipo (10.10.0.2/3/4:5432);
+#   * no se publica ningún puerto en la red de la casa;
+#   * el firewall de C11 (iptables en `seguridad`) también lo protege.
+# Por eso aquí NO hay `ports:` (con network_mode no se permiten).
+#
+# Antes: el contenedor `seguridad` debe estar arriba con la VPN
+# (infra/docker/seguridad, ver infra/wireguard/README.md).
+#
+# Uso (lo hace db/nodo/instalar_nodo.ps1):
+#   docker compose -f db/nodo/compose.yml --env-file .env up -d --wait
+# Responsable: Alexa Yalee Sánchez Tejeda · IA: generado y revisado (Claude)
+# =====================================================================
+
+name: plantas-nodo
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: pg-nodo
+    network_mode: "container:seguridad"
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD en .env}
+      POSTGRES_DB: plantas
+    command: ["postgres",
+              "-c", "listen_addresses=*",
+              "-c", "hba_file=/etc/postgresql/pg_hba.conf",
+              "-c", "wal_level=logical", "-c", "max_replication_slots=10", "-c", "max_wal_senders=10",
+              "-c", "max_logical_replication_workers=10", "-c", "max_worker_processes=16",
+              "-c", "wal_sender_timeout=30s", "-c", "wal_receiver_timeout=30s",
+              "-c", "password_encryption=scram-sha-256"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d plantas"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+volumes:
+  # Los datos sobreviven a reinicios del contenedor y de la computadora.
+  pgdata:

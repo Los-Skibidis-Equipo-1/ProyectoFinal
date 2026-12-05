@@ -1,0 +1,22 @@
+﻿OK    1 índices = _id + los 2 de B14 + TTL  (_id_, planta_id_1_timestamp_1, sensor_id_1_timestamp_-1, ttl_timestamp)
+OK    2 TTL de 90 días sobre timestamp
+OK    3 la API inserta una lectura válida
+OK    4 la misma lectura otra vez se rechaza por _id (idempotencia de B14)
+OK    5 la API puede leer (find)
+OK    6a validador: humedad 150 % se rechaza
+OK    6b validador: lectura de OTRA región se rechaza
+OK    6c validador: humedad con temperatura (medidas cruzadas) se rechaza
+OK    6d validador: campo extra se rechaza
+OK    6e validador: sensor_id que no es UUID se rechaza
+OK    6f validador: fecha como texto se rechaza
+OK    6g validador: lectura de ambiente válida entra
+OK    7a la API NO puede borrar
+OK    7b la API NO puede modificar
+OK    7c la API NO puede crear índices
+OK    7d la API NO puede tocar otra colección
+OK    8 Q8 (últimas de un sensor) usa sensor_id_1_timestamp_-1
+OK    9 Q9 (planta en un rango) usa planta_id_1_timestamp_1
+OK    10 el TTL borró solo las lecturas de prueba de 2001  (0 s)
+OK    11 ninguna lectura de otra región en este nodo  (0 lecturas en total)
+
+Pruebas de A15 terminadas: todas OK

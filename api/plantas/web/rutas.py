@@ -6,14 +6,29 @@ Las rutas son síncronas a propósito: la conexión a PostgreSQL bloquea y
 FastAPI corre las funciones ``def`` en un hilo aparte, sin frenar el resto.
 """
 
+from datetime import datetime
 from typing import TYPE_CHECKING, Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Path, Query, Request, status
+from fastapi import (
+    APIRouter,
+    Depends,
+    Path,
+    Query,
+    Request,
+    Response,
+    status,
+)
 
+from plantas.datos.mongo import LIMITE_MAXIMO, LIMITE_POR_DEFECTO
+from plantas.dominio.excepciones import ConfiguracionInvalida
 from plantas.seguridad.tokens import DatosDelToken
 from plantas.web import esquemas as e
-from plantas.web.seguridad import administrador_actual, sesion_actual
+from plantas.web.seguridad import (
+    administrador_actual,
+    credencial_de_dispositivo,
+    sesion_actual,
+)
 
 if TYPE_CHECKING:
     from plantas.web.aplicacion import Servicios
@@ -22,6 +37,7 @@ router = APIRouter()
 
 Sesion = Annotated[DatosDelToken, Depends(sesion_actual)]
 Administrador = Annotated[DatosDelToken, Depends(administrador_actual)]
+Dispositivo = Annotated[str, Depends(credencial_de_dispositivo)]
 
 _RESPUESTAS_PRIVADAS = {
     401: {"model": e.ErrorSalida, "description": "Falta o no vale el token"},
@@ -57,7 +73,9 @@ def salud() -> dict[str, str]:
     },
 )
 def registrar(datos: e.RegistroEntrada, peticion: Request):
-    return _servicios(peticion).cuentas.registrar(
+    cuentas = _servicios(peticion).cuentas
+    peticion.state.huella_correo = cuentas.huella_de_correo(datos.correo)
+    return cuentas.registrar(
         nombre=datos.nombre,
         apellidos=datos.apellidos,
         correo=datos.correo,
@@ -74,9 +92,9 @@ def registrar(datos: e.RegistroEntrada, peticion: Request):
     responses={401: {"model": e.ErrorSalida, "description": "Credenciales"}},
 )
 def iniciar_sesion(datos: e.SesionEntrada, peticion: Request):
-    token, usuario = _servicios(peticion).cuentas.iniciar_sesion(
-        datos.correo, datos.password
-    )
+    cuentas = _servicios(peticion).cuentas
+    peticion.state.huella_correo = cuentas.huella_de_correo(datos.correo)
+    token, usuario = cuentas.iniciar_sesion(datos.correo, datos.password)
     return {"token": token, "tipo": "bearer", "usuario": usuario}
 
 
@@ -246,6 +264,96 @@ def proximo_riego(planta_id: UUID, sesion: Sesion, peticion: Request):
         sesion.region_id, sesion.usuario_id, planta_id
     )
     return {"planta_id": planta_id, "proximo_riego": cuando}
+
+
+# --- lecturas de sensores (MongoDB) ------------------------------------------
+
+
+@router.get(
+    "/plantas/{planta_id}/lecturas",
+    tags=["lecturas"],
+    response_model=list[e.LecturaSalida],
+    summary="Lecturas de los sensores de una planta",
+    responses={
+        **_RESPUESTAS_DE_PLANTA,
+        503: {"model": e.ErrorSalida, "description": "Un nodo no responde"},
+    },
+)
+def lecturas_de_la_planta(
+    planta_id: UUID,
+    sesion: Sesion,
+    peticion: Request,
+    desde: Annotated[
+        datetime | None,
+        Query(description="Inicio del rango, con zona horaria (ISO 8601)"),
+    ] = None,
+    hasta: Annotated[
+        datetime | None,
+        Query(description="Fin del rango (no incluido), con zona horaria"),
+    ] = None,
+    limite: Annotated[
+        int, Query(ge=1, le=LIMITE_MAXIMO, description="Máximo a devolver")
+    ] = LIMITE_POR_DEFECTO,
+):
+    """De la más vieja a la más nueva. Sin ``desde`` y ``hasta``, las
+    últimas 24 horas. Si hay más de ``limite``, las más recientes."""
+    servicio = _servicios(peticion).lecturas
+    if servicio is None:
+        raise ConfiguracionInvalida("lecturas", "no está configurado")
+    return servicio.de_la_planta(
+        sesion.region_id,
+        sesion.usuario_id,
+        planta_id,
+        desde=desde,
+        hasta=hasta,
+        limite=limite,
+    )
+
+
+# --- ingesta de lecturas (sensores) -----------------------------------------
+
+
+@router.post(
+    "/lecturas",
+    tags=["ingesta"],
+    response_model=e.IngestaSalida,
+    status_code=status.HTTP_201_CREATED,
+    summary="Un sensor manda una lectura",
+    responses={
+        200: {
+            "model": e.IngestaSalida,
+            "description": "La lectura ya estaba guardada",
+        },
+        401: {
+            "model": e.ErrorSalida,
+            "description": "Credencial de dispositivo mala, o sensor "
+            "desactivado",
+        },
+        409: {
+            "model": e.ErrorSalida,
+            "description": "La planta no está activa",
+        },
+        503: {"model": e.ErrorSalida, "description": "Un nodo no responde"},
+    },
+)
+def recibir_lectura(
+    cuerpo: e.LecturaEntrada,
+    credencial: Dispositivo,
+    peticion: Request,
+    respuesta: Response,
+):
+    """Con la credencial del sensor (no un token de persona). La planta y la
+    región salen de la base. Si es humedad del suelo, se actualiza la planta y
+    el trigger de la base crea la alerta si hace falta."""
+    servicio = _servicios(peticion).ingesta
+    if servicio is None:
+        raise ConfiguracionInvalida("ingesta", "no está configurada")
+    resultado = servicio.registrar(
+        credencial, cuerpo.model_dump(exclude_none=True)
+    )
+    if not resultado.guardada:
+        respuesta.status_code = status.HTTP_200_OK
+    return resultado
 
 
 # --- alertas ----------------------------------------------------------------
