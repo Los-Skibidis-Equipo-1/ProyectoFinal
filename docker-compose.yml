@@ -81,8 +81,8 @@ services:
     depends_on:
       api:
         condition: service_healthy
+    # Solo 443: el NSG de Azure no abre el 80 (docs/red.md, sección 7).
     ports:
-      - "80:80"
       - "443:443"
     volumes:
       # Estos dos archivos los crea C12; si no existen el servicio no inicia.

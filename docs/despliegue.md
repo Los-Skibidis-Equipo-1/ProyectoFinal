@@ -124,8 +124,15 @@ esta sección es una **propuesta sin probar**:
    etc.).
 2. **El proxy y el firewall (C12 y C11).** El perfil `proxy` apunta a
    `infra/proxy/nginx.conf`, que todavía no existe. Cuando exista, el firewall
-   de C11 debe dejar entrar 443 (y 80 solo para redirigir) y el proxy debe
-   llegar a la API.
+   de C11 y el NSG de Azure deben dejar entrar **443** (hoy el NSG de
+   `docs/red.md` solo abre 22 para el administrador, 443 y 51820/udp; el 80 no
+   está abierto, así que el proxy debe responder solo por HTTPS) y el proxy
+   debe llegar a la API.
+3. **Memoria de la VM.** La VM (`Standard_B2ats_v2`) tiene 1 GiB de RAM más
+   2 GiB de swap (`docs/red.md`, sección 7). La API, el proxy y la VPN deben
+   caber ahí: con la imagen de Python y uvicorn de un solo proceso conviene
+   medir con `docker stats` antes de la evaluación; si falta memoria, se
+   cambia el tamaño de la VM (costo en créditos: avisar al equipo).
 
 Pasos previstos cuando Chris confirme:
 
