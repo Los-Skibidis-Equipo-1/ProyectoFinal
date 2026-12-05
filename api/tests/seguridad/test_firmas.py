@@ -77,7 +77,12 @@ def test_una_firma_alterada_no_se_verifica(archivo, par):
 
 @pytest.mark.parametrize(
     "contenido",
-    [b"", b"no es base64 !!", b"AAAA", b"A" * 1000],
+    [
+        b"",
+        b"no es base64 !!",
+        b"AAAA",
+        pytest.param(b"A" * 1000, id="larga-1000"),
+    ],
 )
 def test_una_firma_mal_formada_se_rechaza(archivo, par, contenido):
     _, publica = _firmar(archivo, par)

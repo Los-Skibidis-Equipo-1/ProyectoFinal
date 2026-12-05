@@ -218,7 +218,14 @@ def test_una_nota_de_344_bytes_se_guarda(monkeypatch, servicio):
     assert len(_cuidado_guardado(repo).notas) <= 500
 
 
-@pytest.mark.parametrize("notas", ["a" * 345, "ñ" * 173, "😀" * 87])
+@pytest.mark.parametrize(
+    "notas",
+    [
+        pytest.param("a" * 345, id="345-letras-a"),
+        pytest.param("ñ" * 173, id="173-letras-ene"),
+        pytest.param("😀" * 87, id="87-emojis"),
+    ],
+)
 def test_una_nota_de_mas_de_344_bytes_se_rechaza_sin_abrir_conexion(
     monkeypatch, nodos, servicio, notas
 ):

@@ -87,7 +87,9 @@ def test_otro_contexto_no_descifra(cifrador):
         "sin-prefijo",
         "c1.no es base64 !!",
         "c1." + "A" * 10,
-        "c1." + "A" * 50000,
+        # id corto: en Windows pytest guarda el id en una variable de
+        # entorno y esa no puede pasar de 32 767 caracteres.
+        pytest.param("c1." + "A" * 50000, id="enorme-50000"),
     ],
 )
 def test_un_token_mal_formado_se_rechaza_igual(cifrador, token):
