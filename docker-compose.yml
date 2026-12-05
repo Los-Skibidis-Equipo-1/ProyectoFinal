@@ -28,9 +28,12 @@ services:
       dockerfile: Dockerfile
     image: skibidis/api:b21
     container_name: plantas-api
-    # Solo en 127.0.0.1: desde fuera se llega por el proxy (HTTPS), no directo.
+    # Por omisión solo en 127.0.0.1: desde fuera se llega por el proxy (HTTPS),
+    # no directo. API_ENLACE=0.0.0.0 solo se usa en el plan B de E3, para que
+    # otros equipos de la misma red (la app en un celular) lleguen a la API;
+    # ver docs/red.md, sección 8.
     ports:
-      - "127.0.0.1:${API_PORT:-8000}:8000"
+      - "${API_ENLACE:-127.0.0.1}:${API_PORT:-8000}:8000"
     environment:
       # Llaves: sin ellas la API no arranca (falla al inicio, no en la
       # primera petición). Deben ser distintas entre sí.

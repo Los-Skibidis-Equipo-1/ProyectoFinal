@@ -111,3 +111,69 @@ Regla del equipo: quien termine de usar la VM la desasigna desde Cloud Shell. La
 
 az vm deallocate -g rg-skibidis-proyecto -n vm-skibidis-azure   # apagar sin cobrar cómputo
 az vm start      -g rg-skibidis-proyecto -n vm-skibidis-azure 
+
+## 8. Plan B: el sistema fuera de Azure (E3)
+
+Responsable: Andrea (con apoyo de Chris para la web y el proxy). Se usa si los créditos de Azure se agotan, si la VM no responde o si Azure no está disponible el día de la evaluación. La idea: **todo el sistema en una sola computadora del equipo con el mismo `docker-compose.yml`**, sin VPN ni Azure.
+
+### 8.1 Cómo saber si hay que activarlo
+
+Antes de la evaluación (la víspera y otra vez el mismo día), una persona del equipo revisa:
+
+1. **Gasto y créditos.** Portal de Azure, con la cuenta de Chris (titular), en **Cost Management + Billing** (Administración de costos y facturación). Ahí se ve el saldo de créditos de Azure for Students y, en **Cost analysis**, lo gastado. La ruta exacta del portal cambia; si no la encuentras, busca «Cost Management» en la barra de búsqueda de arriba.
+2. **Presupuesto.** `presupuesto-proyecto` (USD 100 anual) manda alertas al 25, 50, 75 y 90 % del gasto real. Si llegó la de 90 %, activar el plan B.
+3. **La VM.** En el portal, la VM `vm-skibidis-azure` debe estar en **Running**, y debe responder `https://skibidis-plantas.chilecentral.cloudapp.azure.com/salud` (cuando el proxy exista; mientras tanto, la API directa).
+4. Si la VM está desasignada para ahorrar crédito, se inicia con `az vm start -g rg-skibidis-proyecto -n vm-skibidis-azure` **solo** el tiempo que dure la prueba (regla de la sección 4).
+
+**Se activa el plan B si:** el saldo no alcanza para el día de la evaluación, la suscripción aparece deshabilitada, la VM no inicia o no responde en 10 minutos, o la red del lugar de la evaluación bloquea Azure.
+
+### 8.2 Qué computadora y qué hace falta
+
+- **La computadora de quien presenta** (o la de Andrea, que ya tiene el laboratorio probado). Windows con Docker Desktop abierto, Git, PowerShell y Python 3.10 o más nuevo (requisitos completos: `README.md` y `docs/despliegue.md`).
+- El repositorio clonado en su última versión de `main` y un `.env` propio (**nunca se copia el `.env` de otra persona por un chat**: cada quien crea el suyo o se entrega en persona).
+- Con este plan **los tres nodos corren juntos en esa computadora** (`db/lab/`), no en las tres de cada integrante: no se usa VPN, y por eso la API los ve por el nombre de sus contenedores (`pg-norte`, etc.) y no por las IP de la VPN (`10.10.0.x`).
+
+### 8.3 Pasos (desde la carpeta del repositorio, en PowerShell)
+
+1. `git pull` en `main` y `Copy-Item .env.example .env` (solo si no existe). Llenar los valores (cómo crear cada llave: `docs/despliegue.md`, sección 2). Los hosts se quedan como en `.env.example` (`NODO_NORTE_HOST=pg-norte`, `MONGO_NORTE_HOST=mongo-norte`, etc.).
+2. Nodos de datos con los datos de demostración: `powershell -ExecutionPolicy Bypass -File db\lab\iniciar_lab.ps1 -Datos` (unos 8 minutos la primera vez).
+3. La API: `docker compose -f docker-compose.yml -f docker-compose.laboratorio.yml up -d --build`
+4. Comprobar: `Invoke-RestMethod http://127.0.0.1:8000/salud`
+5. **La web de Flutter y el proxy HTTPS: PENDIENTE de C1 y C12 (Chris).** Cuando existan, aquí van sus comandos (perfil `proxy` del compose y la compilación de la web). Hasta entonces el plan B cubre la API y los datos.
+6. **La app en un celular:** apuntar la app a la dirección de esta computadora en la red (`ipconfig`, la IPv4 del Wi-Fi) y el puerto 8000. Para que el celular llegue, poner `API_ENLACE=0.0.0.0` en el `.env` y volver a ejecutar el paso 3. **Esto expone la API a toda la red local**: hacerlo solo en una red de confianza, con el perfil de red de Windows en **Privada** y sin abrir el puerto en el router. Al terminar, volver a `127.0.0.1` y repetir el paso 3.
+7. Apagar al terminar: los dos comandos `down` de `docs/despliegue.md`, sección 2, paso 6.
+
+### 8.4 Qué cambia respecto a Azure (para decirlo con honestidad)
+
+| Con Azure | Con el plan B |
+|---|---|
+| Los 3 nodos en 3 computadoras, unidos por VPN | Los 3 nodos en una sola computadora |
+| HTTPS con certificado en un nombre DNS público | HTTP en la red local (hasta que exista el proxy de C12) |
+| Replicación entre computadoras (latencia de ~155 a ~336 ms) | Replicación local (sin latencia de red real) |
+| Cualquiera puede llegar a la API por Internet | Solo quien está en la misma red |
+
+No se pierde ninguna función: la API, la base fragmentada, la replicación y MongoDB son los mismos contenedores. Lo que no se puede demostrar con el plan B es la VPN entre computadoras ni el despliegue en la nube; para eso hay que mostrar las evidencias (`docs/evidencias/c9_ping_3Zonas.txt` y las de A14).
+
+### 8.5 Cómo avisar a los profesores del cambio de dirección
+
+Cuando se active el plan B, **antes** de la evaluación (o al empezar, si pasa ese día), una persona del equipo avisa por el medio que usa cada profesor (correo institucional o el grupo de la materia). El mensaje debe decir, en pocas líneas:
+
+1. Que el sistema se presentará desde un equipo del equipo y no desde Azure, y **por qué** (créditos agotados, VM sin respuesta, etc.).
+2. **La dirección nueva** de la API y de la web (si se publicará en la red local, que se necesita estar en la misma red).
+3. Qué no podrá verse en vivo (VPN entre computadoras, HTTPS) y **dónde están las evidencias** (carpeta `docs/evidencias/` del repositorio).
+4. A quién contactar si algo no abre.
+
+El texto lo escribe y firma quien lo envía; no lleva contraseñas, tokens ni direcciones de las casas del equipo.
+
+### 8.6 Registro de la prueba del plan B (PENDIENTE)
+
+El criterio de E3 pide **probarlo una vez** levantando el sistema fuera de Azure. Se llena después de hacerlo, con la computadora de otra persona distinta de quien escribió estos pasos y siguiéndolos al pie de la letra:
+
+| Dato | Valor |
+|---|---|
+| Fecha y hora | PENDIENTE |
+| Quién lo probó y en qué computadora | PENDIENTE |
+| ¿Respondió `/salud`? | PENDIENTE |
+| ¿Se pudo iniciar sesión con un usuario de prueba desde la app o con `Invoke-RestMethod`? | PENDIENTE |
+| Tiempo total desde el `git pull` | PENDIENTE |
+| Pasos que no funcionaron como están escritos | PENDIENTE |
