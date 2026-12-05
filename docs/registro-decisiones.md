@@ -372,10 +372,10 @@ D-01 pide revisar el diseño de regiones si algún nodo pasa de **40 %** de la c
 ## D-06: Criptografía aplicada: cifrado AES-256-GCM y firma Ed25519 (B18)
 
 - **Fecha:** 2026-12-04
-- **Tarea:** B18 (Closes #38 al integrarse, si Andrea confirma la sección 3)
+- **Tarea:** B18 (Closes #38 al integrarse, cuando Andrea confirme el paquete y firme un respaldo real)
 - **Hecha por:** Andrea, con ayuda de IA (ver `docs/bitacora-ia.md`)
 - **Revisa:** Alexa
-- **Estado:** propuesta. La IA escribió las herramientas y sus pruebas; Andrea decide el punto 3 y verifica el paquete (ver `docs/dependencias.md`).
+- **Estado:** decidida por Andrea el 2026-12-04 (sección 3). La IA escribió las herramientas, su conexión a las notas y las pruebas; Andrea verifica el paquete (ver `docs/dependencias.md`) y firma un respaldo real.
 
 ### 1. Qué se decidió
 
@@ -395,11 +395,15 @@ D-01 pide revisar el diseño de regiones si algún nodo pasa de **40 %** de la c
 | HMAC como «firma» | La misma llave firma y verifica: quien verifica podría falsificar |
 | Cifrar en PostgreSQL con `pgcrypto` | Las llaves pasarían por el motor y sus registros; se prefiere cifrar en la API y guardar solo el token |
 
-### 3. Pendiente de Andrea (la IA no lo decide)
+### 3. Decisiones de Andrea (2026-12-04)
 
-1. **¿Qué dato se cifra?** Hoy la API guarda el correo como HMAC (no se puede recuperar) y el resto de datos personales sin cifrar a nivel de columna (A14 dejó esa decisión al equipo). Propuesta mínima: dejar `Cifrador` como herramienta documentada y probada y **no cambiar el esquema**, porque cifrar una columna toca `db/` (Alexa) y las consultas de B9. Si el equipo prefiere cifrar una columna (por ejemplo, el nombre del usuario), se hace en un PR aparte con Alexa.
-2. **¿Qué archivo se firma?** Propuesta: el respaldo cifrado de A17 y el informe final de B19, para demostrar que no cambiaron después de entregarse.
-3. **¿Dónde guarda su llave privada y su contraseña?** Fuera del repositorio; la IA nunca debe verlas.
+1. **Qué dato se cifra: las notas de los cuidados (`cuidado.notas`)**, en la API y sin cambiar el esquema. Se cifra en `ServicioDePlantas` (`api/plantas/servicios/jardin.py`) y la base solo guarda el token.
+   - *Largo:* la API limita las notas a **344 bytes** para que el token quepa en `varchar(500)` (opción A). La opción B era ampliar la columna a 1000 en los tres nodos con Alexa; se descartó por el costo de coordinar un cambio de esquema.
+   - *Nombres y apellidos:* se consideró y **no se cifran**. Obligaría a ampliar `nombre` y `apellidos`, mover el enmascarado de A7 a la API, perder el orden de la lista de administración y migrar los 100 000 usuarios de A13. Queda como riesgo aceptado y mejora futura (B20).
+2. **Qué archivo se firma: solo el respaldo cifrado de A17.** El informe de B19 no se firma porque git ya guarda su historia. Pasos en `docs/seguridad/criptografia.md` (sección 2.1).
+3. **Dónde guarda su llave privada y su contraseña:** fuera del repositorio (`C:\llaves\` en la computadora de Andrea, con copia propia). La IA nunca las ve. La llave pública se sube a `docs/seguridad/llave-publica-firma.pem` en un PR que revise Alexa.
+
+Pendiente de Andrea: verificar el paquete en pypi.org (ver `docs/dependencias.md`), crear sus llaves, firmar un respaldo real y avisar a Alexa de que el respaldo de A17 llevará firma.
 
 ### 4. Consecuencias
 

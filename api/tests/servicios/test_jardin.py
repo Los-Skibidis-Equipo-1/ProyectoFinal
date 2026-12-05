@@ -14,9 +14,10 @@ from plantas.dominio.excepciones import (
     ErrorDeValidacion,
     PlantaNoEncontrada,
 )
+from plantas.seguridad.cifrado import Cifrador, generar_llave
 from plantas.servicios import jardin as modulo
 from plantas.servicios.jardin import ServicioDePlantas
-from tests.fabricas import PLANTA_ID, USUARIO_ID, hacer_planta
+from tests.fabricas import PLANTA_ID, USUARIO_ID, hacer_cuidado, hacer_planta
 from tests.servicios.falsos import NodosFalsos
 
 REGION = 2
@@ -66,23 +67,24 @@ def nodos():
 
 @pytest.fixture
 def servicio(nodos):
-    return ServicioDePlantas(nodos)
+    return ServicioDePlantas(nodos, Cifrador(generar_llave()))
 
 
 def test_las_lecturas_son_de_solo_lectura_y_en_la_region_del_token(
     monkeypatch, nodos, servicio
 ):
     repo = Repositorio(monkeypatch, planta=hacer_planta())
+    cuidado = hacer_cuidado()
     repo.resultados.update(
         listar_especies=["e"],
         listar_plantas=["p"],
-        listar_cuidados=["c"],
+        listar_cuidados=[cuidado],
         listar_alertas=["a"],
     )
 
     assert servicio.listar_especies(REGION, USUARIO_ID) == ["e"]
     assert servicio.listar_plantas(REGION, USUARIO_ID) == ["p"]
-    assert servicio.listar_cuidados(REGION, USUARIO_ID, PLANTA_ID) == ["c"]
+    assert servicio.listar_cuidados(REGION, USUARIO_ID, PLANTA_ID) == [cuidado]
     assert servicio.listar_alertas(REGION, USUARIO_ID) == ["a"]
     servicio.obtener_planta(REGION, USUARIO_ID, PLANTA_ID)
     servicio.proximo_riego(REGION, USUARIO_ID, PLANTA_ID)
