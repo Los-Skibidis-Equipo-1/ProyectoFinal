@@ -161,3 +161,4 @@ Módulo wireguard del kernel	Incluido en el kernel	Módulo del sistema	Kernel de
 | `cupertino_icons` | 1.0.9 | Paquete pub.dev | pub.dev/packages/cupertino_icons (publicador verificado flutter.dev) | `dependencies` en `app/pubspec.yaml` | Viene con `flutter create`; íconos de estilo iOS |
 | `flutter_lints` | 6.0.0 | Paquete pub.dev | pub.dev/packages/flutter_lints (publicador verificado flutter.dev) | `dev_dependencies` (solo desarrollo) | Reglas de estilo que usa `flutter analyze` |
 | `flutter_test` | Incluido en el SDK | SDK | Parte de Flutter | `dev_dependencies` | Pruebas de widget |
+| go_router | 18.1.5 | Rutas de la app, rutas protegidas por sesión y navegación por secciones | pub.dev (paquete oficial del equipo de Flutter) | C3 |
