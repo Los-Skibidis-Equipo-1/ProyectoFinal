@@ -25,6 +25,7 @@ table inet filtro {
         ct state invalid counter drop
 
         iifname "eth0" udp dport 51820 accept comment "WireGuard"
+        iifname "eth0" tcp dport 443 accept comment "HTTPS (Caddy, C12)"
         iifname "wg0" ip saddr $VPN icmp type echo-request accept comment "ping por la VPN"
 
         counter comment "bloqueado en entrada"
