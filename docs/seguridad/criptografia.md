@@ -179,10 +179,16 @@ que se guarda fuera de la base. Sirve para demostrar que el respaldo que se
 restaura es el que se hizo y que nadie lo cambió en medio. El informe de B19
 no se firma: vive en git y su historial ya dice quién lo cambió y cuándo.
 
-El respaldo ya viene cifrado (AES-256-CBC más HMAC) y eso protege que no se
-lea; la firma es otra cosa: dice **quién** lo hizo y que **no cambió**. La
-firma no reemplaza el HMAC del respaldo, lo complementa con una llave que
-solo tiene quien firma.
+El respaldo (`db/respaldo/respaldo.ps1`, de Alexa) ya viene cifrado
+(AES-256-CBC) y sellado con un HMAC, y eso protege que no se lea y que no
+cambie. Pero ese HMAC se calcula con `RESPALDO_PASS`, que **comparten** quien
+respalda y quien restaura: cualquiera que la tenga podría fabricar un
+respaldo válido. La firma agrega lo que falta: **quién** lo hizo, porque solo
+quien tiene la llave privada puede firmar y quien verifica no puede
+falsificarla. No reemplaza el HMAC, lo complementa.
+
+El script deja `respaldos\respaldo_<nodo>_<fecha>.enc` y su `.hmac`. La firma
+se hace sobre el `.enc` y queda en `respaldo_<nodo>_<fecha>.enc.firma`.
 
 Pasos (PowerShell, en la carpeta `api`):
 
@@ -193,11 +199,11 @@ $env:FIRMA_LLAVE_CLAVE = Read-Host "Contraseña de la llave (12 o más caractere
 python -m plantas.seguridad.firmas generar-par --privada C:\llaves\firma.pem --publica C:\llaves\firma.pub.pem
 
 # 2. Cada vez que se hace un respaldo: firmarlo
-python -m plantas.seguridad.firmas firmar ..\respaldos\<archivo-del-respaldo> --privada C:\llaves\firma.pem
-#    crea <archivo-del-respaldo>.firma junto al archivo
+python -m plantas.seguridad.firmas firmar ..\respaldos\respaldo_<nodo>_<fecha>.enc --privada C:\llaves\firma.pem
+#    crea respaldo_<nodo>_<fecha>.enc.firma junto al archivo
 
-# 3. Antes de restaurar: verificar (quien verifica solo necesita la pública)
-python -m plantas.seguridad.firmas verificar ..\respaldos\<archivo-del-respaldo> --publica ..\docs\seguridad\llave-publica-firma.pem
+# 3. Antes de correr respaldo.ps1 -Fase restaurar: verificar (solo necesita la pública)
+python -m plantas.seguridad.firmas verificar ..\respaldos\respaldo_<nodo>_<fecha>.enc --publica ..\docs\seguridad\llave-publica-firma.pem
 ```
 
 - La llave **privada** (`C:\llaves\firma.pem`) y su contraseña no se suben ni
@@ -205,7 +211,9 @@ python -m plantas.seguridad.firmas verificar ..\respaldos\<archivo-del-respaldo>
 - La llave **pública** se copia a `docs/seguridad/llave-publica-firma.pem` y
   se sube en un PR que revise Alexa: así quien verifica la obtiene por un
   canal de confianza (`.gitignore` tiene una excepción solo para ese nombre).
-- El archivo `.firma` viaja junto al respaldo.
+- El archivo `.firma` viaja junto al `.enc` y al `.hmac`. El script de A17
+  todavía **no** verifica la firma por su cuenta: se verifica a mano antes de
+  restaurar (integrarlo al script sería un cambio aparte, con Alexa).
 - Si el respaldo cambia un solo byte, `verificar` responde «La firma no
   corresponde al archivo» y termina con código 1.
 
