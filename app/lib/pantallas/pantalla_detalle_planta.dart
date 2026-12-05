@@ -1,10 +1,19 @@
 import 'package:flutter/material.dart';
 
-import 'pantalla_vacia.dart';
+import '../plantas/formato.dart';
+import '../plantas/modelo.dart';
+import '../plantas/opciones.dart';
+import '../plantas/repositorio.dart';
+import '../plantas/widgets/panel_humedad.dart';
 
-/// Detalle de una planta (vacía en C3). Recibe el id desde la ruta
-/// `/plantas/:id`. La flecha de regreso la pone el AppBar solo, porque esta
-/// ruta es hija de `/plantas`.
+/// Ancho a partir del cual el detalle se muestra en dos columnas.
+const double anchoDosColumnas = 800;
+
+/// Detalle de una planta: datos y sección de humedad.
+///
+/// - Menos de 800 px: una columna (datos arriba, humedad abajo).
+/// - 800 px o más: dos columnas, con ancho máximo de 1100 px para que en un
+///   monitor grande no quede estirado.
 class PantallaDetallePlanta extends StatelessWidget {
   const PantallaDetallePlanta({super.key, required this.id});
 
@@ -12,10 +21,136 @@ class PantallaDetallePlanta extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return PantallaVacia(
-      titulo: 'Planta $id',
-      icono: Icons.eco_outlined,
-      descripcion: 'Aquí irá el detalle, la humedad y los cuidados.',
+    final repositorio = AlcancePlantas.de(context);
+    final planta = repositorio.buscar(id);
+
+    if (planta == null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Planta no encontrada')),
+        body: const Center(
+          child: Padding(
+            padding: EdgeInsets.all(24),
+            child: Text(
+              'No encontramos esa planta.',
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ),
+      );
+    }
+
+    final especie = repositorio.especie(planta.especieId);
+    final ahora = DateTime.now();
+    final datos = _TarjetaDatos(planta: planta, especie: especie);
+    final humedad = PanelHumedad(
+      planta: planta,
+      especie: especie,
+      ahora: ahora,
+    );
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(planta.apodo, maxLines: 1, overflow: TextOverflow.ellipsis),
+      ),
+      body: LayoutBuilder(
+        builder: (context, restricciones) {
+          final ancho = restricciones.maxWidth >= anchoDosColumnas;
+          return SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1100),
+                child: ancho
+                    ? Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(child: datos),
+                          const SizedBox(width: 16),
+                          Expanded(child: humedad),
+                        ],
+                      )
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [datos, const SizedBox(height: 16), humedad],
+                      ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _TarjetaDatos extends StatelessWidget {
+  const _TarjetaDatos({required this.planta, required this.especie});
+
+  final Planta planta;
+  final Especie? especie;
+
+  @override
+  Widget build(BuildContext context) {
+    final fecha = planta.fechaAdquisicion;
+    final ubicacion = planta.ubicacion;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+              child: Text(
+                'Datos',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ),
+            _Dato(
+              icono: Icons.eco_outlined,
+              etiqueta: 'Especie',
+              valor: especie?.nombreComun ?? 'Especie desconocida',
+            ),
+            _Dato(
+              icono: Icons.home_work_outlined,
+              etiqueta: 'Tipo de espacio',
+              valor: etiquetaEspacio(planta.tipoEspacio),
+            ),
+            _Dato(
+              icono: Icons.place_outlined,
+              etiqueta: 'Ubicación',
+              valor: (ubicacion == null || ubicacion.isEmpty)
+                  ? 'Sin descripción'
+                  : ubicacion,
+            ),
+            _Dato(
+              icono: Icons.event_outlined,
+              etiqueta: 'Fecha de adquisición',
+              valor: fecha == null ? 'Sin fecha' : formatoFecha(fecha),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Dato extends StatelessWidget {
+  const _Dato({
+    required this.icono,
+    required this.etiqueta,
+    required this.valor,
+  });
+
+  final IconData icono;
+  final String etiqueta;
+  final String valor;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      leading: Icon(icono),
+      title: Text(etiqueta),
+      subtitle: Text(valor),
     );
   }
 }

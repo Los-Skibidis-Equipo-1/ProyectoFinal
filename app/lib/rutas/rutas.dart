@@ -5,6 +5,7 @@ import '../pantallas/pantalla_alertas.dart';
 import '../pantallas/pantalla_detalle_planta.dart';
 import '../pantallas/pantalla_inicio.dart';
 import '../pantallas/pantalla_login.dart';
+import '../pantallas/pantalla_nueva_planta.dart';
 import '../pantallas/pantalla_perfil.dart';
 import '../pantallas/pantalla_plantas.dart';
 import '../pantallas/pantalla_registro.dart';
@@ -18,6 +19,7 @@ abstract final class Rutas {
   static const plantas = '/plantas';
   static const alertas = '/alertas';
   static const perfil = '/perfil';
+  static const nuevaPlanta = '/plantas/nueva';
 
   /// Ruta del detalle de una planta: `/plantas/<id>`.
   static String detallePlanta(String id) => '$plantas/$id';
@@ -34,9 +36,14 @@ const rutasPublicas = {Rutas.login, Rutas.registro};
 ///
 /// `refreshListenable: sesion` hace que el router vuelva a revisar la regla
 /// cada vez que la sesión cambia (al entrar o al cerrar sesión).
-GoRouter crearRouter(EstadoSesion sesion) {
+///
+/// [ubicacionInicial] sirve a las pruebas para abrir la app en una pantalla.
+GoRouter crearRouter(
+  EstadoSesion sesion, {
+  String ubicacionInicial = Rutas.inicio,
+}) {
   return GoRouter(
-    initialLocation: Rutas.inicio,
+    initialLocation: ubicacionInicial,
     refreshListenable: sesion,
     redirect: (context, state) {
       final esPublica = rutasPublicas.contains(state.matchedLocation);
@@ -74,6 +81,12 @@ GoRouter crearRouter(EstadoSesion sesion) {
                 path: Rutas.plantas,
                 builder: (context, state) => const PantallaPlantas(),
                 routes: [
+                  // 'nueva' va antes que ':id'; si no, "nueva" se tomaría
+                  // como el id de una planta.
+                  GoRoute(
+                    path: 'nueva',
+                    builder: (context, state) => const PantallaNuevaPlanta(),
+                  ),
                   GoRoute(
                     path: ':id',
                     builder: (context, state) =>

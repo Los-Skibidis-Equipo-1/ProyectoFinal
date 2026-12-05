@@ -5,7 +5,7 @@
 /// campo. Al no depender de pantallas, se prueban con pruebas unitarias.
 ///
 /// Los límites copian los de la API (`docs/openapi.json`, esquemas
-/// `RegistroEntrada` y `SesionEntrada`). Si la API cambia un límite, se cambia
+/// `RegistroEntrada`, `SesionEntrada` y `PlantaEntrada`). Si la API cambia un límite, se cambia
 /// aquí y en ningún otro lado.
 library;
 
@@ -15,6 +15,8 @@ abstract final class Limites {
   static const correo = 254;
   static const passwordMinimo = 8;
   static const passwordMaximo = 128;
+  static const apodo = 80;
+  static const ubicacion = 200;
 }
 
 /// Algo@algo.algo, sin espacios. No intenta cubrir todo el estándar de
@@ -107,3 +109,40 @@ String? validarConfirmacion(String? valor, String original) {
 
 String? validarEstado(int? estadoId) =>
     estadoId == null ? 'Elige tu estado.' : null;
+
+// ---------------------------------------------------------------------------
+// Alta de planta (C5): mismos límites que `PlantaEntrada` de la API.
+// ---------------------------------------------------------------------------
+
+String? validarApodo(String? valor) => _textoObligatorio(
+  valor,
+  siVacio: 'Escribe un apodo para tu planta.',
+  maximo: Limites.apodo,
+);
+
+String? validarEspecie(int? especieId) =>
+    especieId == null ? 'Elige la especie.' : null;
+
+String? validarTipoEspacio(String? valor) =>
+    (valor == null || valor.isEmpty) ? 'Elige dónde está la planta.' : null;
+
+/// La ubicación es opcional: vacía está bien.
+String? validarUbicacion(String? valor) {
+  final texto = valor?.trim() ?? '';
+  if (texto.isEmpty) return null;
+  if (largo(texto) > Limites.ubicacion) {
+    return 'Máximo ${Limites.ubicacion} caracteres.';
+  }
+  if (_caracterDeControl.hasMatch(texto)) {
+    return 'Tiene caracteres no permitidos.';
+  }
+  return null;
+}
+
+/// La fecha de adquisición es opcional, pero no puede ser futura.
+String? validarFechaAdquisicion(DateTime? fecha, DateTime hoy) {
+  if (fecha == null) return null;
+  final finDeHoy = DateTime(hoy.year, hoy.month, hoy.day + 1);
+  if (!fecha.isBefore(finDeHoy)) return 'La fecha no puede ser futura.';
+  return null;
+}
