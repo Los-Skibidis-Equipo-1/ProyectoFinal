@@ -162,3 +162,66 @@ powershell
 docker exec -it pg-nodo psql -U postgres
 
 docker exec no pasa por la red, así que el 5432 sigue cerrado para todo lo que no venga de la VPN.
+
+## 10. HTTPS: proxy inverso y certificado (C12)
+
+La única entrada pública al sistema es `https://skibidis-plantas.chilecentral.cloudapp.azure.com`. Un proxy inverso (Caddy) recibe el tráfico en el 443, presenta un certificado válido para ese nombre y le pasa las peticiones a la API.
+
+```mermaid
+flowchart LR
+    U["App / navegador"] -- "HTTPS 443" --> NSG["NSG de Azure"]
+    NSG --> FW["nftables de vpn-centro"]
+    subgraph VM["VM de Azure (red compartida de vpn-centro)"]
+        FW --> C["Caddy :443<br/>certificado Let's Encrypt"]
+        C -- "/api/* → 127.0.0.1:8000" --> A["API (FastAPI/Uvicorn)"]
+        A -- "VPN wg0" --> N["PostgreSQL de los nodos<br/>10.10.0.2 / .3 / .4"]
+    end
+```
+
+### Cómo está armado
+
+| Pieza | Dónde | Detalle |
+|---|---|---|
+| Proxy | Contenedor `proxy-https` (imagen oficial `caddy:2`), configuración en `infra/caddy/Caddyfile` | Comparte la red de `vpn-centro`; escucha en 443 |
+| API | Contenedor `api` (`api/Dockerfile`, `python:3.12-slim`) | Comparte la red de `vpn-centro`; escucha **solo** en `127.0.0.1:8000`, corre sin root |
+| Rutas | Caddy | `https://<dominio>/api/...` va a la API (Caddy quita el `/api`; Uvicorn usa `--root-path /api`). Lo demás queda para la web de Flutter (C15) |
+| Secretos | `/etc/skibidis/api.env` y `/etc/skibidis/proxy.env` en la VM (permisos 600) | Plantillas sin valores en `infra/wireguard/azure/*.env.ejemplo` |
+| Firewall | `infra/firewall/centro.nft` | Nueva regla: `tcp dport 443 accept` |
+| Compose | `infra/wireguard/azure/compose.yml` | `vpn-centro`, `api` y `proxy-https`; solo se publican 443/tcp y 51820/udp |
+
+### Certificado
+
+- **Nombre:** `skibidis-plantas.chilecentral.cloudapp.azure.com` (el DNS que Azure da a la IP pública de la VM).
+- **Emisor:** Let's Encrypt. Vigencia de 90 días; Caddy lo renueva solo unos 30 días antes de vencer.
+- **Validación sin abrir el 80:** Let's Encrypt intentó primero el desafío `http-01` por el puerto 80 y falló (el NSG lo bloquea); Caddy lo completó por el 443 con el desafío `tls-alpn-01`.
+- **Respaldo:** si Let's Encrypt rechazara la emisión (por ejemplo, por el límite de certificados del dominio compartido `cloudapp.azure.com`), Caddy intenta con ZeroSSL.
+- Los clientes (Android, Windows y navegadores) confían en este emisor sin configurar nada; la app no necesita excepciones.
+
+### Qué se comprobó (2026-12-04, `docs/evidencias/c12_https.txt`)
+
+| Prueba | Resultado |
+|---|---|
+| `https://<dominio>/` sin ignorar errores de certificado | `200`, con TLS 1.3 y HTTP/2 |
+| Certificado | `CN = skibidis-plantas.chilecentral.cloudapp.azure.com`, emisor Let's Encrypt, vigente |
+| `http://<dominio>/` (puerto 80) | Sin conexión (bloqueado por el NSG) |
+| HTTP sin cifrar al 443 | `Client sent an HTTP request to an HTTPS server.` (400) |
+| `https://<dominio>/api/salud` | `{"estado":"ok"}`, `200` |
+| Bitácora de la API | Registra cada petición con la IP real del cliente (`--proxy-headers`) |
+
+Cabeceras que agrega Caddy a todas las respuestas: `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` y `Referrer-Policy: no-referrer`.
+
+### Observación de seguridad
+
+Segundos después de emitirse el certificado llegaron visitas de IPs desconocidas de otros países. Todos los certificados públicos se registran en listas abiertas (*Certificate Transparency*) y hay programas que visitan cada dominio nuevo. Por eso solo se exponen el 443 y el 51820, y la API solo es alcanzable a través de Caddy.
+
+### Operación
+
+```bash
+# En la VM, desde ~/ProyectoFinal/infra/wireguard/azure
+sudo docker compose up -d --build          # levantar o actualizar todo
+sudo docker compose up -d --build api      # solo la API (por ejemplo, tras cambios de Andrea)
+sudo docker logs --tail 30 api             # bitácora de la API
+sudo docker logs --tail 30 proxy-https     # bitácora de Caddy y del certificado
+```
+
+Recrear `vpn-centro` corta la VPN unos segundos para los tres nodos.

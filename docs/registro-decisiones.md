@@ -308,3 +308,33 @@ Consecuencias
 Las bases de cada nodo deben unirse a la red del contenedor de seguridad para ser alcanzables por la VPN (coordinar con A10).
 La API en la VM debe compartir la red de vpn-centro para llegar a 10.10.0.x.
 Si se cambia a la opción B, las llaves y las IP siguen sirviendo; solo cambia dónde corre el cliente.
+##  7· Proxy HTTPS con Caddy y certificado de Let's Encrypt validado por el 443 (C12)
+
+**Fecha:** 2026-12-04 · **Responsable:** Christopher Jáuregui · **Revisa:** Andrea Pérez · **Issue:** #53
+
+### Contexto
+La API debe responder solo por HTTPS, con un certificado del nombre público de la VM (`skibidis-plantas.chilecentral.cloudapp.azure.com`) que las tres versiones de la app acepten sin excepciones. El NSG solo abre 443/tcp, 51820/udp y SSH restringido; el puerto 80 está cerrado. La VM tiene 1 GiB de RAM.
+
+### Alternativas
+| | Caddy | nginx + certbot | Certificado propio (autofirmado) |
+|---|---|---|---|
+| Obtención y renovación | Automáticas, integradas | certbot aparte y tarea programada de renovación | Manual |
+| Con el puerto 80 cerrado | Valida por el 443 (`tls-alpn-01`) | Necesita abrir el 80 o un plugin de DNS | No aplica |
+| Si Let's Encrypt rechaza (límite del dominio compartido `cloudapp.azure.com`) | Intenta solo con ZeroSSL | Hay que configurarlo a mano | No aplica |
+| Lo acepta la app sin excepciones | Sí | Sí | **No**: habría que desactivar la validación o instalar la CA en cada dispositivo |
+| Configuración | Un `Caddyfile` corto | Varios archivos | — |
+
+### Decisión
+Caddy (imagen oficial `caddy:2`) como proxy inverso, con certificado de Let's Encrypt validado por el 443 y ZeroSSL como respaldo automático. Caddy y la API comparten la red del contenedor `vpn-centro`; la API escucha solo en `127.0.0.1:8000` y se publica en `/api`.
+
+### Justificación (con datos)
+- **Funcionó sin abrir el 80:** en los logs de Caddy el desafío `http-01` falló con `Timeout during connect` (el 80 está bloqueado) y el certificado se obtuvo de Let's Encrypt por el 443.
+- **Certificado correcto:** `CN = skibidis-plantas.chilecentral.cloudapp.azure.com`, emisor Let's Encrypt, 90 días, renovación automática.
+- **HTTP plano rechazado:** el 80 no conecta y HTTP sin cifrar al 443 recibe `400`.
+- **Superficie mínima:** solo el 443 es nuevo; la API no se publica y no corre como root.
+- **Bitácora útil:** con `--proxy-headers` la API registra la IP real del cliente y no la de Caddy.
+
+### Consecuencias
+- El certificado se guarda en el volumen `caddy_data`; borrarlo obliga a pedir uno nuevo (cuenta para el límite de Let's Encrypt).
+- La web de Flutter (C15) se publicará en la raíz del mismo dominio; la API queda en `/api`.
+- Cada cambio de la API requiere reconstruir su imagen en la VM (`docker compose up -d --build api`).
