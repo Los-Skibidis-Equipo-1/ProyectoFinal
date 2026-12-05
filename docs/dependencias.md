@@ -156,3 +156,27 @@ iputils-ping	VERSION	Paquete apt	Repositorio oficial de Debian 12	seguridad y vp
 iptables	VERSION	Paquete apt	Repositorio oficial de Debian 12	vpn-centro	Para el firewall del centro (C11)
 |------------|----------------|----------------|-----------------|
 Módulo wireguard del kernel	Incluido en el kernel	Módulo del sistema	Kernel de Ubuntu 24.04 en Azure y kernel de WSL2	VM y laptops	No se instala nada; solo se carga
+
+
+## Imágenes de Docker de la API y el laboratorio (agregado en B21)
+
+Cada imagen es oficial (Docker Hub, namespace `library`) y lleva etiqueta con versión; ninguna usa `latest`.
+
+| Imagen | Versión fijada | Fuente oficial | Para qué se usa | Dónde |
+|---|---|---|---|---|
+| python | `3.13-slim-bookworm` (Python 3.13 sobre Debian 12) | [hub.docker.com/_/python](https://hub.docker.com/_/python) | Base de la imagen de la API | `api/Dockerfile` |
+| nginx | `1.27-alpine` | [hub.docker.com/_/nginx](https://hub.docker.com/_/nginx) | Proxy HTTPS (perfil `proxy`, configuración de C12; aún no se activa) | `docker-compose.yml` |
+| postgres | `16` | [hub.docker.com/_/postgres](https://hub.docker.com/_/postgres) | Nodos de PostgreSQL del laboratorio y de las 3 computadoras | `db/lab/docker-compose.yml`, `db/nodo/compose.yml` |
+| mongo | `7.0` | [hub.docker.com/_/mongo](https://hub.docker.com/_/mongo) | MongoDB de cada región | `db/lab/docker-compose.yml` |
+| debian | `12-slim` | [hub.docker.com/_/debian](https://hub.docker.com/_/debian) | Contenedores `seguridad` y `vpn-centro` (ya registrada arriba por C10) | `infra/docker/` |
+
+Las etiquetas fijan la versión mayor y menor, pero una etiqueta se puede volver a publicar con parches nuevos. Para fijar la imagen **exacta** se guarda su huella (`digest`) después de descargarla:
+
+```powershell
+docker pull python:3.13-slim-bookworm
+docker image inspect python:3.13-slim-bookworm --format '{{index .RepoDigests 0}}'
+```
+
+y se escribe en el `Dockerfile` como `python:3.13-slim-bookworm@sha256:<huella>`.
+
+**Pendiente de Andrea:** la IA no pudo consultar Docker Hub desde su entorno. Antes de integrar, comprobar en cada página de la tabla que la etiqueta existe, que la publica «Docker Official Image» y anotar aquí la fecha de la comprobación y, si se quiere, la huella.

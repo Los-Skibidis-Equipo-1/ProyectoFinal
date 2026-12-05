@@ -1,0 +1,22 @@
+# =====================================================================
+# B21 · Complemento PROPUESTO para la VM de Azure (C21). SIN PROBAR: depende
+# de decisiones de red que debe confirmar Chris (C9, C11, C12).
+#
+# El problema: los nodos de datos están en la VPN (10.10.0.0/24), y el
+# túnel vive DENTRO del contenedor vpn-centro (infra/wireguard/azure), no en
+# la VM. Un contenedor normal no tiene ruta hacia 10.10.0.x.
+#
+# La propuesta: que la API comparta la red del contenedor vpn-centro
+# (network_mode), igual que db/nodo/compose.yml hace con el contenedor
+# «seguridad». Así la API ve la interfaz wg0 y las IP de la VPN.
+# Consecuencia: la API ya no publica su propio puerto; el proxy tendría que
+# llegar a ella por la red de vpn-centro (o publicar 8000 desde ese contenedor).
+#
+# Uso (después de levantar vpn-centro):
+#   docker compose -f docker-compose.yml -f docker-compose.azure.yml up -d --build api
+# =====================================================================
+services:
+  api:
+    network_mode: "container:vpn-centro"
+    # No se pueden publicar puertos con network_mode de otro contenedor.
+    ports: !reset []
