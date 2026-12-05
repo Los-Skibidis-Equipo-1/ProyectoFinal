@@ -52,7 +52,7 @@ El sistema corre en tres nodos, uno por computadora y todos en contenedores: Nor
 
 ## Requisitos
 
-- Windows 10/11 con Docker Desktop abierto (Compose 2.24 o más nuevo), Git, PowerShell y Python 3.10 o más nuevo.
+- Windows 10/11 con Docker Desktop abierto (Compose v2), Git, PowerShell y Python 3.10 o más nuevo.
 - Unos 8 GB de RAM libres y 5 GB de disco. Puertos libres en `127.0.0.1`: 5441 a 5443, 27041 a 27043 y 8000.
 
 ## Cómo ejecutarlo (una sola computadora)

@@ -156,6 +156,12 @@ iputils-ping	VERSION	Paquete apt	Repositorio oficial de Debian 12	seguridad y vp
 iptables	VERSION	Paquete apt	Repositorio oficial de Debian 12	vpn-centro	Para el firewall del centro (C11)
 |------------|----------------|----------------|-----------------|
 Módulo wireguard del kernel	Incluido en el kernel	Módulo del sistema	Kernel de Ubuntu 24.04 en Azure y kernel de WSL2	VM y laptops	No se instala nada; solo se carga
+|------------|----------------|----------------|-----------------|
+| nftables | 1.0.6-2+deb12u2 | Paquete apt | Repositorio oficial de Debian 12 | seguridad y vpn-centro | Paquete firmado de Debian; reemplaza a iptables en vpn-centro (C11) |
+|------------|----------------|----------------|-----------------|
+|caddy	|VERSION_CADDY	|Imagen Docker	|Docker Hub, imagen oficial (library/caddy)	proxy-https en la VM	Imagen oficial; obtiene y renueva el certificado TLS
+|------------|----------------|----------------|-----------------|
+|python	|3.13-slim-bookworm (ver la tabla de imágenes de B21, más abajo)	|Imagen Docker	|Docker Hub, imagen oficial (library/python)	Base de api/Dockerfile	Imagen oficial; las dependencias de la API son las de api/requirements.txt, ya revisadas en B1
 
 
 ## Imágenes de Docker de la API y el laboratorio (agregado en B21)
@@ -165,7 +171,6 @@ Cada imagen es oficial (Docker Hub, namespace `library`) y lleva etiqueta con ve
 | Imagen | Versión fijada | Fuente oficial | Para qué se usa | Dónde |
 |---|---|---|---|---|
 | python | `3.13-slim-bookworm` (Python 3.13 sobre Debian 12) | [hub.docker.com/_/python](https://hub.docker.com/_/python) | Base de la imagen de la API | `api/Dockerfile` |
-| nginx | `1.27-alpine` | [hub.docker.com/_/nginx](https://hub.docker.com/_/nginx) | Proxy HTTPS (perfil `proxy`, configuración de C12; aún no se activa) | `docker-compose.yml` |
 | postgres | `16` | [hub.docker.com/_/postgres](https://hub.docker.com/_/postgres) | Nodos de PostgreSQL del laboratorio y de las 3 computadoras | `db/lab/docker-compose.yml`, `db/nodo/compose.yml` |
 | mongo | `7.0` | [hub.docker.com/_/mongo](https://hub.docker.com/_/mongo) | MongoDB de cada región | `db/lab/docker-compose.yml` |
 | debian | `12-slim` | [hub.docker.com/_/debian](https://hub.docker.com/_/debian) | Contenedores `seguridad` y `vpn-centro` (ya registrada arriba por C10) | `infra/docker/` |
@@ -179,4 +184,6 @@ docker image inspect python:3.13-slim-bookworm --format '{{index .RepoDigests 0}
 
 y se escribe en el `Dockerfile` como `python:3.13-slim-bookworm@sha256:<huella>`.
 
-**Pendiente de Andrea:** la IA no pudo consultar Docker Hub desde su entorno. Antes de integrar, comprobar en cada página de la tabla que la etiqueta existe, que la publica «Docker Official Image» y anotar aquí la fecha de la comprobación y, si se quiere, la huella.
+**Verificación en Docker Hub.** La IA no pudo abrir la API de Docker Hub desde su entorno; solo pudo ver, en resultados de búsqueda, que `python:3.13-slim-bookworm` aparece en `hub.docker.com/_/python` como «Docker Official Image» con varias arquitecturas (amd64 incluida). Esa búsqueda **no sirve como evidencia fechada**, así que no se anota ninguna huella. `postgres:16`, `mongo:7.0` y `debian:12-slim` ya las usan A10/A12/C10 y no se pudieron comprobar aquí.
+
+**Pendiente de Andrea:** abrir la página de cada imagen de la tabla (la etiqueta existe y dice «Docker Official Image»), correr los dos comandos de arriba para guardar la huella y anotar aquí la fecha de la comprobación y, si se quiere, la huella.
