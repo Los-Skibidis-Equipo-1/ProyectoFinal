@@ -165,7 +165,8 @@ python -m plantas.seguridad.firmas firmar ..\respaldo.tar --privada C:\llaves\fi
 python -m plantas.seguridad.firmas verificar ..\respaldo.tar --publica C:\llaves\firma.pub.pem
 ```
 
-Corrida real de la verificación, antes y después de cambiar el archivo:
+Corrida real de la verificación, antes y después de cambiar el archivo (la de
+Andrea con el respaldo de A17 está en `docs/evidencias/b18_firma_respaldo.txt`):
 
 ```
 Firma correcta: el archivo no cambió
@@ -208,8 +209,8 @@ python -m plantas.seguridad.firmas verificar ..\respaldos\respaldo_<nodo>_<fecha
 
 - La llave **privada** (`C:\llaves\firma.pem`) y su contraseña no se suben ni
   se pegan en ningún chat. Se respalda en un USB u otro lugar propio.
-- La llave **pública** se copia a `docs/seguridad/llave-publica-firma.pem` y
-  se sube en un PR que revise Alexa: así quien verifica la obtiene por un
+- La llave **pública** de Andrea ya está en
+  `docs/seguridad/llave-publica-firma.pem` y llega por este PR, que revisa Alexa: así quien verifica la obtiene por un
   canal de confianza (`.gitignore` tiene una excepción solo para ese nombre).
 - El archivo `.firma` viaja junto al `.enc` y al `.hmac`. El script de A17
   todavía **no** verifica la firma por su cuenta: se verifica a mano antes de

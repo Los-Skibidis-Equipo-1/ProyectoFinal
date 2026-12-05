@@ -175,4 +175,4 @@ La API necesita AES-GCM y Ed25519, que la biblioteca estándar de Python no trae
 | Instalación | Trae ruedas (`wheels`) ya compiladas; no pide compilador |
 | `pip-audit` | Lo corre el CI en cada push (`requirements-dev.txt` incluye `requirements.txt`) |
 
-**Pendiente de Andrea (regla de este documento):** antes de integrar, entrar a pypi.org/project/cryptography/, confirmar que la versión 50.0.1 existe, que la publica «The Python Cryptographic Authority and individual contributors» y que no está marcada como retirada (`yanked`). La IA no tiene acceso a PyPI desde su entorno: solo comprobó que esa versión está instalada y pasa las pruebas.
+**Verificado por Andrea en pypi.org:** la versión 50.0.1 existe, la publica «The Python Cryptographic Authority and individual contributors» (cryptography-dev@python.org), se subió el 2026-08-25 y no está marcada como retirada (`yanked: False`). Los datos salen de la dirección oficial https://pypi.org/pypi/cryptography/50.0.1/json y quedaron en `docs/evidencias/b18_firma_respaldo.txt`.

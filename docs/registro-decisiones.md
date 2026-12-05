@@ -402,10 +402,10 @@ D-01 pide revisar el diseño de regiones si algún nodo pasa de **40 %** de la c
 ## D-06: Criptografía aplicada: cifrado AES-256-GCM y firma Ed25519 (B18)
 
 - **Fecha:** 2026-12-04
-- **Tarea:** B18 (Closes #38 al integrarse, cuando Andrea confirme el paquete y firme un respaldo real)
+- **Tarea:** B18 (Closes #38)
 - **Hecha por:** Andrea, con ayuda de IA (ver `docs/bitacora-ia.md`)
 - **Revisa:** Alexa
-- **Estado:** decidida por Andrea el 2026-12-04 (sección 3). La IA escribió las herramientas, su conexión a las notas y las pruebas; Andrea verifica el paquete (ver `docs/dependencias.md`) y firma un respaldo real.
+- **Estado:** decidida por Andrea el 2026-12-04 (sección 3). La IA escribió las herramientas, su conexión a las notas y las pruebas; Andrea verificó el paquete y firmó un respaldo real.
 
 ### 1. Qué se decidió
 
@@ -433,7 +433,7 @@ D-01 pide revisar el diseño de regiones si algún nodo pasa de **40 %** de la c
 2. **Qué archivo se firma: solo el respaldo cifrado de A17.** El informe de B19 no se firma porque git ya guarda su historia. Pasos en `docs/seguridad/criptografia.md` (sección 2.1).
 3. **Dónde guarda su llave privada y su contraseña:** fuera del repositorio (`C:\llaves\` en la computadora de Andrea, con copia propia). La IA nunca las ve. La llave pública se sube a `docs/seguridad/llave-publica-firma.pem` en un PR que revise Alexa.
 
-Pendiente de Andrea: verificar el paquete en pypi.org (ver `docs/dependencias.md`), crear sus llaves, firmar un respaldo real y avisar a Alexa de que el respaldo de A17 llevará firma.
+Hecho por Andrea: verificó el paquete en pypi.org (ver `docs/dependencias.md`), creó sus llaves fuera del repositorio y firmó el respaldo `respaldo_norte_20261204_051122.enc`; la llave pública está en `docs/seguridad/llave-publica-firma.pem` y la evidencia en `docs/evidencias/b18_firma_respaldo.txt`. Falta avisar a Alexa de que el respaldo de A17 llevará firma.
 
 ### 4. Consecuencias
 
