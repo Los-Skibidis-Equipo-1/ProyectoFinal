@@ -366,3 +366,23 @@ D-01 pide revisar el diseño de regiones si algún nodo pasa de **40 %** de la c
 
 - Repetir Q10 con lecturas del simulador de B15.
 - Si el catálogo de especies crece a cientos, revisar que Q7 empiece a usar su índice.
+
+
+## · Navegación de la app: go_router y corte adaptativo en 600 px
+
+**Fecha:** 2026-12-04 · **Responsable:** Chris · **Issue:** C3
+
+**Contexto.** La app corre en Android, web y Windows con una sola base de código. Necesita pantallas con rutas, rutas protegidas por sesión y una navegación que se adapte al tamaño de la pantalla.
+
+**Opciones.**
+1. `Navigator` de Flutter (push/pop) sin paquetes.
+2. `go_router` (paquete oficial del equipo de Flutter).
+
+**Decisión.** `go_router`, porque:
+- Da rutas con URL (`/plantas/demo`), así que en la web funcionan la barra de direcciones y los botones atrás/adelante.
+- La protección por sesión queda en un solo lugar (`redirect`) y no repetida en cada pantalla.
+- `StatefulShellRoute` guarda la pila de cada sección al cambiar de pestaña.
+
+**Corte adaptativo.** Se usa la barra inferior (`NavigationBar`) con menos de 600 px de ancho y la barra lateral (`NavigationRail`) con 600 px o más. Es el corte de Material Design entre "compacto" y "mediano". Se decide por el **ancho** y no por la plataforma, para que una ventana angosta de Windows o del navegador también se adapte.
+
+**Consecuencias.** Se agrega una dependencia (registrada en `dependencias.md`). La sesión en C3 es simulada: el inicio de sesión con la API solo cambia `EstadoSesion.iniciar()` y `cerrar()`, no las rutas.
