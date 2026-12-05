@@ -1,5 +1,6 @@
 # Secretos: nunca se suben
 .env
+.env.bak
 *.pem
 *.key
 *.crt
