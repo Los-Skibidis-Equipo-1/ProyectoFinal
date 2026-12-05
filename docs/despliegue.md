@@ -8,6 +8,7 @@ archivos son:
 | `api/Dockerfile` y `api/.dockerignore` | Imagen de la API (Python 3.13, usuario sin privilegios). **La misma imagen** sirve en el laboratorio y en Azure |
 | `docker-compose.yml` | La API para una computadora (puerto solo en `127.0.0.1`) |
 | `docker-compose.laboratorio.yml` | Conecta la API a los 6 contenedores de `db/lab/` (una sola computadora) |
+| `db/lab/crear_env.ps1` | Crea o completa tu `.env` con contraseñas y llaves aleatorias |
 | `infra/wireguard/azure/compose.yml` | **La VM de Azure** (Chris, C12): VPN, firewall, proxy HTTPS (Caddy) y esta misma imagen de la API. Sección 4 |
 | `.env.example` | Todas las variables, con valores de mentira |
 
@@ -32,35 +33,29 @@ usa `db/lab/`.
 
 Sigue los pasos en orden, en PowerShell, desde la carpeta del repositorio.
 
-1. **Crea tu `.env`**: `Copy-Item .env.example .env`. El archivo `.env` no se
-   sube a git (está en `.gitignore`); nunca lo pegues en un chat.
-2. **Ponle valores reales.** Abre `.env` y cambia **todos** los
-   `cambiar_...`:
-   - Contraseñas (`POSTGRES_PASSWORD`, `PG_PASS_ADMIN`, `PG_PASS_API`,
-     `PG_PASS_REPORTES`, `PG_PASS_REPLICA`, `MONGO_INITDB_ROOT_PASSWORD`,
-     `MONGO_PASS_API`): una distinta cada una.
-   - Llaves (`JWT_SECRET`, `CORREO_HMAC_KEY`, `DISPOSITIVO_HMAC_KEY`): las
-     tres **distintas** entre sí y de 32 caracteres o más. Una forma de crear
-     cada una:
-     ```powershell
-     python -c "import secrets; print(secrets.token_urlsafe(48))"
-     ```
-   - `CIFRADO_LLAVE` (la llave que cifra las notas de los cuidados, B18):
-     distinta de las otras tres. **No** se crea con el comando de arriba; se
-     crea desde `api\` con el entorno virtual activo:
-     ```powershell
-     cd api
-     python -m plantas.seguridad.cifrado generar-llave
-     cd ..
-     ```
-     Si la dejas vacía, la API arranca pero **se niega a guardar notas**.
-     Guarda una copia privada: si se pierde, las notas ya guardadas no se
-     pueden leer.
+1. **Crea tu `.env`** con contraseñas y llaves aleatorias (no muestra los
+   valores y no se sube a git):
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File db\lab\crear_env.ps1
+   ```
+   - Si **no** tenías `.env`, lo crea completo desde `.env.example`.
+   - Si **ya** tenías uno, no cambia nada de lo que tiene (cambiar la
+     contraseña de una base que ya existe la deja inservible) y solo agrega lo
+     que le falta a la API en Docker, como `CIFRADO_LLAVE`.
+   - `-Forzar` lo reemplaza entero (deja antes una copia en `.env.bak`).
+   - `CIFRADO_LLAVE` es la llave que cifra las notas de los cuidados (B18). Si
+     se pierde, las notas ya guardadas no se pueden leer: **guarda una copia
+     privada**. Si la dejas vacía, la API arranca pero se niega a guardar notas.
+2. **Revisa el `.env`** (opcional) si quieres cambiar algo a mano:
    - Los nombres de los nodos se quedan como en `.env.example`
      (`NODO_NORTE_HOST=pg-norte`, `MONGO_NORTE_HOST=mongo-norte`, etc.).
      Las líneas `#API_NODO_...` y `#API_MONGO_...` se quedan **comentadas**:
      son para cuando la API corre directo en Windows, no en Docker.
    - `API_ENTORNO=desarrollo` si vas a probar con una página web local.
+   - Si prefieres crear a mano una llave, por ejemplo la del JWT:
+     `python -c "import secrets; print(secrets.token_urlsafe(48))"`. La de las
+     notas **no** se crea así: desde `api\` y con el entorno virtual activo,
+     `python -m plantas.seguridad.cifrado generar-llave`.
 3. **Levanta los nodos de datos** (unos 3 minutos; con `-Datos` unos 5 más):
    ```powershell
    powershell -ExecutionPolicy Bypass -File db\lab\iniciar_lab.ps1

@@ -57,7 +57,7 @@ El sistema corre en tres nodos, uno por computadora y todos en contenedores: Nor
 
 ## Cómo ejecutarlo (una sola computadora)
 
-1. `Copy-Item .env.example .env` y cambia todos los valores `cambiar_...` por contraseñas y llaves tuyas (el `.env` no se sube a git). Cómo crear cada llave: `docs/despliegue.md`, sección 2.
+1. `powershell -ExecutionPolicy Bypass -File db\lab\crear_env.ps1` crea tu `.env` con contraseñas y llaves aleatorias (no se sube a git; si ya tienes uno, solo le agrega lo que falta). Detalles: `docs/despliegue.md`, sección 2.
 2. Nodos de datos: `powershell -ExecutionPolicy Bypass -File db\lab\iniciar_lab.ps1`
 3. API: `docker compose -f docker-compose.yml -f docker-compose.laboratorio.yml up -d --build`
 4. Comprobar: `Invoke-RestMethod http://127.0.0.1:8000/salud`
