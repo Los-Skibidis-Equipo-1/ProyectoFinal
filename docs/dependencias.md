@@ -156,3 +156,8 @@ iputils-ping	VERSION	Paquete apt	Repositorio oficial de Debian 12	seguridad y vp
 iptables	VERSION	Paquete apt	Repositorio oficial de Debian 12	vpn-centro	Para el firewall del centro (C11)
 |------------|----------------|----------------|-----------------|
 Módulo wireguard del kernel	Incluido en el kernel	Módulo del sistema	Kernel de Ubuntu 24.04 en Azure y kernel de WSL2	VM y laptops	No se instala nada; solo se carga
+|------------|----------------|----------------|-----------------|
+| Flutter SDK | 3.47.0 (stable), Dart 3.13.0 | SDK | flutter.dev / github.com/flutter/flutter | Toda la app (Android, web y Windows) | Canal estable oficial; se fija esta versión para todo el equipo y el CI (C2) |
+| `cupertino_icons` | 1.0.9 | Paquete pub.dev | pub.dev/packages/cupertino_icons (publicador verificado flutter.dev) | `dependencies` en `app/pubspec.yaml` | Viene con `flutter create`; íconos de estilo iOS |
+| `flutter_lints` | 6.0.0 | Paquete pub.dev | pub.dev/packages/flutter_lints (publicador verificado flutter.dev) | `dev_dependencies` (solo desarrollo) | Reglas de estilo que usa `flutter analyze` |
+| `flutter_test` | Incluido en el SDK | SDK | Parte de Flutter | `dev_dependencies` | Pruebas de widget |
