@@ -227,6 +227,8 @@ def test_alerta_no_encontrada_es_de_negocio_y_no_distingue_los_casos():
     error = AlertaNoEncontrada()
     assert isinstance(error, ErrorDeNegocio)
     assert "no existe" in str(error)
+
+    
 def test_archivo_demasiado_grande_guarda_tamano_y_maximo():
     error = ArchivoDemasiadoGrande("lecturas.csv", 60, 50)
 
