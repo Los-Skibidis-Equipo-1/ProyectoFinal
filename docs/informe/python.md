@@ -85,8 +85,6 @@ Sobre la IA en este componente: me ayudó a escribir más rápido código, prueb
 
 ## 5. Bibliografía
 
-> Andrea: deja **solo** lo que realmente consultaste y comprueba que cada dirección abre.
-
 - Lineamientos del Proyecto Integrador, 7.º semestre, agosto–diciembre 2026, Universidad Autónoma de Aguascalientes.
 - Documentación oficial de las herramientas, con la versión fija y la fuente que consta en `docs/dependencias.md`: FastAPI (`https://github.com/fastapi/fastapi`), psycopg (`https://github.com/psycopg/psycopg`), PyMongo (`https://github.com/mongodb/mongo-python-driver`), pandas (`https://pandas.pydata.org/`), Matplotlib (`https://matplotlib.org/`), PyJWT (`https://github.com/jpadilla/pyjwt`), cryptography (`https://cryptography.io/`), pytest (`https://docs.pytest.org/`), ruff (`https://github.com/astral-sh/ruff`), bandit (`https://github.com/PyCQA/bandit`) y pip-audit (`https://github.com/pypa/pip-audit`).
 - Imágenes oficiales de Docker Hub: `python`, `postgres`, `mongo` y `debian` (`https://hub.docker.com/_/python`, `/_/postgres`, `/_/mongo`, `/_/debian`).
