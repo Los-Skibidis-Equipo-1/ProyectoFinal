@@ -161,3 +161,8 @@ Módulo wireguard del kernel	Incluido en el kernel	Módulo del sistema	Kernel de
 | `cupertino_icons` | 1.0.9 | Paquete pub.dev | pub.dev/packages/cupertino_icons (publicador verificado flutter.dev) | `dependencies` en `app/pubspec.yaml` | Viene con `flutter create`; íconos de estilo iOS |
 | `flutter_lints` | 6.0.0 | Paquete pub.dev | pub.dev/packages/flutter_lints (publicador verificado flutter.dev) | `dev_dependencies` (solo desarrollo) | Reglas de estilo que usa `flutter analyze` |
 | `flutter_test` | Incluido en el SDK | SDK | Parte de Flutter | `dev_dependencies` | Pruebas de widget |
+| nftables | 1.0.6-2+deb12u2 | Paquete apt | Repositorio oficial de Debian 12 | seguridad y vpn-centro | Paquete firmado de Debian; reemplaza a iptables en vpn-centro (C11) |
+|------------|----------------|----------------|-----------------|
+|caddy	|VERSION_CADDY	|Imagen Docker	|Docker Hub, imagen oficial (library/caddy)	proxy-https en la VM	Imagen oficial; obtiene y renueva el certificado TLS
+|------------|----------------|----------------|-----------------|
+|python	|VERSION_PYTHON (3.12-slim)	|Imagen Docker	|Docker Hub, imagen oficial (library/python)	Base de api/Dockerfile	Imagen oficial; las dependencias de la API son las de api/requirements.txt, ya revisadas en B1

@@ -1,0 +1,33 @@
+A17 · Restauración de respaldo_norte_20261204_051122.enc en ANGELPC · 2026-12-03 23:31
+
+--- Restauración ---
+Sello correcto: el archivo no se modificó.
+Respaldo del nodo norte tomado el 2026-12-04T05:11:14Z
+Restaurado en 15 s.
+
+--- Filas: respaldo contra restauración ---
+Tabla | filas en el respaldo | filas restauradas
+OK    alerta | 37961 | 37961
+OK    auditoria | 47 | 47
+OK    cuidado | 559862 | 559862
+OK    directorio_correo | 100000 | 100000
+OK    especie | 38 | 38
+OK    estado | 32 | 32
+OK    fragmento | 3 | 3
+OK    planta | 139899 | 139899
+OK    region | 3 | 3
+OK    sensor | 67787 | 67787
+OK    usuario | 63749 | 63749
+OK    mismas 11 tablas
+OK    configuración de la base: app.region_local = 1
+Replicación en la copia: 0 suscripciones, 0 publicaciones (debe ser 0 y 0: la copia no se conecta a los nodos)
+
+--- Pruebas SQL ---
+OK    a5_pruebas_funciones : 17 de 17 OK, 0 errores
+OK    a6_pruebas_triggers : 17 de 17 OK, 0 errores
+OK    a7_pruebas_roles : 24 de 24 OK, 0 errores
+OK    a9_pruebas_fragmentacion : 22 de 22 OK, 0 errores
+OK    a13_pruebas_carga : 14 de 14 OK, 0 errores
+OK    a20_pruebas_catalogo : 10 de 10 OK, 0 errores
+
+Total: 104 pruebas SQL OK sobre la copia restaurada

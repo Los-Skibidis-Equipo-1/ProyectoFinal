@@ -1,0 +1,55 @@
+#!/usr/sbin/nft -f
+# C11 - Firewall del nodo (contenedor de seguridad).
+# PostgreSQL (pg-nodo) y MongoDB comparten la red de este contenedor, así que
+# estas reglas protegen a SSH, a la VPN y a las bases al mismo tiempo.
+#
+# Regla general: todo lo que entra se bloquea, salvo lo que se permite aquí.
+#   eth0 = red interna de Docker (por aquí llega el SSH local de 127.0.0.1:2222
+#          y la conexión de WireGuard hacia Azure)
+#   wg0  = VPN (10.10.0.0/24)
+
+# Solo se reemplaza NUESTRA tabla. No se usa "flush ruleset" porque borraría
+# también las reglas NAT que Docker pone dentro del contenedor para su DNS
+# interno (127.0.0.11); sin ellas el contenedor no resuelve nombres y la VPN
+# no encuentra skibidis-plantas.chilecentral.cloudapp.azure.com.
+table inet filtro
+delete table inet filtro
+
+define VPN = 10.10.0.0/24
+
+table inet filtro {
+
+    chain entrada {
+        type filter hook input priority filter; policy drop;
+
+        iif "lo" accept comment "tráfico interno del contenedor"
+        ct state established,related accept comment "respuestas a conexiones ya permitidas"
+        ct state invalid counter drop comment "paquetes inválidos"
+
+        # WireGuard: respuestas del centro de la VPN (Azure) por eth0
+        iifname "eth0" udp sport 51820 accept comment "túnel WireGuard"
+
+        # SSH: desde la VPN o desde la propia laptop (127.0.0.1:2222 llega por eth0)
+        iifname "wg0" ip saddr $VPN tcp dport 22 accept comment "SSH por la VPN"
+        iifname "eth0" tcp dport 22 accept comment "SSH local (127.0.0.1:2222)"
+
+        # Bases de datos: SOLO por la VPN (réplica entre nodos y API en Azure)
+        iifname "wg0" ip saddr $VPN tcp dport 5432 accept comment "PostgreSQL por la VPN"
+        iifname "wg0" ip saddr $VPN tcp dport 27017 accept comment "MongoDB por la VPN"
+
+        # Ping solo dentro de la VPN
+        iifname "wg0" ip saddr $VPN icmp type echo-request accept comment "ping por la VPN"
+
+        # Todo lo demás: se cuenta y se bloquea (la política es drop)
+        counter comment "bloqueado en entrada"
+    }
+
+    chain reenvio {
+        type filter hook forward priority filter; policy drop;
+        counter comment "el nodo no reenvía tráfico"
+    }
+
+    chain salida {
+        type filter hook output priority filter; policy accept;
+    }
+}

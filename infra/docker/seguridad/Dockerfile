@@ -1,6 +1,7 @@
 # Contenedor de seguridad del nodo.
 #  - C10: SSH solo con llaves.
 #  - C9: WireGuard, para unirse a la VPN en estrella con Azure al centro.
+#  - C11: firewall con nftables (bloqueo por omisión).
 # Se construye con la carpeta infra/ como contexto, para poder copiar la
 # configuracion de infra/ssh (y despues infra/firewall e infra/ids).
 # Imagen base oficial de Debian 12 (bookworm), version slim.
@@ -12,6 +13,7 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         openssh-server \
         wireguard-tools iproute2 iputils-ping \
+        nftables \
     && rm -rf /var/lib/apt/lists/*
 
 # Usuario administrador del nodo. Nunca se entra como root.
@@ -34,9 +36,10 @@ RUN sed -i 's/^session\s\+required\s\+pam_loginuid.so/session optional pam_login
 # Nuestra configuracion reemplaza por completo la de Debian.
 COPY ssh/sshd_config /etc/ssh/sshd_config
 COPY docker/seguridad/entrypoint.sh /usr/local/bin/entrypoint.sh
+COPY firewall/nodo.nft /etc/nftables/nodo.nft
 
 # Por si Git en Windows cambio los finales de linea a CRLF.
-RUN sed -i 's/\r$//' /etc/ssh/sshd_config /usr/local/bin/entrypoint.sh \
+RUN sed -i 's/\r$//' /etc/ssh/sshd_config /usr/local/bin/entrypoint.sh /etc/nftables/nodo.nft \
     && chmod 644 /etc/ssh/sshd_config \
     && chmod 755 /usr/local/bin/entrypoint.sh
 
