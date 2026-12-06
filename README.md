@@ -68,11 +68,12 @@ Los pasos completos, los errores comunes y el despliegue en Azure están en `doc
 | `docs/registro-decisiones.md` | Decisiones de diseño (D-01 en adelante) con sus alternativas |
 | `docs/dependencias.md` | Paquetes e imágenes con su fuente oficial y versión fija |
 | `docs/bitacora-ia.md` | Qué se hizo con ayuda de IA y cómo se verificó |
-| `docs/seguridad/` | Notas de seguridad de la API |
+| `docs/seguridad/` | Seguridad: criptografía, bitácora de accesos, hackeo ético y sus evidencias |
 | `docs/datos/` y `docs/evidencias/` | Requerimientos de datos y evidencias de las pruebas |
+| `docs/app-api.md`, `docs/arquitectura-app.md` y `docs/pruebas-app.md` | Cómo la app usa la API, su arquitectura y sus pruebas |
 
 ## Estado
 
-En desarrollo. Cada componente tiene su responsable arriba; el avance de cada tarea está en los issues del repositorio y las evidencias de lo que ya se probó, en `docs/evidencias/`. La aplicación de Flutter (`app/`) todavía no tiene código.
+En desarrollo. Cada componente tiene su responsable arriba; el avance de cada tarea está en los issues del repositorio y las evidencias de lo que ya se probó, en `docs/evidencias/`. La aplicación de Flutter está en `app/` (Android, web y Windows) y se conecta a la API por HTTPS; sus instrucciones están en `app/README.md`.
 
 Las pruebas de la API se corren con `cd api` y `python -m pytest` (necesitan `pip install -r requirements-dev.txt`).
