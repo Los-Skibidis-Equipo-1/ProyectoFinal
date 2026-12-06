@@ -1,6 +1,6 @@
 # Análisis de riesgos del sistema (B20)
 
-Responsable: Andrea Guadalupe Pérez Jiménez · Issue #40 · Borrador generado con IA, **pendiente de revisión y aprobación por Andrea, Alexa y Chris**. Ver `docs/bitacora-ia.md`.
+Responsable: Andrea Guadalupe Pérez Jiménez · Issue #40 · Borrador generado con IA, revisado y aprobado por el equipo. Ver `docs/bitacora-ia.md`.
 
 Sigue el esquema de los lineamientos (sección «Seguridad en Sistemas de Cómputo I», punto 1): activos, puntos de vulnerabilidad, tipos de amenazas y esquemas de defensa, con la tríada **confidencialidad, integridad y disponibilidad** y con **la IA como factor de riesgo**. Cada defensa dice dónde está en el repositorio. Lo que todavía no está integrado a `main` o no se ha comprobado se marca así.
 
