@@ -92,3 +92,7 @@ Qué se revisa en cada una:
 3. Se ve la lista de plantas (datos de la API).
 
 Las pruebas funcionales completas de las tres plataformas son C19 (`docs/pruebas-plataformas.md`).
+
+| Web | Andrea | Teléfono Android, Chrome; datos móviles (red distinta a la de desarrollo) |  abrió por HTTPS, registro e inicio de sesión | `docs/evidencias/c18/web_datos_moviles_andrea.png` |
+| Android | Andrea | Samsung Galaxy A__ , Android 14 | instaló el APK, inició sesión y vio sus plantas | `docs/evidencias/c18/android_andrea_registro.png`, `android_andrea_plantas.png` |
+| Windows | Alexa | Su PC, Windows 11 | extrajo el zip, abrió `plantas_app.exe` e inició sesión | `docs/evidencias/c18/windows_alexa_inicio.png` |
