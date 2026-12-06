@@ -1,0 +1,7 @@
+# C18 · Copia este archivo como android/key.properties (ignorado por git) y
+# llénalo. NUNCA subas key.properties ni el .jks al repositorio.
+storePassword=CAMBIAR
+keyPassword=CAMBIAR
+keyAlias=skibidis
+# Ruta ABSOLUTA a la llave, fuera del repo. Usa / aunque estés en Windows.
+storeFile=C:/Users/TU_USUARIO/.llaves/skibidis-plantas.jks

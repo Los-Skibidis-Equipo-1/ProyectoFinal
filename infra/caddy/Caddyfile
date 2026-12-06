@@ -1,5 +1,6 @@
 # C12 - Proxy inverso HTTPS (Caddy) en la VM de Azure.
-# Comparte la red de vpn-centro: escucha en 443 y le pasa /api/* a la API en 127.0.0.1:8000.
+# Comparte la red de vpn-centro: escucha en 443, le pasa /api/* a la API en
+# 127.0.0.1:8000 y (C18) sirve la web de Flutter en todo lo demás.
 #
 # Certificado: Caddy lo pide y lo renueva solo para el nombre público de la VM.
 #   - Autoridad: Let's Encrypt; si falla (por ejemplo, por el límite de certificados
@@ -18,14 +19,29 @@
 }
 
 skibidis-plantas.chilecentral.cloudapp.azure.com {
+	# Comprime las respuestas (main.dart.js pesa varios MB).
+	encode zstd gzip
+
 	# API: https://<dominio>/api/...  (Caddy quita el /api antes de pasarla)
 	handle_path /api/* {
 		reverse_proxy 127.0.0.1:8000
 	}
 
-	# Web de Flutter: se publicará aquí en C15. Mientras, un aviso.
+	# C18 - Web de Flutter. La publica infra/azure/publicar_web.sh en
+	# /opt/skibidis-web/actual (montada aquí como /srv/web, solo lectura).
 	handle {
-		respond "Sistema de cuidado de plantas - Los Skibidis. La web se publica en C15; la API vive en /api." 200
+		root * /srv/web/actual
+
+		# Toda la web con "no-cache": el navegador puede guardar los archivos,
+		# pero pregunta antes de usarlos (con el Etag, si no cambiaron recibe un
+		# 304 sin volver a descargarlos). Así una versión nueva se ve al recargar,
+		# también al entrar directo a una ruta de la app como /plantas/3.
+		header Cache-Control "no-cache"
+
+		# La app maneja sus propias rutas (/plantas/3, /alertas...): si no existe
+		# el archivo, se entrega index.html y go_router decide.
+		try_files {path} /index.html
+		file_server
 	}
 
 	# Cabeceras de seguridad para todas las respuestas.
