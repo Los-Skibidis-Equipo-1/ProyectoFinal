@@ -50,7 +50,8 @@ flowchart TD
 2. Llama `ControladorPlantas.agregar(NuevaPlanta(...))`.
 3. El controlador llama `RepositorioPlantas.agregarPlanta(...)`; no sabe si es memoria o la API.
 4. Si sale bien, el controlador actualiza su lista y llama `notifyListeners()`: la lista, la insignia y el perfil se redibujan. Devuelve `Exito(planta)`.
-5. Si el repositorio lanza `ErrorDatos`, el controlador devuelve `Fallo(mensaje)`. La pantalla nunca recibe una excepción: hace `switch` sobre el `Resultado` (clase `sealed`, el analizador obliga a atender los dos casos).
+5. Con el riego, el controlador además vuelve a leer plantas y alertas del repositorio, porque registrar un riego también atiende las alertas `riego_pendiente` (como `sp_registrar_riego`): la fuente de verdad son los datos.
+6. Si el repositorio lanza `ErrorDatos`, el controlador devuelve `Fallo(mensaje)`. La pantalla nunca recibe una excepción: hace `switch` sobre el `Resultado` (clase `sealed`, el analizador obliga a atender los dos casos).
 
 ## Widgets Stateful y Stateless
 
@@ -59,9 +60,10 @@ Regla: **Stateful solo si el widget guarda algo que nadie más necesita** (estad
 | Widget | Tipo | Por qué |
 |---|---|---|
 | `AppPlantas` | Stateful | Crea los controladores y el router una sola vez y los libera en `dispose`. |
-| `PantallaLogin`, `PantallaRegistro`, `PantallaNuevaPlanta` | Stateful | Llave del formulario, controladores de texto, selección, error o "guardando". |
+| `PantallaLogin`, `PantallaRegistro`, `PantallaNuevaPlanta`, `DialogoRiego` | Stateful | Llave del formulario, controladores de texto, selección, fecha, error o "guardando". |
 | `CampoPassword` | Stateful | Si la contraseña se ve o no. |
 | `PanelHumedad` | Stateful | El interruptor de alertas de humedad de esa pantalla. |
+| `TarjetaRiego` | Stateful | Si se está guardando el riego (para desactivar el botón). |
 | `PantallaAlertas` | Stateful | El filtro elegido. |
 | `PantallaPlantas`, `PantallaDetallePlanta`, `PantallaPerfil`, tarjetas, `MarcoAdaptativo`, `VistaCarga` | Stateless | Solo dibujan lo que les da el controlador o sus parámetros. |
 

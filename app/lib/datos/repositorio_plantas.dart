@@ -1,5 +1,6 @@
 import 'package:plantas_app/dominio/alerta.dart';
 import 'package:plantas_app/dominio/planta.dart';
+import 'package:plantas_app/dominio/riego.dart';
 
 /// Interfaz del acceso a los datos de plantas, especies y alertas.
 ///
@@ -23,4 +24,9 @@ abstract interface class RepositorioPlantas {
   Future<List<Alerta>> listarAlertas();
 
   Future<void> atenderAlerta(String alertaId);
+
+  /// Registra un riego (como `sp_registrar_riego`): valida la planta y la
+  /// fecha, guarda el riego y atiende las alertas `riego_pendiente` de esa
+  /// planta. Después, `listarPlantas` y `listarAlertas` ya reflejan el cambio.
+  Future<Riego> registrarRiego(String plantaId, NuevoRiego datos);
 }

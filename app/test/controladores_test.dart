@@ -7,6 +7,7 @@ import 'package:plantas_app/datos/repositorio_sesion_memoria.dart';
 import 'package:plantas_app/dominio/alerta.dart';
 import 'package:plantas_app/dominio/planta.dart';
 import 'package:plantas_app/dominio/resultado.dart';
+import 'package:plantas_app/dominio/riego.dart';
 import 'package:plantas_app/dominio/usuario.dart';
 import 'package:plantas_app/ui/estado/controlador_plantas.dart';
 import 'package:plantas_app/ui/estado/controlador_sesion.dart';
@@ -29,6 +30,9 @@ class RepositorioPlantasSinRed implements RepositorioPlantas {
   Future<Planta> agregarPlanta(NuevaPlanta datos) => Future.error(_error);
   @override
   Future<void> atenderAlerta(String alertaId) => Future.error(_error);
+  @override
+  Future<Riego> registrarRiego(String plantaId, NuevoRiego datos) =>
+      Future.error(_error);
 }
 
 class RepositorioSesionSinRed implements RepositorioSesion {

@@ -4,6 +4,7 @@ import 'package:plantas_app/datos/repositorio_plantas.dart';
 import 'package:plantas_app/dominio/alerta.dart';
 import 'package:plantas_app/dominio/planta.dart';
 import 'package:plantas_app/dominio/resultado.dart';
+import 'package:plantas_app/dominio/riego.dart';
 
 /// ViewModel de plantas, especies y alertas (patrón MVVM).
 ///
@@ -96,6 +97,25 @@ class ControladorPlantas extends ChangeNotifier {
       ];
       _avisar();
       return const Exito(null);
+    } on ErrorDatos catch (error) {
+      return Fallo(error.mensaje);
+    }
+  }
+
+  /// Registra un riego. Después vuelve a leer plantas y alertas del
+  /// repositorio, porque registrar el riego también cambia otras cosas (el
+  /// último riego y las alertas de riego pendiente): la fuente de verdad son
+  /// los datos, no una copia que el controlador "adivine".
+  Future<Resultado<Riego>> registrarRiego(
+    String plantaId,
+    NuevoRiego datos,
+  ) async {
+    try {
+      final riego = await _repositorio.registrarRiego(plantaId, datos);
+      _plantas = await _repositorio.listarPlantas();
+      _alertas = await _repositorio.listarAlertas();
+      _avisar();
+      return Exito(riego);
     } on ErrorDatos catch (error) {
       return Fallo(error.mensaje);
     }

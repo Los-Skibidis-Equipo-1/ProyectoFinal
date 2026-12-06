@@ -31,12 +31,16 @@ class Especie {
     required this.nombreComun,
     required this.humedadIdealMin,
     required this.humedadIdealMax,
+    required this.frecuenciaRiegoDias,
   });
 
   final int id;
   final String nombreComun;
   final double humedadIdealMin;
   final double humedadIdealMax;
+
+  /// Cada cuántos días se riega (`especie.frecuencia_riego_dias`, 1 a 365).
+  final int frecuenciaRiegoDias;
 
   Hidratacion hidratacion(double humedad) {
     if (humedad < humedadIdealMin) return Hidratacion.seca;
@@ -56,6 +60,8 @@ class Planta {
     this.tieneSensorHumedad = false,
     this.humedadActual,
     this.fechaUltimaLectura,
+    this.fechaRegistro,
+    this.fechaUltimoRiego,
   });
 
   /// Si la última lectura tiene más de esto, el sensor "no responde".
@@ -70,6 +76,34 @@ class Planta {
   final bool tieneSensorHumedad;
   final double? humedadActual;
   final DateTime? fechaUltimaLectura;
+
+  /// Cuándo se dio de alta en la app. Si nunca se ha regado, el primer riego
+  /// se cuenta desde aquí (igual que `fn_proximo_riego`).
+  final DateTime? fechaRegistro;
+
+  /// Fecha del riego más reciente; `null` si nunca se ha regado.
+  final DateTime? fechaUltimoRiego;
+
+  /// Copia de la planta con un riego nuevo. Si el riego es más viejo que el
+  /// último que ya tenía (se registró tarde), el último no cambia.
+  Planta conRiego(DateTime fecha) {
+    final ultimo = fechaUltimoRiego;
+    return Planta(
+      id: id,
+      especieId: especieId,
+      apodo: apodo,
+      tipoEspacio: tipoEspacio,
+      ubicacion: ubicacion,
+      fechaAdquisicion: fechaAdquisicion,
+      tieneSensorHumedad: tieneSensorHumedad,
+      humedadActual: humedadActual,
+      fechaUltimaLectura: fechaUltimaLectura,
+      fechaRegistro: fechaRegistro,
+      fechaUltimoRiego: (ultimo != null && ultimo.isAfter(fecha))
+          ? ultimo
+          : fecha,
+    );
+  }
 
   /// Recibe `ahora` como parámetro para que las pruebas no dependan del reloj.
   EstadoSensor estadoSensor(DateTime ahora) {

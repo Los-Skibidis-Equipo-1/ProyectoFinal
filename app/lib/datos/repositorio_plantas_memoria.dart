@@ -2,6 +2,7 @@ import 'package:plantas_app/datos/error_datos.dart';
 import 'package:plantas_app/datos/repositorio_plantas.dart';
 import 'package:plantas_app/dominio/alerta.dart';
 import 'package:plantas_app/dominio/planta.dart';
+import 'package:plantas_app/dominio/riego.dart';
 
 /// Implementación en memoria de [RepositorioPlantas], con datos de ejemplo.
 ///
@@ -27,6 +28,7 @@ class RepositorioPlantasMemoria implements RepositorioPlantas {
   final _plantas = <Planta>[];
   final _alertas = <Alerta>[];
   int _siguiente = 1;
+  int _siguienteRiego = 1;
 
   Future<void> _esperar() async {
     if (demora > Duration.zero) await Future<void>.delayed(demora);
@@ -54,6 +56,7 @@ class RepositorioPlantasMemoria implements RepositorioPlantas {
       tipoEspacio: datos.tipoEspacio,
       ubicacion: datos.ubicacion,
       fechaAdquisicion: datos.fechaAdquisicion,
+      fechaRegistro: DateTime.now(),
     );
     _plantas.add(planta);
     return planta;
@@ -75,6 +78,43 @@ class RepositorioPlantasMemoria implements RepositorioPlantas {
     _alertas[i] = _alertas[i].atender();
   }
 
+  @override
+  Future<Riego> registrarRiego(String plantaId, NuevoRiego datos) async {
+    await _esperar();
+    // Mismas validaciones que sp_registrar_riego y el CHECK de `cuidado`.
+    final i = _plantas.indexWhere((p) => p.id == plantaId);
+    if (i == -1) throw const ErrorDatos('No existe esa planta.');
+    if (datos.fecha.isAfter(DateTime.now())) {
+      throw const ErrorDatos('La fecha del riego no puede ser futura.');
+    }
+    final ml = datos.cantidadMl;
+    if (ml != null &&
+        (ml < LimitesRiego.cantidadMinimaMl ||
+            ml > LimitesRiego.cantidadMaximaMl)) {
+      throw const ErrorDatos('La cantidad de agua no es válida.');
+    }
+
+    _plantas[i] = _plantas[i].conRiego(datos.fecha);
+
+    // Atiende SOLO los recordatorios de riego de ESTA planta. Las alertas de
+    // humedad no cambian: esas dependen del sensor, no del riego.
+    for (var j = 0; j < _alertas.length; j++) {
+      final alerta = _alertas[j];
+      if (alerta.plantaId == plantaId &&
+          alerta.tipo == TiposAlerta.riegoPendiente &&
+          !alerta.atendida) {
+        _alertas[j] = alerta.atender();
+      }
+    }
+
+    return Riego(
+      id: 'riego-${_siguienteRiego++}',
+      plantaId: plantaId,
+      fecha: datos.fecha,
+      cantidadMl: ml,
+    );
+  }
+
   /// Catálogo de ejemplo. Los id y rangos reales vienen del catálogo de
   /// especies de la base (A20) cuando la app lea `GET /especies`.
   static const _especies = [
@@ -83,30 +123,35 @@ class RepositorioPlantasMemoria implements RepositorioPlantas {
       nombreComun: 'Pothos',
       humedadIdealMin: 40,
       humedadIdealMax: 60,
+      frecuenciaRiegoDias: 7,
     ),
     Especie(
       id: 2,
       nombreComun: 'Monstera',
       humedadIdealMin: 40,
       humedadIdealMax: 60,
+      frecuenciaRiegoDias: 7,
     ),
     Especie(
       id: 3,
       nombreComun: 'Albahaca',
       humedadIdealMin: 50,
       humedadIdealMax: 70,
+      frecuenciaRiegoDias: 2,
     ),
     Especie(
       id: 4,
       nombreComun: 'Sábila',
       humedadIdealMin: 10,
       humedadIdealMax: 30,
+      frecuenciaRiegoDias: 14,
     ),
     Especie(
       id: 5,
       nombreComun: 'Helecho',
       humedadIdealMin: 60,
       humedadIdealMax: 80,
+      frecuenciaRiegoDias: 3,
     ),
   ];
 
@@ -121,6 +166,9 @@ class RepositorioPlantasMemoria implements RepositorioPlantas {
       tieneSensorHumedad: true,
       humedadActual: 48,
       fechaUltimaLectura: ahora.subtract(const Duration(minutes: 10)),
+      fechaRegistro: ahora.subtract(const Duration(days: 60)),
+      // Frecuencia 7 días: se regó hace 8, va 1 día atrasado (alerta-3).
+      fechaUltimoRiego: ahora.subtract(const Duration(days: 8)),
     ),
     Planta(
       id: 'ejemplo-2',
@@ -130,12 +178,19 @@ class RepositorioPlantasMemoria implements RepositorioPlantas {
       tieneSensorHumedad: true,
       humedadActual: 32,
       fechaUltimaLectura: ahora.subtract(const Duration(days: 3)),
+      fechaRegistro: ahora.subtract(const Duration(days: 30)),
+      // Frecuencia 7 días: se regó hace 3, le faltan 4.
+      fechaUltimoRiego: ahora.subtract(const Duration(days: 3)),
     ),
-    const Planta(
+    // Nunca regada: le toca desde que se registró (como fn_proximo_riego),
+    // hace 1 día, así que va 1 día atrasada (alerta-1). Funciona aunque no
+    // tenga sensor.
+    Planta(
       id: 'ejemplo-3',
       especieId: 3,
       apodo: 'Albahaca del patio',
       tipoEspacio: 'patio',
+      fechaRegistro: ahora.subtract(const Duration(days: 1)),
     ),
   ];
 
