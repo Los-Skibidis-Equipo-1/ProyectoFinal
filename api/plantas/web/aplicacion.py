@@ -27,6 +27,7 @@ from plantas.seguridad.dispositivos import (
     VARIABLE_DE_LA_LLAVE,
     CredencialesDeDispositivo,
 )
+from plantas.seguridad.limitador import LimitadorDeIntentos
 from plantas.seguridad.tokens import ServicioDeTokens
 from plantas.servicios.administracion import ServicioDeAdministracion
 from plantas.servicios.cuentas import ServicioDeCuentas
@@ -80,7 +81,10 @@ def servicios_desde_entorno(
     repositorio_de_lecturas = RepositorioDeLecturas(NodosMongo(datos))
     return Servicios(
         cuentas=ServicioDeCuentas(
-            nodos, CalculadoraDeHmac.desde_entorno(datos), tokens
+            nodos,
+            CalculadoraDeHmac.desde_entorno(datos),
+            tokens,
+            LimitadorDeIntentos.desde_entorno(datos),
         ),
         jardin=ServicioDePlantas(nodos, _cifrador_desde_entorno(datos)),
         administracion=ServicioDeAdministracion(nodos),
@@ -126,10 +130,14 @@ async def _cabeceras_de_seguridad(
     peticion: Request, siguiente: Callable[[Request], Awaitable[Response]]
 ) -> Response:
     """Cabeceras que endurecen toda respuesta: nada se guarda en caché (hay
-    datos personales y tokens) y el navegador no adivina el tipo."""
+    datos personales y tokens), el navegador no adivina el tipo y ningún
+    otro sitio puede incrustar los recursos de la API (B19, ZAP 90004). Las
+    peticiones CORS de la app web no se afectan: esa cabecera solo frena los
+    usos sin CORS, como ``<img>`` o ``<script>`` de otro origen."""
     respuesta = await siguiente(peticion)
     respuesta.headers.setdefault("Cache-Control", "no-store")
     respuesta.headers.setdefault("X-Content-Type-Options", "nosniff")
+    respuesta.headers.setdefault("Cross-Origin-Resource-Policy", "same-origin")
     return respuesta
 
 
