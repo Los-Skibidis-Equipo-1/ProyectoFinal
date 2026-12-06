@@ -51,10 +51,10 @@ El sistema corre en tres nodos, uno por computadora y todos en contenedores: Nor
 
 ## Cómo ejecutarlo (una sola computadora)
 
-1. `powershell -ExecutionPolicy Bypass -File db\lab\crear_env.ps1` crea tu `.env` con contraseñas y llaves aleatorias (no se sube a git; si ya tienes uno, solo le agrega lo que falta). Detalles: `docs/despliegue.md`, sección 2.
+1. `powershell -ExecutionPolicy Bypass -File db\lab\crear_env.ps1` crea tu `.env` con contraseñas y llaves aleatorias (no se sube a git; si ya tienes uno, solo le agrega lo que falta). **Lee lo que imprime:** si dice que una variable «está vacía o con el valor de ejemplo», cámbiala a mano en `.env` (la API no arranca con `JWT_SECRET` de ejemplo). Si ya tienes el laboratorio levantado desde otro clon, usa **el mismo `.env`**: los contenedores y volúmenes tienen nombres fijos y con otra contraseña los nodos no te dejan entrar. Detalles: `docs/despliegue.md`, sección 2.
 2. Nodos de datos: `powershell -ExecutionPolicy Bypass -File db\lab\iniciar_lab.ps1`
 3. API: `docker compose -f docker-compose.yml -f docker-compose.laboratorio.yml up -d --build`
-4. Comprobar: `Invoke-RestMethod http://127.0.0.1:8000/salud`
+4. Espera a que `docker ps --filter name=plantas-api` muestre `(healthy)` (unos segundos; si dice `Restarting`, mira `docker logs plantas-api --tail 40` y la tabla de errores de `docs/despliegue.md`) y comprueba: `Invoke-RestMethod http://127.0.0.1:8000/salud`
 5. Apagar: `docker compose -f docker-compose.yml -f docker-compose.laboratorio.yml down` y `docker compose -f db\lab\docker-compose.yml --env-file .env down`
 
 Los pasos completos, los errores comunes y el despliegue en Azure están en `docs/despliegue.md`.
