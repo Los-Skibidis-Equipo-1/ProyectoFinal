@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:plantas_app/ui/comunes/aviso_conexion.dart';
 
 import 'package:plantas_app/ui/estado/controlador_plantas.dart';
 
@@ -61,7 +62,14 @@ class MarcoAdaptativo extends StatelessWidget {
 
     if (ancho < anchoMinimoLateral) {
       return Scaffold(
-        body: navigationShell,
+        // El aviso va abajo, junto a la barra: arriba chocaría con la barra
+        // de estado del teléfono y con el AppBar de cada pantalla.
+        body: Column(
+          children: [
+            Expanded(child: navigationShell),
+            const AvisoConexion(),
+          ],
+        ),
         bottomNavigationBar: NavigationBar(
           selectedIndex: navigationShell.currentIndex,
           onDestinationSelected: _irA,
@@ -96,7 +104,14 @@ class MarcoAdaptativo extends StatelessWidget {
             ),
           ),
           const VerticalDivider(width: 1),
-          Expanded(child: navigationShell),
+          Expanded(
+            child: Column(
+              children: [
+                Expanded(child: navigationShell),
+                const AvisoConexion(),
+              ],
+            ),
+          ),
         ],
       ),
     );
