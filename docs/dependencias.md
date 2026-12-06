@@ -178,9 +178,9 @@ Módulo wireguard del kernel	Incluido en el kernel	Módulo del sistema	Kernel de
 |pytest-cov	|(de requirements-dev)|	Cobertura mínima de 60 %
 | nftables | 1.0.6-2+deb12u2 | Paquete apt | Repositorio oficial de Debian 12 | seguridad y vpn-centro | Paquete firmado de Debian; reemplaza a iptables en vpn-centro (C11) |
 |------------|----------------|----------------|-----------------|
-|caddy	|VERSION_CADDY	|Imagen Docker	|Docker Hub, imagen oficial (library/caddy)	proxy-https en la VM	Imagen oficial; obtiene y renueva el certificado TLS
+|caddy	|2.11.9	|Imagen Docker	|Docker Hub, imagen oficial (library/caddy)	proxy-https en la VM	Imagen oficial; obtiene y renueva el certificado TLS
 |------------|----------------|----------------|-----------------|
-|python	|3.13-slim-bookworm (ver la tabla de imágenes de B21, más abajo)	|Imagen Docker	|Docker Hub, imagen oficial (library/python)	Base de api/Dockerfile	Imagen oficial; las dependencias de la API son las de api/requirements.txt, ya revisadas en B1
+|python	|3.12.16|Imagen Docker	|Docker Hub, imagen oficial (library/python)	Base de api/Dockerfile	Imagen oficial; las dependencias de la API son las de api/requirements.txt, ya revisadas en B1
 
 
 ## Imágenes de Docker de la API y el laboratorio (agregado en B21)
@@ -208,6 +208,10 @@ y se escribe en el `Dockerfile` como `python:3.13-slim-bookworm@sha256:<huella>`
 |------------|----------------|----------------|-----------------|
 | fail2ban | 1.0.2-3ubuntu0.1 | Bloquear IP con intentos fallidos de SSH y de inicio de sesión en la API (VM de Azure) | Repositorio oficial de Ubuntu 24.04 | C16 |
 | http | 1.6.0 | Cliente HTTP para consumir la API (JSON, token, tiempo límite); MockClient para pruebas sin red | pub.dev (paquete oficial del equipo de Dart) | C13 |
+| sqflite | 2.4.6 | Caché local en SQLite en Android (datos para ver sin conexión) | pub.dev (Tekartik, el paquete de SQLite más usado en Flutter) | C14 |
+| shared_preferences | 2.5.6 | Caché en web y escritorio, y sesión guardada (token y correo) | pub.dev (paquete oficial del equipo de Flutter) | C14 |
+| mobile_scanner | 7.5.0 | Escanear etiquetas QR con la cámara (Android y web); pide el permiso y avisa si se niega | pub.dev (juliansteenbakker, el escáner de códigos más usado en Flutter) | C15 |
+| qr_flutter | 4.1.0 | Dibujar la etiqueta QR de cada planta | pub.dev | C15 |
 
 ## cryptography (agregado en B18)
 

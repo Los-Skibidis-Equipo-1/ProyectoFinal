@@ -57,8 +57,6 @@ jobs:
             psql -v ON_ERROR_STOP=1 -f "$f"
           done
 
-  pruebas-python:
-    name: Pruebas de la API (Python)
   api-python:
     name: API (Python) - estilo, seguridad, dependencias y pruebas
     runs-on: ubuntu-latest
@@ -69,24 +67,15 @@ jobs:
       - name: Descargar el repositorio
         uses: actions/checkout@v4
 
-      - name: Instalar Python 3.13
-        uses: actions/setup-python@v6
-        with:
-          python-version: "3.13"
-      - name: Instalar Python 3.12 (la misma versión de la imagen de la API)
+      - name: Instalar Python 3.13 (la misma versión de la imagen de la API)
         uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.13"
           cache: pip
           cache-dependency-path: |
             api/requirements.txt
             api/requirements-dev.txt
 
-      - name: Instalar las dependencias
-        run: pip install -r requirements-dev.txt
-
-      - name: Revisión de dependencias (pip-audit)
-        run: pip-audit -r requirements-dev.txt
       - name: Instalar dependencias
         run: |
           python -m pip install --upgrade pip
@@ -97,15 +86,6 @@ jobs:
           ruff check .
           ruff format --check .
 
-      - name: Seguridad estática (bandit)
-        run: bandit -q -c pyproject.toml -r plantas
-
-      # La cobertura mínima de 60 % sale de api/pyproject.toml
-      # ([tool.coverage.report] fail_under): si baja, este paso falla.
-      # Las pruebas de integración contra PostgreSQL y MongoDB se saltan
-      # solas porque aquí no hay nodos (se corren en el laboratorio).
-      - name: Pruebas y cobertura mínima de 60 %
-        run: python -m pytest --cov=plantas --cov-report=term-missing
       - name: Análisis estático de seguridad (bandit)
         run: bandit -c pyproject.toml -r plantas
 

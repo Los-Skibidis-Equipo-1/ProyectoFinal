@@ -1,0 +1,16 @@
+﻿== 1. HTTPS responde
+{"estado":"ok"}
+
+== 2. HTTP plano NO responde (puerto 80 cerrado)
+codigo=000 error=Connection timed out after 10003 milliseconds
+
+== 3. Certificado: nombre, emisor y vigencia
+subject=CN=skibidis-plantas.chilecentral.cloudapp.azure.com
+issuer=C=US, O=Let's Encrypt, CN=YE2
+notBefore=Dec  4 22:28:34 2026 GMT
+notAfter=Mar  4 22:28:33 2027 GMT
+X509v3 Subject Alternative Name: 
+    DNS:skibidis-plantas.chilecentral.cloudapp.azure.com
+
+== 4. La app no desactiva la validacion (sin resultados = correcto)
+(fin de la busqueda)
