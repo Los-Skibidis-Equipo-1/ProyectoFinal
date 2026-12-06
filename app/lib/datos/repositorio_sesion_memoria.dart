@@ -47,4 +47,8 @@ class RepositorioSesionMemoria implements RepositorioSesion {
 
   @override
   Future<void> cerrarSesion() => _esperar();
+
+  /// En modo demo no se guarda la sesión: siempre se empieza en el login.
+  @override
+  Future<Usuario?> restaurarSesion() async => null;
 }

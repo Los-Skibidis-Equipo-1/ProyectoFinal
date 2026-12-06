@@ -47,6 +47,8 @@ class RepositorioSesionSinRed implements RepositorioSesion {
   Future<void> registrar(NuevoUsuario datos) => Future.error(_error);
   @override
   Future<void> cerrarSesion() => Future.error(_error);
+  @override
+  Future<Usuario?> restaurarSesion() async => null;
 }
 
 /// Inicia sesión bien, pero falla al cerrarla (se cayó la red a la mitad).
