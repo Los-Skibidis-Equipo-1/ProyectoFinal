@@ -82,9 +82,12 @@ Como la web y la API comparten dominio, no hace falta CORS, y usan el mismo cert
 
 | Plataforma | Quién | Equipo y red | Resultado | Evidencia |
 |---|---|---|---|---|
-| Web | _(nombre)_ | _(equipo, navegador; red: datos móviles u otra casa)_ | | `docs/evidencias/c18/web_*.png` |
-| Android | _(nombre)_ | _(teléfono real y versión de Android)_ | | `docs/evidencias/c18/android_*.png` |
-| Windows | _(nombre)_ | _(su PC, Windows 10/11)_ | | `docs/evidencias/c18/windows_*.png` |
+| Web | Andrea | Su computadora, en su casa (red distinta a la de desarrollo); navegador de escritorio | ✅ abrió por HTTPS e inició sesión con la cuenta de prueba (pantalla de perfil) | `docs/evidencias/c18/web_andrea.png` |
+| Web | Alexa | Su teléfono (iPhone con Safari, por la captura), conectado por Wi-Fi según el ícono de la captura | ✅ abrió por HTTPS y mostró «Mis plantas» con datos de la API | `docs/evidencias/c18/web_alexa.png` |
+| Android | Chris | Teléfono real Honor XS (versión de Android no registrada), distinto a la computadora de desarrollo | ✅ instaló el APK de la Release, inició sesión y usó la app (C19) | `docs/evidencias/c19/android/A1_api_login.png` |
+| Windows | Alexa | Su computadora, Windows 11 | ✅ abrió `plantas_app.exe` del zip de la Release y mostró el detalle de una planta con datos de la API | `docs/evidencias/c18/windows_alexa.png` |
+
+Referencia en el equipo de desarrollo: `docs/evidencias/c18/web_pc_desarrollo.png` (la web en la computadora de Chris).
 
 Qué se revisa en cada una:
 1. Instala o abre sin errores.
@@ -92,7 +95,3 @@ Qué se revisa en cada una:
 3. Se ve la lista de plantas (datos de la API).
 
 Las pruebas funcionales completas de las tres plataformas son C19 (`docs/pruebas-plataformas.md`).
-
-| Web | Andrea | Teléfono Android, Chrome; datos móviles (red distinta a la de desarrollo) |  abrió por HTTPS, registro e inicio de sesión | `docs/evidencias/c18/web_datos_moviles_andrea.png` |
-| Android | Andrea | Samsung Galaxy A__ , Android 14 | instaló el APK, inició sesión y vio sus plantas | `docs/evidencias/c18/android_andrea_registro.png`, `android_andrea_plantas.png` |
-| Windows | Alexa | Su PC, Windows 11 | extrajo el zip, abrió `plantas_app.exe` e inició sesión | `docs/evidencias/c18/windows_alexa_inicio.png` |
