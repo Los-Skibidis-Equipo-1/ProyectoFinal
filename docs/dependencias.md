@@ -182,3 +182,5 @@ Módulo wireguard del kernel	Incluido en el kernel	Módulo del sistema	Kernel de
 |------------|----------------|----------------|-----------------|
 |python	|VERSION_PYTHON (3.12-slim)	|Imagen Docker	|Docker Hub, imagen oficial (library/python)	Base de api/Dockerfile	Imagen oficial; las dependencias de la API son las de api/requirements.txt, ya revisadas en B1
 | http | 1.6.0 | Cliente HTTP para consumir la API (JSON, token, tiempo límite); MockClient para pruebas sin red | pub.dev (paquete oficial del equipo de Dart) | C13 |
+| sqflite | 2.4.6 | Caché local en SQLite en Android (datos para ver sin conexión) | pub.dev (Tekartik, el paquete de SQLite más usado en Flutter) | C14 |
+| shared_preferences | 2.5.6 | Caché en web y escritorio, y sesión guardada (token y correo) | pub.dev (paquete oficial del equipo de Flutter) | C14 |

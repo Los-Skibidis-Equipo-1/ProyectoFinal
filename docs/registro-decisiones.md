@@ -441,3 +441,26 @@ D-01 pide revisar el diseño de regiones si algún nodo pasa de **40 %** de la c
 - Las acciones devuelven `Resultado` (`Exito` o `Fallo`, clase `sealed`): las pantallas no manejan excepciones.
 - `test/arquitectura_test.dart` hace cumplir las reglas de dependencias entre capas en el CI.
 - Detalle y diagrama en `docs/arquitectura-app.md`.
+
+## · Almacenamiento local de la app y sesión guardada
+
+**Fecha:** 2026-12-05 · **Responsable:** Chris · **Issue:** C14
+
+**Contexto.** La app debe mostrar las plantas sin conexión, guardando datos "en el dispositivo, con alternativa para web y escritorio". Para abrir sin red también hay que recordar la sesión.
+
+**Decisión.**
+- **Caché:** SQLite (`sqflite`) en Android; `shared_preferences` en web (`localStorage`) y Windows (archivo en `AppData`), porque `sqflite` no funciona en web. Ambas cumplen la interfaz `AlmacenLocal`; `app.dart` elige según la plataforma.
+- Se guarda una instantánea (plantas, especies y alertas) con su fecha y el correo del dueño. Se usa solo ante errores **temporales** (sin red, tiempo agotado, 5xx), nunca ante 401 o 422, ni si es de otra persona. Se borra al cerrar sesión.
+- **Sesión:** el token JWT y el correo se guardan con `shared_preferences` (interfaz `AlmacenSesion`). Nunca la contraseña.
+
+**Riesgos aceptados.**
+- El token queda sin cifrar en el almacenamiento privado de la app (Android lo aísla de otras apps; con *root* o un respaldo sin cifrar se podría leer).
+- En web queda en `localStorage`, accesible a scripts de la página si hubiera XSS.
+
+**Mitigaciones.** El token caduca en 7 días (D-03), se borra al cerrar sesión, la API lo valida en cada llamada, y los datos guardados no son sensibles.
+
+**Alternativa descartada por ahora.** `flutter_secure_storage` (Keystore de Android, Credential Manager de Windows). Es más seguro, pero su versión de Windows puede requerir componentes extra de Visual Studio para compilar. Queda como mejora: basta con otra clase que cumpla `AlmacenSesion`.
+
+**Límite conocido.** Sin conexión solo se consulta: agregar, regar o atender fallan con aviso, porque no hay cola de sincronización.
+
+Detalle en `docs/almacenamiento-local.md`.
