@@ -81,16 +81,19 @@ El informe completo es `docs/seguridad/informe-hackeo-etico.md`. Resumen de lo q
 
 ## 4. Conclusiones
 
-> **PENDIENTE: Andrea (y Chris, en su parte) las escriben con sus palabras.** Lista de lo que el repositorio permite afirmar, para decidir qué concluir:
+**Parte de Andrea (aplicación, riesgos, marco legal y hackeo ético).** Lo que está comprobado: las defensas de la API (contraseñas con scrypt, sesión con JWT, roles, validación estricta de entradas, CORS exacto, cifrado de las notas con AES-256-GCM, firma del respaldo, límite de intentos y cabeceras de seguridad) tienen una prueba automática que las vigila, y el escaneo con nmap y OWASP ZAP en el laboratorio dio 0 fallas y 1 aviso, corregido. La revisión dirigida de la ronda 1 encontró que no había límite de intentos de inicio de sesión (F-01) y la ronda 2 una cabecera que faltaba (F-02); los dos hallazgos están corregidos y con su prueba.
 
-- Qué defensas están **comprobadas** (pruebas automáticas, escaneo en el laboratorio, evidencias de la infraestructura) y cuáles solo **decididas** (D-07).
-- Qué riesgos quedan abiertos y por qué se aceptan (sección 3.1).
-- Qué falta probar y quién lo hace: la ronda de Azure del hackeo ético, el IDOR con dos cuentas, el escáner de secretos en el CI, la revocación de tokens.
-- Qué enseñó el uso de IA en seguridad: que el material de seguridad generado hay que comprobarlo (se encontró un token en un registro de herramienta, y en un caso la IA afirmó algo sobre los lineamientos que había que corregir); ver `uso-de-ia.md`.
+Lo que solo está decidido y no implementado: la baja de cuenta (D-07), que bloquea 30 días, borra en cascada y depura la auditoría; hoy la API no tiene ruta de baja. Los riesgos que el equipo acepta abiertos están en `docs/seguridad/analisis-de-riesgos.md`: el token no se revoca y dura 7 días, el límite de intentos vive en un solo proceso, nombre y correo no están cifrados en la base y no hay un escáner de secretos en el CI.
+
+Lo que falta probar: la ronda del hackeo ético contra la VM de Azure (necesita la autorización por escrito de Chris), repetir ZAP con una compilación que ya lleve F-02 y la prueba de IDOR con dos cuentas. El marco legal (clasificación de datos y aviso de privacidad) está redactado, pero cada artículo citado debe confirmarse contra el texto oficial de la ley, y esa confirmación la hago yo.
+
+En seguridad, el uso de IA enseñó una regla práctica: lo que genera una IA sobre seguridad hay que comprobarlo, porque un escaneo imprimió un token de una cuenta de prueba y la IA llegó a afirmar algo equivocado sobre los lineamientos; en los dos casos lo detectó una revisión y no la propia IA.
+
+**Parte de Chris (infraestructura).** (Chris)
 
 ## 5. Bibliografía
 
-> Andrea y Chris: dejen **solo** lo que realmente consultaron y comprueben que cada dirección abre.
+> Chris: deja solo lo que consultaste de infraestructura (nmap, WireGuard, OpenSSH, nftables, Caddy, fail2ban) y comprueba que cada dirección abre.
 
 - Lineamientos del Proyecto Integrador, 7.º semestre, agosto–diciembre 2026, Universidad Autónoma de Aguascalientes.
 - Ley Federal de Protección de Datos Personales en Posesión de los Particulares, texto vigente (consultar el PDF oficial y anotar la fecha de consulta; hoy está en la tabla de verificación de `docs/seguridad/aviso-de-privacidad.md`).
