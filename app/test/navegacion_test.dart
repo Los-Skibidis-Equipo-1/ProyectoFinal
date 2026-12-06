@@ -1,0 +1,107 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:plantas_app/app.dart';
+import 'package:plantas_app/sesion/sesion.dart';
+
+const telefono = Size(400, 800);
+const escritorio = Size(1280, 800);
+
+/// Monta la app con un tamaño de pantalla dado y una sesión dada.
+Future<void> montar(
+  WidgetTester tester, {
+  required Size tamano,
+  required bool conSesion,
+}) async {
+  tester.view.physicalSize = tamano;
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+
+  final sesion = EstadoSesion();
+  if (conSesion) sesion.iniciar();
+  addTearDown(sesion.dispose);
+
+  await tester.pumpWidget(AppPlantas(sesion: sesion));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  group('Rutas protegidas', () {
+    testWidgets('sin sesión manda al inicio de sesión', (tester) async {
+      await montar(tester, tamano: telefono, conSesion: false);
+
+      expect(find.text('Entrar (simulado)'), findsOneWidget);
+      expect(find.byType(NavigationBar), findsNothing);
+    });
+
+    testWidgets('al entrar llega a Inicio', (tester) async {
+      await montar(tester, tamano: telefono, conSesion: false);
+
+      await tester.tap(find.text('Entrar (simulado)'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Aquí irá el resumen de tus plantas.'), findsOneWidget);
+      expect(find.byType(NavigationBar), findsOneWidget);
+    });
+
+    testWidgets('al cerrar sesión regresa al inicio de sesión', (tester) async {
+      await montar(tester, tamano: telefono, conSesion: true);
+
+      await tester.tap(find.byIcon(Icons.person_outline));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cerrar sesión'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Entrar (simulado)'), findsOneWidget);
+    });
+  });
+
+  group('Navegación adaptativa', () {
+    testWidgets('teléfono: barra inferior', (tester) async {
+      await montar(tester, tamano: telefono, conSesion: true);
+
+      expect(find.byType(NavigationBar), findsOneWidget);
+      expect(find.byType(NavigationRail), findsNothing);
+    });
+
+    testWidgets('pantalla ancha: barra lateral', (tester) async {
+      await montar(tester, tamano: escritorio, conSesion: true);
+
+      expect(find.byType(NavigationRail), findsOneWidget);
+      expect(find.byType(NavigationBar), findsNothing);
+    });
+
+    testWidgets('se navega entre las cuatro secciones', (tester) async {
+      await montar(tester, tamano: telefono, conSesion: true);
+
+      await tester.tap(find.byIcon(Icons.local_florist_outlined));
+      await tester.pumpAndSettle();
+      expect(find.text('Aquí irá la lista de tus plantas.'), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.notifications_outlined));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Aquí aparecerán las alertas y recordatorios de riego.'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byIcon(Icons.person_outline));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Aquí irán tus datos y los ajustes de la app.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('abre el detalle de una planta', (tester) async {
+      await montar(tester, tamano: telefono, conSesion: true);
+
+      await tester.tap(find.byIcon(Icons.local_florist_outlined));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ver planta de ejemplo'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Planta demo'), findsOneWidget);
+      expect(find.byType(BackButton), findsOneWidget);
+    });
+  });
+}
