@@ -89,6 +89,4 @@ services:
 volumes:
   caddy_data:
   caddy_config:
-  caddy_data:
-  caddy_config:
   suricata_logs:
