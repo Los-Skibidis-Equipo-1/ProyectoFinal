@@ -1,11 +1,12 @@
 # Informe de hackeo ético (B19)
 
-Estado: **ronda 1 hecha; ronda 2 hecha en el laboratorio; la ronda 2 contra la
-VM de Azure sigue PENDIENTE** (necesita la autorización por escrito de Chris y
-que la API esté desplegada allí). Este documento se llena en rondas. La ronda 1
-fue una revisión dirigida del código con pruebas automáticas. La ronda 2 usa
-nmap y OWASP ZAP contra el sistema corriendo. Lo que no se ha ejecutado está
-marcado como **PENDIENTE**; no se inventan resultados.
+Estado: **ronda 1 hecha; ronda 2 hecha en el laboratorio. El equipo decidió el
+2026-12-06 no hacer la ronda 2 contra la VM de Azure, ni repetir ZAP con la
+corrección F-02, ni la prueba manual de IDOR con dos cuentas.** Esas tres
+cosas quedan como **NO HECHAS** (ver la sección 5.1 y 5.2) y no se dan por
+hechas. Este documento se llenó en rondas. La ronda 1 fue una revisión dirigida
+del código con pruebas automáticas. La ronda 2 usó nmap y OWASP ZAP contra el
+sistema corriendo en el laboratorio. No se inventan resultados.
 
 ## 1. Alcance y autorización
 
@@ -154,13 +155,15 @@ ZAP en `docs/evidencias/b19_zap_api_laboratorio.html`. Resultado:
 | ZAP API scan, **sin sesión iniciada** (24 operaciones del contrato, 75 URLs) | **0 fallas, 1 aviso** (F-02), 119 reglas sin alertas |
 | ZAP API scan, **con sesión iniciada** (cuenta de prueba, token en la cabecera `Authorization`; 24 operaciones, 72 URLs) | **0 fallas, 1 aviso** (el mismo F-02, ahora también en `/yo`, `/plantas` y `/especies`, que contestaron 200), 119 reglas sin alertas |
 
-Pendiente del laboratorio:
+No se hizo en el laboratorio (decisión del equipo, 2026-12-06):
 
 - **Repetir ZAP con sesión** después de la corrección F-02 y guardar el reporte nuevo. Hay que hacerlo con una compilación que ya la lleve, es decir, cuando B21 y la cadena C2 a C8 estén en `main`.
 - **Prueba manual de IDOR con dos cuentas de prueba** (ver la observación de la sección 4).
 - Los otros nodos (`pg-centro`, `pg-sur`, `mongo-centro`, `mongo-sur`) no se escanearon; son los mismos contenedores que `pg-norte` y `mongo-norte`, pero eso no es evidencia: si se quiere cubrirlos, basta repetir el comando de nmap con su nombre.
 
-### 5.2 VM de Azure (solo con la autorización de Chris y sin denegación de servicio)
+### 5.2 VM de Azure · NO HECHA (decisión del equipo, 2026-12-06)
+
+Los comandos de abajo se dejan como referencia de lo que se habría corrido; no se ejecutaron y no hay resultados de Azure. Habría hecho falta la autorización por escrito de Chris y la API nueva desplegada en la VM.
 
 ```powershell
 # Reemplaza <IP-O-NOMBRE> por el nombre de la VM (docs/red.md)
@@ -190,7 +193,7 @@ docker run --rm -v "${PWD}\docs\evidencias:/zap/wrk:rw" `
 | 2026-12-06 05:51 | `plantas-api` (laboratorio) | `zap-api-scan.py -t …/openapi.json -f openapi -O http://plantas-api:8000` | 0 fallas, 1 aviso (F-02), 119 sin alertas; sin sesión iniciada | `b19_escaneo_laboratorio.txt` sección 4 y `b19_zap_api_laboratorio.html` |
 | 2026-12-06 06:05 | `pg-norte` (laboratorio) | `nmap -Pn -p 22,5432,27017 pg-norte` | 5432 abierto; 22 y 27017 cerrados | `b19_escaneo_laboratorio.txt`, sección 3b |
 | 2026-12-06 06:22 | `plantas-api` (laboratorio) | `zap-api-scan.py …` con la cabecera `Authorization` por `-configfile` | 0 fallas, 1 aviso (F-02), 119 sin alertas; rutas privadas con 200 | `b19_escaneo_laboratorio.txt` sección 5 y `b19_zap_api_con_sesion_laboratorio.html` |
-| PENDIENTE | VM de Azure | ver 5.2 | | |
+| NO HECHA | VM de Azure | ver 5.2 | No se ejecutó | Ninguna |
 
 ### 5.4 Qué hacer con cada alerta de ZAP
 
@@ -202,9 +205,9 @@ docker run --rm -v "${PWD}\docs\evidencias:/zap/wrk:rw" `
 3. Volver a correr la misma prueba después de corregir y guardar el reporte
    nuevo.
 
-## 6. Declaración sobre las reglas de Microsoft (PENDIENTE)
+## 6. Declaración sobre las reglas de Microsoft (NO APLICA)
 
-**Se llena al terminar la ronda 2, solo si es verdad:**
+No se probó la VM de Azure, así que no hay nada que declarar. La plantilla siguiente solo se llenaría si algún día se hace esa ronda y solo si es verdad:
 
 > Las pruebas contra la VM de Azure se hicieron del `<fecha>` al `<fecha>`,
 > solo sobre recursos del grupo `rg-skibidis-proyecto`, sin denegación de
@@ -224,4 +227,4 @@ docker run --rm -v "${PWD}\docs\evidencias:/zap/wrk:rw" `
   web/API: inyecciones, cabeceras, autenticación.
 - **¿Por qué el límite de intentos es por correo y no por IP?** Detrás del
   proxy todas las IP son la misma y `X-Forwarded-For` la inventa el cliente.
-- **¿Qué falta?** Ver las secciones marcadas PENDIENTE.
+- **¿Qué falta?** Lo que se decidió no hacer: la ronda contra la VM de Azure, repetir ZAP con la corrección F-02 y la prueba de IDOR con dos cuentas (secciones 5.1 y 5.2).

@@ -54,7 +54,7 @@ El informe completo es `docs/seguridad/informe-hackeo-etico.md`. Resumen de lo q
 - **Alcance:** solo infraestructura propia del equipo; la VM de Azure únicamente con la autorización por escrito de Chris, sin denegación de servicio y con intensidad baja.
 - **Ronda 1 (revisión dirigida):** 12 amenazas comunes de una API, cada una con la prueba automática que la vigila. Resultado: 11 sin hallazgo y **F-01** (no había límite de intentos de inicio de sesión), que se corrigió con su prueba.
 - **Ronda 2 en el laboratorio (2026-12-06):** nmap a todos los puertos de la API (solo 8000/tcp abierto), los siete puertos publicados en Windows escuchan solo en `127.0.0.1`, y OWASP ZAP sin y con sesión iniciada dio **0 fallas y 1 aviso**. Ese aviso es **F-02** (faltaba `Cross-Origin-Resource-Policy`), corregido con su prueba.
-- **Lo que NO está hecho** (consta como PENDIENTE en el informe; no se dan por hechos): el escaneo de la VM de Azure; repetir ZAP con una compilación que ya lleve la corrección de F-02; la prueba manual de IDOR con dos cuentas; los otros nodos de datos; y la declaración sobre las reglas de pruebas de penetración de Microsoft, que solo se escribe si es verdad.
+- **Lo que NO está hecho** (el equipo decidió el 2026-12-06 no hacerlos; constan como NO HECHOS en el informe y no se dan por hechos): el escaneo de la VM de Azure; repetir ZAP con una compilación que ya lleve la corrección de F-02; la prueba manual de IDOR con dos cuentas; los otros nodos de datos; y la declaración sobre las reglas de pruebas de penetración de Microsoft, que solo se escribe si es verdad.
 
 > **Actualizar esta sección** cuando se haga la ronda en Azure: qué se escaneó, cuándo, quién autorizó y el resultado, tal como queda en las secciones 5.2, 5.3 y 6 del informe.
 
