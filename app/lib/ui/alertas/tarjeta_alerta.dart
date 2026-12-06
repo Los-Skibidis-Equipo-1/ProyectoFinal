@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:plantas_app/ui/comunes/formato.dart';
 import 'package:plantas_app/dominio/alerta.dart';
 import 'package:plantas_app/ui/alertas/presentacion_alerta.dart';
+import 'package:plantas_app/ui/tema.dart';
 
 /// Tarjeta de una alerta. No lee nada del sensor de la planta: solo el tipo
 /// de alerta y el apodo. Así funciona igual con o sin sensor.
@@ -26,17 +27,28 @@ class TarjetaAlerta extends StatelessWidget {
   Widget build(BuildContext context) {
     final info = presentacionAlerta(alerta.tipo);
     final colores = Theme.of(context).colorScheme;
+    final nivel = ColoresEstado.de(context).paraNivel(info.nivel);
     final mensaje = alerta.mensaje ?? info.descripcion;
 
     return Card(
       clipBehavior: Clip.antiAlias,
+      // Pendiente: borde del color de su nivel. Atendida: tarjeta normal.
+      shape: alerta.atendida
+          ? null
+          : RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(color: nivel.color, width: 2),
+            ),
       child: ListTile(
         isThreeLine: true,
         leading: CircleAvatar(
           backgroundColor: alerta.atendida
               ? colores.surfaceContainerHighest
-              : colores.primaryContainer,
-          child: Icon(info.icono),
+              : nivel.fondo,
+          child: Icon(
+            info.icono,
+            color: alerta.atendida ? colores.onSurfaceVariant : nivel.texto,
+          ),
         ),
         title: Text(
           '${info.titulo} · $apodoPlanta',
@@ -52,7 +64,7 @@ class TarjetaAlerta extends StatelessWidget {
         trailing: alerta.atendida
             ? Icon(
                 Icons.check_circle,
-                color: colores.primary,
+                color: ColoresEstado.de(context).optimo,
                 semanticLabel: 'Atendida',
               )
             : IconButton(

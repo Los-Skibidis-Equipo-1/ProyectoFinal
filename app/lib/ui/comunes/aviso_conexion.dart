@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:plantas_app/ui/comunes/formato.dart';
 import 'package:plantas_app/ui/estado/controlador_plantas.dart';
+import 'package:plantas_app/ui/tema.dart';
 
 /// Franja de aviso que se ve en todas las secciones cuando:
 /// - se están mostrando datos guardados porque la API no respondió, o
@@ -27,20 +28,22 @@ class AvisoConexion extends StatelessWidget {
     }
     if (texto == null) return const SizedBox.shrink();
 
-    final colores = Theme.of(context).colorScheme;
+    // Ámbar de "atención": la app sigue funcionando con lo guardado, pero el
+    // usuario debe saber que los datos pueden no estar al día.
+    final colores = ColoresEstado.de(context);
     return Material(
       key: const Key('aviso_conexion'),
-      color: colores.tertiaryContainer,
+      color: colores.atencionFondo,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
         child: Row(
           children: [
-            Icon(Icons.cloud_off, color: colores.onTertiaryContainer),
+            Icon(Icons.cloud_off, color: colores.atencionTexto),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
                 texto,
-                style: TextStyle(color: colores.onTertiaryContainer),
+                style: TextStyle(color: colores.atencionTexto),
               ),
             ),
             TextButton(

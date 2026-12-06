@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import 'package:plantas_app/dominio/planta.dart';
 import 'package:plantas_app/dominio/catalogos.dart';
+import 'package:plantas_app/ui/plantas/estado_planta.dart';
+import 'package:plantas_app/ui/tema.dart';
 
 /// Tarjeta de una planta en la lista. Se usa igual en la lista del teléfono y
 /// en la cuadrícula de pantallas anchas.
@@ -22,11 +24,37 @@ class TarjetaPlanta extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final nombreEspecie = especie?.nombreComun ?? 'Especie desconocida';
+    final estado = estadoDePlanta(planta, especie, ahora);
+    final colores = ColoresEstado.de(context).paraNivel(estado.nivel);
+    final necesitaAlgo = estado.nivel != NivelEstado.optimo;
+
     return Card(
       clipBehavior: Clip.antiAlias,
+      // Una planta que necesita algo lleva el borde de su color, para que
+      // resalte en la lista sin tener que abrirla.
+      shape: necesitaAlgo
+          ? RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(color: colores.color, width: 2),
+            )
+          : null,
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-        leading: const CircleAvatar(child: Icon(Icons.eco)),
+        leading: Tooltip(
+          message: estado.motivo,
+          child: CircleAvatar(
+            backgroundColor: colores.fondo,
+            child: Icon(
+              switch (estado.nivel) {
+                NivelEstado.optimo => Icons.eco,
+                NivelEstado.atencion => Icons.schedule,
+                NivelEstado.critico => Icons.priority_high,
+              },
+              color: colores.texto,
+              semanticLabel: estado.motivo,
+            ),
+          ),
+        ),
         // maxLines + ellipsis: un apodo largo se corta con "..." en lugar de
         // desbordar la tarjeta.
         title: Text(planta.apodo, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -52,15 +80,16 @@ class IconoSensor extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colores = Theme.of(context).colorScheme;
+    final estados = ColoresEstado.de(context);
     final (icono, color, texto) = switch (estado) {
       EstadoSensor.conDatos => (
         Icons.water_drop,
-        colores.primary,
+        estados.optimo,
         'Sensor con datos',
       ),
       EstadoSensor.sinLecturasRecientes => (
         Icons.warning_amber,
-        colores.error,
+        estados.atencion,
         'El sensor no responde',
       ),
       EstadoSensor.sinSensor => (
