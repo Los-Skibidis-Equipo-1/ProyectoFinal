@@ -89,6 +89,8 @@ Sigue los pasos en orden, en PowerShell, desde la carpeta del repositorio.
 |---|---|---|
 | `required variable JWT_SECRET is missing a value` | Falta esa variable en `.env` | Agrégala (el mensaje dice cuál) |
 | `plantas-api` reinicia sin parar; `docker logs plantas-api` dice «Configuración inválida en …» | Una llave es débil, igual a otra o sigue con el valor de ejemplo | Cambia la que diga el mensaje (nunca muestra su valor) |
+| `password authentication failed for user "postgres"` al correr `iniciar_lab.ps1` (prueba A11) | Hay un laboratorio de otro clon y el `.env` de este es distinto: la contraseña quedó guardada en el volumen | Copia el `.env` del clon original a este, o usa solo ese clon. No uses `down -v` si no quieres borrar los datos |
+| `Invoke-RestMethod` dice «la conexión se cerró inesperadamente» | La API aún arranca o está reiniciando | Espera a `(healthy)` en `docker ps`; si dice `Restarting`, lee `docker logs plantas-api --tail 40` |
 | `network plantas-lab declared as external, but could not be found` | No se levantó el laboratorio | Corre el paso 3 primero |
 | `/salud` no responde pero el contenedor está `healthy` | Usaste `localhost` | Usa `127.0.0.1` |
 | `Connection refused` a `pg-norte` en el log | Los nodos aún no terminan de arrancar | Espera a que `docker ps` los muestre `healthy` |
