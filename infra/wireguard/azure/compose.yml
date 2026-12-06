@@ -78,9 +78,9 @@ services:
       - SYS_NICE
     # --pcap=wg0: interfaz a escuchar · -k none: no validar checksums
     # (interfaz virtual) · -S: SOLO nuestras reglas (la VM tiene 1 GiB).
-    command: ["--pcap=wg0", "-k", "none", "-S", "/etc/suricata/rules/skibidis.rules"]
+    command: ["--pcap=wg0", "-k", "none", "-S", "/reglas/skibidis.rules"]
     volumes:
-      - ../../suricata/skibidis.rules:/etc/suricata/rules/skibidis.rules:ro
+      - ../../suricata/skibidis.rules:/reglas/skibidis.rules:ro
       - suricata_logs:/var/log/suricata
     depends_on:
       - wireguard
