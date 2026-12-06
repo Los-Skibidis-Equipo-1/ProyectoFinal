@@ -130,7 +130,8 @@ endurecimiento).
 Observaciones que no son hallazgos:
 
 - **`server: uvicorn`.** La API dice qué servidor es, sin versión. ZAP (regla 10036) no lo marca. Quitarla es un solo parámetro del arranque (`--no-server-header`) en el `CMD` del `Dockerfile`, que es de Chris (C12); se le propone y no se cambia aquí. Riesgo bajo, por eso se deja como observación.
-- **El escaneo de ZAP fue sin sesión iniciada.** Las rutas privadas contestaron 401, así que las 119 pruebas pasadas **no prueban** que esas rutas resistan inyecciones o XSS; prueban la parte pública (`/salud`, inicio de sesión, registro y la documentación). Por eso la sección 5.1 deja pendiente el escaneo **con sesión**.
+- **El primer escaneo de ZAP fue sin sesión iniciada.** Las rutas privadas contestaron 401, así que esas 119 pruebas pasadas no probaban esas rutas. Por eso se repitió **con sesión iniciada** (sección 5.1): mismo resultado, 0 fallas y el mismo aviso F-02, y esta vez las rutas privadas contestaron 200 (`/yo`, `/plantas`, `/especies`).
+- **Lo que ZAP no prueba.** Un escaneo automático no demuestra que una persona no pueda ver los datos de otra (IDOR, amenaza 4 de la sección 3), porque para eso hacen falta dos cuentas distintas; esa protección se apoya en las pruebas automáticas de la sección 3 y queda como prueba manual pendiente con dos cuentas de prueba.
 
 ## 5. Ronda 2: nmap y ZAP
 
@@ -149,13 +150,15 @@ ZAP en `docs/evidencias/b19_zap_api_laboratorio.html`. Resultado:
 | nmap, **todos** los puertos de `plantas-api` dentro de la red del laboratorio | 65 534 cerrados; solo **8000/tcp abierto** (uvicorn) |
 | Puertos del laboratorio en Windows (`Get-NetTCPConnection`) | Los 7 (5441–5443, 27041–27043 y 8000) escuchan solo en **127.0.0.1**, ninguno en `0.0.0.0` |
 | nmap contra `mongo-norte` | 22 y 5432 cerrados; 27017 abierto, como debe |
+| nmap contra `pg-norte` (sin `-sV`) | 22 y 27017 cerrados; 5432 abierto, como debe |
 | ZAP API scan, **sin sesión iniciada** (24 operaciones del contrato, 75 URLs) | **0 fallas, 1 aviso** (F-02), 119 reglas sin alertas |
+| ZAP API scan, **con sesión iniciada** (cuenta de prueba, token en la cabecera `Authorization`; 24 operaciones, 72 URLs) | **0 fallas, 1 aviso** (el mismo F-02, ahora también en `/yo`, `/plantas` y `/especies`, que contestaron 200), 119 reglas sin alertas |
 
 Pendiente del laboratorio:
 
-- **nmap contra `pg-norte`** (no se escaneó; el comando se interrumpió). Esperado: 5432 abierto y 22 y 27017 cerrados.
-- **Escaneo de ZAP con sesión iniciada** para que las rutas privadas se prueben de verdad (se crea una cuenta de prueba en el laboratorio, se inicia sesión y se pasa el token a ZAP).
-- **Repetir ZAP** después de la corrección F-02 y guardar el reporte nuevo.
+- **Repetir ZAP con sesión** después de la corrección F-02 y guardar el reporte nuevo. Hay que hacerlo con una compilación que ya la lleve, es decir, cuando B21 y la cadena C2 a C8 estén en `main`.
+- **Prueba manual de IDOR con dos cuentas de prueba** (ver la observación de la sección 4).
+- Los otros nodos (`pg-centro`, `pg-sur`, `mongo-centro`, `mongo-sur`) no se escanearon; son los mismos contenedores que `pg-norte` y `mongo-norte`, pero eso no es evidencia: si se quiere cubrirlos, basta repetir el comando de nmap con su nombre.
 
 ### 5.2 VM de Azure (solo con la autorización de Chris y sin denegación de servicio)
 
@@ -185,6 +188,8 @@ docker run --rm -v "${PWD}\docs\evidencias:/zap/wrk:rw" `
 | 2026-12-06 (Windows) | Puertos del laboratorio | `Get-NetTCPConnection -State Listen …` | 7 puertos, todos en 127.0.0.1 | `b19_escaneo_laboratorio.txt`, sección 2 |
 | 2026-12-06 02:28 | `mongo-norte` (laboratorio) | `nmap -Pn -p 22,5432,27017 mongo-norte` | 27017 abierto; 22 y 5432 cerrados | `b19_escaneo_laboratorio.txt`, sección 3 |
 | 2026-12-06 05:51 | `plantas-api` (laboratorio) | `zap-api-scan.py -t …/openapi.json -f openapi -O http://plantas-api:8000` | 0 fallas, 1 aviso (F-02), 119 sin alertas; sin sesión iniciada | `b19_escaneo_laboratorio.txt` sección 4 y `b19_zap_api_laboratorio.html` |
+| 2026-12-06 06:05 | `pg-norte` (laboratorio) | `nmap -Pn -p 22,5432,27017 pg-norte` | 5432 abierto; 22 y 27017 cerrados | `b19_escaneo_laboratorio.txt`, sección 3b |
+| 2026-12-06 06:22 | `plantas-api` (laboratorio) | `zap-api-scan.py …` con la cabecera `Authorization` por `-configfile` | 0 fallas, 1 aviso (F-02), 119 sin alertas; rutas privadas con 200 | `b19_escaneo_laboratorio.txt` sección 5 y `b19_zap_api_con_sesion_laboratorio.html` |
 | PENDIENTE | VM de Azure | ver 5.2 | | |
 
 ### 5.4 Qué hacer con cada alerta de ZAP
