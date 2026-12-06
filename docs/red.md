@@ -123,7 +123,7 @@ Antes de la evaluación (la víspera y otra vez el mismo día), una persona del 
 
 1. **Gasto y créditos.** Portal de Azure, con la cuenta de Chris (titular), en **Cost Management + Billing** (Administración de costos y facturación). Ahí se ve el saldo de créditos de Azure for Students y, en **Cost analysis**, lo gastado. La ruta exacta del portal cambia; si no la encuentras, busca «Cost Management» en la barra de búsqueda de arriba.
 2. **Presupuesto.** `presupuesto-proyecto` (USD 100 anual) manda alertas al 25, 50, 75 y 90 % del gasto real. Si llegó la de 90 %, activar el plan B.
-3. **La VM.** En el portal, la VM `vm-skibidis-azure` debe estar en **Running**, y debe responder `https://skibidis-plantas.chilecentral.cloudapp.azure.com/salud` (cuando el proxy exista; mientras tanto, la API directa).
+3. **La VM.** En el portal, la VM `vm-skibidis-azure` debe estar en **Running**, y debe responder `https://skibidis-plantas.chilecentral.cloudapp.azure.com/api/salud` con `{"estado":"ok"}` (así se comprobó en C12).
 4. Si la VM está desasignada para ahorrar crédito, se inicia con `az vm start -g rg-skibidis-proyecto -n vm-skibidis-azure` **solo** el tiempo que dure la prueba (regla de la sección 4).
 
 **Se activa el plan B si:** el saldo no alcanza para el día de la evaluación, la suscripción aparece deshabilitada, la VM no inicia o no responde en 10 minutos, o la red del lugar de la evaluación bloquea Azure.
