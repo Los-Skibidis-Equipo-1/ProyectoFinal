@@ -1,0 +1,7 @@
+/etc/apt/sources.list.d/ubuntu.sources:18:## Mirror your choices (except for URIs and Suites) in the security section below to
+/etc/apt/sources.list.d/ubuntu.sources:19:## ensure timely security updates.
+/etc/apt/sources.list.d/ubuntu.sources:30:##                      or updates from the Ubuntu security team.
+/etc/apt/sources.list.d/ubuntu.sources:34:##                 from volunteers in the Ubuntu community, or a 10 year security maintenance
+/etc/apt/sources.list.d/ubuntu.sources:40:##                 review or updates from the Ubuntu security team.
+/etc/apt/sources.list.d/ubuntu.sources:49:## Ubuntu security updates. Aside from URIs and Suites,
+/etc/apt/sources.list.d/ubuntu.sources:53:Suites: noble-security

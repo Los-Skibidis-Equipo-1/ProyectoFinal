@@ -10,9 +10,27 @@ services:
     image: skibidis/seguridad:c9
     container_name: seguridad
     hostname: nodo-seguridad
-    # WireGuard necesita crear la interfaz de red wg0 dentro del contenedor.
+    # C17: capacidades mínimas. Se quitan TODAS y se devuelven solo las
+    # necesarias (NET_ADMIN para wg0 y nodo.nft; explicación en docs/hardening-ids.md).
+    cap_drop:
+      - ALL
     cap_add:
-      - NET_ADMIN
+      - NET_ADMIN        # nodo.nft y wg0
+      - NET_BIND_SERVICE # sshd en el 22
+      - SETUID           # sshd cambia al usuario de la sesión
+      - SETGID
+      - SYS_CHROOT       # separación de privilegios de sshd
+      - CHOWN            # el arranque prepara authorized_keys
+      - DAC_OVERRIDE
+      - FOWNER
+      - AUDIT_WRITE      # sshd registra los inicios de sesión
+      - KILL             # sshd termina sus procesos hijos (corren como otro usuario)
+    # Nadie puede ganar privilegios con binarios setuid.
+    security_opt:
+      - no-new-privileges:true
+    # ping sin NET_RAW (sockets ICMP sin privilegios).
+    sysctls:
+      net.ipv4.ping_group_range: "0 2147483647"
     ports:
       # Solo en 127.0.0.1: mientras se prueba en local, nadie de la red
       # de tu casa o de la escuela puede llegar a este puerto.

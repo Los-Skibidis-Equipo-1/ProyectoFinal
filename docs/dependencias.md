@@ -222,3 +222,10 @@ La API necesita AES-GCM y Ed25519, que la biblioteca estándar de Python no trae
 | `pip-audit` | Lo corre el CI en cada push (`requirements-dev.txt` incluye `requirements.txt`) |
 
 **Verificado por Andrea en pypi.org:** la versión 50.0.1 existe, la publica «The Python Cryptographic Authority and individual contributors» (cryptography-dev@python.org), se subió el 2026-08-25 y no está marcada como retirada (`yanked: False`). Los datos salen de la dirección oficial https://pypi.org/pypi/cryptography/50.0.1/json y quedaron en `docs/evidencias/b18_firma_respaldo.txt`.
+| lynis | 3.0.9 (apt de Ubuntu 24.04) | VM de Azure | Auditoría de hardening antes y después (C17) |
+| auditd | apt de Ubuntu 24.04 | VM de Azure | Registro de auditoría de secretos, SSH, fail2ban, usuarios y Docker (C17) |
+| debsums | apt de Ubuntu 24.04 | VM de Azure | Verificar que los archivos instalados no se alteraron (C17) |
+| apt-show-versions | apt de Ubuntu 24.04 | VM de Azure | Inventario de versiones de paquetes (C17) |
+| jasonish/suricata | 7.0 (Suricata 7.0.17) | Contenedor `ids-suricata` en la VM | IDS sobre `wg0` del centro (C17) |
+| nicolaka/netshoot | latest (temporal) | Contenedor temporal | tcpdump y ping de diagnóstico; se borra al terminar (C17) |
+| instrumentisto/nmap | latest, Nmap 7.98 (temporal) | Contenedor temporal en un nodo | Escaneo de prueba para el IDS (C17) |
