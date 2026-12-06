@@ -68,3 +68,14 @@ Los pasos completos, los errores comunes y el despliegue en Azure están en `doc
 ## Estado
 
 En desarrollo.
+
+## Usar la app
+
+| Plataforma | Dónde |
+|---|---|
+| **Web** | **https://skibidis-plantas.chilecentral.cloudapp.azure.com/** |
+| **Android** (APK) | [Releases](https://github.com/Los-Skibidis-Equipo-1/ProyectoFinal/releases), archivo `skibidis-plantas-vX.Y.Z.apk` |
+| **Windows** (app nativa) | [Releases](https://github.com/Los-Skibidis-Equipo-1/ProyectoFinal/releases), archivo `skibidis-plantas-windows-vX.Y.Z.zip` |
+
+La API está en la misma dirección, bajo `/api` (por ejemplo, `/api/salud`).
+Instalación, verificación de las descargas y cómo construir una versión nueva: [`docs/distribucion-app.md`](docs/distribucion-app.md).
