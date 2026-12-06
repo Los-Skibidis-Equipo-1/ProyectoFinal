@@ -1,5 +1,6 @@
 # Secretos: nunca se suben
 .env
+.env.bak
 *.pem
 # B18: la llave PÚBLICA de firma sí se sube (la privada nunca)
 !docs/seguridad/llave-publica-firma.pem

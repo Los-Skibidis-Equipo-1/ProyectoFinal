@@ -180,6 +180,30 @@ Módulo wireguard del kernel	Incluido en el kernel	Módulo del sistema	Kernel de
 |------------|----------------|----------------|-----------------|
 |caddy	|VERSION_CADDY	|Imagen Docker	|Docker Hub, imagen oficial (library/caddy)	proxy-https en la VM	Imagen oficial; obtiene y renueva el certificado TLS
 |------------|----------------|----------------|-----------------|
+|python	|3.13-slim-bookworm (ver la tabla de imágenes de B21, más abajo)	|Imagen Docker	|Docker Hub, imagen oficial (library/python)	Base de api/Dockerfile	Imagen oficial; las dependencias de la API son las de api/requirements.txt, ya revisadas en B1
+
+
+## Imágenes de Docker de la API y el laboratorio (agregado en B21)
+
+Cada imagen es oficial (Docker Hub, namespace `library`) y lleva etiqueta con versión; ninguna usa `latest`.
+
+| Imagen | Versión fijada | Fuente oficial | Para qué se usa | Dónde |
+|---|---|---|---|---|
+| python | `3.13-slim-bookworm` (Python 3.13 sobre Debian 12) | [hub.docker.com/_/python](https://hub.docker.com/_/python) | Base de la imagen de la API | `api/Dockerfile` |
+| postgres | `16` | [hub.docker.com/_/postgres](https://hub.docker.com/_/postgres) | Nodos de PostgreSQL del laboratorio y de las 3 computadoras | `db/lab/docker-compose.yml`, `db/nodo/compose.yml` |
+| mongo | `7.0` | [hub.docker.com/_/mongo](https://hub.docker.com/_/mongo) | MongoDB de cada región | `db/lab/docker-compose.yml` |
+| debian | `12-slim` | [hub.docker.com/_/debian](https://hub.docker.com/_/debian) | Contenedores `seguridad` y `vpn-centro` (ya registrada arriba por C10) | `infra/docker/` |
+
+Las etiquetas fijan la versión mayor y menor, pero una etiqueta se puede volver a publicar con parches nuevos. Para fijar la imagen **exacta** se guarda su huella (`digest`) después de descargarla:
+
+```powershell
+docker pull python:3.13-slim-bookworm
+docker image inspect python:3.13-slim-bookworm --format '{{index .RepoDigests 0}}'
+```
+
+y se escribe en el `Dockerfile` como `python:3.13-slim-bookworm@sha256:<huella>`.
+
+**Verificación en Docker Hub.** Andrea abrió en `hub.docker.com` la página de las cuatro imágenes de la tabla (python, postgres, mongo y debian) y en todas vio la insignia «Docker Official Image» (comprobado el 2026-12-05). Además, la construcción de B21 en su computadora descargó `python:3.13-slim-bookworm` y el laboratorio ya había descargado `postgres:16` y `mongo:7.0`, así que esas etiquetas existen. No se anotó la huella (digest): las etiquetas se mueven con cada actualización de seguridad; para fijarla, `docker buildx imagetools inspect python:3.13-slim-bookworm`.
 |python	|VERSION_PYTHON (3.12-slim)	|Imagen Docker	|Docker Hub, imagen oficial (library/python)	Base de api/Dockerfile	Imagen oficial; las dependencias de la API son las de api/requirements.txt, ya revisadas en B1
 
 ## cryptography (agregado en B18)
