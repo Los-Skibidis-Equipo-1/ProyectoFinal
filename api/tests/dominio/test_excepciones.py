@@ -260,3 +260,23 @@ def test_acceso_denegado_es_de_negocio_y_no_dice_que_rol_haria_falta():
     assert isinstance(error, ErrorDeNegocio)
     assert not isinstance(error, ErrorDeAutenticacion)
     assert "admin" not in str(error).lower()
+
+
+def test_los_errores_de_criptografia_cuelgan_de_su_propia_rama():
+    from plantas.dominio.excepciones import (
+        DescifradoFallido,
+        ErrorDeCriptografia,
+        FirmaInvalida,
+    )
+
+    assert issubclass(ErrorDeCriptografia, ErrorPlantas)
+    assert not issubclass(ErrorDeCriptografia, ErrorDeInfraestructura)
+    assert issubclass(DescifradoFallido, ErrorDeCriptografia)
+    assert issubclass(FirmaInvalida, ErrorDeCriptografia)
+
+
+def test_los_mensajes_de_criptografia_son_genericos():
+    from plantas.dominio.excepciones import DescifradoFallido, FirmaInvalida
+
+    assert "llave" in str(DescifradoFallido())
+    assert str(FirmaInvalida()) == "La firma no corresponde al archivo"

@@ -157,18 +157,22 @@ class _IndicadorHidratacion extends StatelessWidget {
     String texto;
     if (!habilitado || valor == null) {
       texto = 'Hidratación: sin dato';
-    } else if (rango == null) {
-      texto = 'Humedad: ${valor.round()} %';
     } else {
-      final estado = switch (rango.hidratacion(valor)) {
-        Hidratacion.seca => 'Seca',
-        Hidratacion.ideal => 'Ideal',
-        Hidratacion.encharcada => 'Encharcada',
-      };
-      texto =
-          'Humedad: ${valor.round()} % · $estado '
-          '(ideal ${rango.humedadIdealMin.round()}–'
-          '${rango.humedadIdealMax.round()} %)';
+      // Sin especie o sin rango ideal (la API aún no lo manda): solo el %.
+      final hidratacion = rango?.hidratacion(valor);
+      if (rango == null || hidratacion == null) {
+        texto = 'Humedad: ${valor.round()} %';
+      } else {
+        final estado = switch (hidratacion) {
+          Hidratacion.seca => 'Seca',
+          Hidratacion.ideal => 'Ideal',
+          Hidratacion.encharcada => 'Encharcada',
+        };
+        texto =
+            'Humedad: ${valor.round()} % · $estado '
+            '(ideal ${rango.humedadIdealMin!.round()}–'
+            '${rango.humedadIdealMax!.round()} %)';
+      }
     }
 
     // Opacity: deshabilitado se ve tenue, pero sigue ahí.

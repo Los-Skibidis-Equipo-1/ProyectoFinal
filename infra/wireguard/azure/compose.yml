@@ -41,6 +41,12 @@ services:
     network_mode: "service:wireguard"
     env_file:
       - /etc/skibidis/api.env
+    # C16: la bitácora de la API va a journald, donde la lee fail2ban.
+    # `docker compose logs api` sigue funcionando igual.
+    logging:
+      driver: journald
+      options:
+        tag: skibidis-api
     depends_on:
       - wireguard
     restart: unless-stopped

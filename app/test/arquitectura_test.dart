@@ -74,4 +74,17 @@ void main() {
       }
     }
   });
+
+  test('solo datos/api/ usa el paquete http', () {
+    for (final archivo in dartEn('lib')) {
+      if (nombre(archivo).contains('/datos/api/')) continue;
+      for (final ruta in importsDe(archivo)) {
+        expect(
+          ruta.startsWith('package:http/'),
+          isFalse,
+          reason: '${nombre(archivo)} importa $ruta',
+        );
+      }
+    }
+  });
 }

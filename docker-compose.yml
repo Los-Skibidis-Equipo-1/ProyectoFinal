@@ -1,0 +1,96 @@
+# =====================================================================
+# B21 · La API en Docker para una sola computadora (laboratorio, pruebas y
+# plan B de E3).
+#
+# Qué levanta este archivo:
+#   api    La API de Python (api/Dockerfile).
+#
+# Qué NO levanta:
+#   - Los nodos de datos (PostgreSQL y MongoDB). Cada nodo corre su propio
+#     compose en la computadora de su responsable (db/nodo/compose.yml); para
+#     trabajar todo en UNA computadora están en db/lab/ y se combinan con
+#     docker-compose.laboratorio.yml.
+#   - El servidor de Azure. Ese lo levanta infra/wireguard/azure/compose.yml
+#     (Chris, C12): VPN + Caddy (HTTPS) + esta misma imagen de la API.
+#
+# Uso: ver docs/despliegue.md y el README. Resumen en una computadora:
+#   1) .\db\lab\iniciar_lab.ps1 -Datos
+#   2) docker compose -f docker-compose.yml -f docker-compose.laboratorio.yml up -d --build
+#
+# Secretos: las variables salen del archivo .env (que NO se sube a git).
+# Cada servicio recibe solo las que necesita, no todo el .env.
+# =====================================================================
+
+name: plantas
+
+services:
+  api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    image: skibidis/api:b21
+    container_name: plantas-api
+    # El Dockerfile arranca la API en 127.0.0.1 (como en Azure, donde solo
+    # Caddy le habla). Aquí se publica un puerto de la computadora, así que
+    # dentro del contenedor tiene que escuchar en 0.0.0.0; hacia afuera sigue
+    # cerrado por el «127.0.0.1:» de ports. Sin --proxy-headers: en el
+    # laboratorio no hay proxy y esa cabecera la podría falsificar cualquiera.
+    command:
+      - uvicorn
+      - plantas.web.principal:crear_app_desde_entorno
+      - --factory
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+    # Solo en 127.0.0.1 de esta computadora: nadie más en la red la alcanza.
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    environment:
+      # Llaves: sin ellas la API no arranca (falla al inicio, no en la
+      # primera petición). Deben ser distintas entre sí.
+      JWT_SECRET: ${JWT_SECRET:?Falta JWT_SECRET en .env}
+      CORREO_HMAC_KEY: ${CORREO_HMAC_KEY:?Falta CORREO_HMAC_KEY en .env}
+      # Si falta, la ingesta de sensores queda apagada (la API avisa en su log).
+      DISPOSITIVO_HMAC_KEY: ${DISPOSITIVO_HMAC_KEY:-}
+      # Llave que cifra las notas de los cuidados (B18). Si falta, la API
+      # arranca pero NO guarda notas (nunca las guarda en claro). Se genera
+      # según docs/seguridad/criptografia.md.
+      CIFRADO_LLAVE: ${CIFRADO_LLAVE:-}
+      # Cuentas de la base de datos (solo las de la API, no las de admin).
+      PG_PASS_API: ${PG_PASS_API:?Falta PG_PASS_API en .env}
+      PG_USUARIO_API: ${PG_USUARIO_API:-plantas_api}
+      MONGO_PASS_API: ${MONGO_PASS_API:?Falta MONGO_PASS_API en .env}
+      MONGO_USUARIO_API: ${MONGO_USUARIO_API:-plantas_api}
+      MONGO_BASE: ${MONGO_BASE:-plantas}
+      MONGO_AUTH_BASE: ${MONGO_AUTH_BASE:-plantas}
+      POSTGRES_DB: ${POSTGRES_DB:-plantas}
+      # Nodo que escribe los datos globales (catálogo); norte si no se pone.
+      ESCRITOR_GLOBALES: ${ESCRITOR_GLOBALES:-norte}
+      # Dónde están los nodos. En el servidor de Azure son las IP de la VPN
+      # (10.10.0.x); en el laboratorio, los nombres de los contenedores.
+      NODO_NORTE_HOST: ${NODO_NORTE_HOST:?Falta NODO_NORTE_HOST en .env}
+      NODO_CENTRO_HOST: ${NODO_CENTRO_HOST:?Falta NODO_CENTRO_HOST en .env}
+      NODO_SUR_HOST: ${NODO_SUR_HOST:?Falta NODO_SUR_HOST en .env}
+      MONGO_NORTE_HOST: ${MONGO_NORTE_HOST:?Falta MONGO_NORTE_HOST en .env}
+      MONGO_CENTRO_HOST: ${MONGO_CENTRO_HOST:?Falta MONGO_CENTRO_HOST en .env}
+      MONGO_SUR_HOST: ${MONGO_SUR_HOST:?Falta MONGO_SUR_HOST en .env}
+      CORS_ORIGENES: ${CORS_ORIGENES:-}
+      API_ENTORNO: ${API_ENTORNO:-}
+      API_BITACORA_ACCESOS: /var/log/plantas/accesos.log
+    volumes:
+      # La bitácora de accesos (B13) sobrevive a los reinicios.
+      - bitacora_api:/var/log/plantas
+    # Endurecimiento del contenedor: sin privilegios, sistema de archivos de
+    # solo lectura (la API solo escribe en /tmp y en la bitácora).
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+volumes:
+  bitacora_api:

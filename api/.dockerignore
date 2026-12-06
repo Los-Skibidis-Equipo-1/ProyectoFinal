@@ -1,12 +1,24 @@
-# Nada de pruebas, entornos virtuales, cachés ni secretos dentro de la imagen.
+# Lo que NO entra al contexto de construcción de la imagen de la API.
+# (El Dockerfile solo copia requirements.txt y plantas/.)
+.env
+.env.*
+**/.env
+*.pem
+*.key
+*.crt
+*.firma
 tests/
 ejemplos/
-.venv/
-venv/
+requirements-dev.txt
+pyproject.toml
 **/__pycache__/
-*.pyc
+**/*.pyc
 .pytest_cache/
 .ruff_cache/
 .coverage
-.env
+htmlcov/
+.venv/
+venv/
+.git/
+*.md
 *.env

@@ -29,22 +29,33 @@ class Especie {
   const Especie({
     required this.id,
     required this.nombreComun,
-    required this.humedadIdealMin,
-    required this.humedadIdealMax,
     required this.frecuenciaRiegoDias,
+    this.humedadIdealMin,
+    this.humedadIdealMax,
   });
 
   final int id;
   final String nombreComun;
-  final double humedadIdealMin;
-  final double humedadIdealMax;
+
+  /// Rango de humedad ideal del suelo, en %. Puede faltar: la API todavía no
+  /// lo manda en `EspecieSalida`. Sin rango no se calcula la hidratación.
+  final double? humedadIdealMin;
+  final double? humedadIdealMax;
 
   /// Cada cuántos días se riega (`especie.frecuencia_riego_dias`, 1 a 365).
   final int frecuenciaRiegoDias;
 
-  Hidratacion hidratacion(double humedad) {
-    if (humedad < humedadIdealMin) return Hidratacion.seca;
-    if (humedad > humedadIdealMax) return Hidratacion.encharcada;
+  /// `true` si se conoce el rango de humedad ideal.
+  bool get tieneRangoHumedad =>
+      humedadIdealMin != null && humedadIdealMax != null;
+
+  /// Cómo está [humedad] respecto al rango ideal, o `null` si no hay rango.
+  Hidratacion? hidratacion(double humedad) {
+    final minimo = humedadIdealMin;
+    final maximo = humedadIdealMax;
+    if (minimo == null || maximo == null) return null;
+    if (humedad < minimo) return Hidratacion.seca;
+    if (humedad > maximo) return Hidratacion.encharcada;
     return Hidratacion.ideal;
   }
 }
@@ -62,6 +73,7 @@ class Planta {
     this.fechaUltimaLectura,
     this.fechaRegistro,
     this.fechaUltimoRiego,
+    this.proximoRiegoServidor,
   });
 
   /// Si la última lectura tiene más de esto, el sensor "no responde".
@@ -84,6 +96,11 @@ class Planta {
   /// Fecha del riego más reciente; `null` si nunca se ha regado.
   final DateTime? fechaUltimoRiego;
 
+  /// Próximo riego que calculó el servidor (`GET /plantas/{id}/proximo-riego`,
+  /// es decir, `fn_proximo_riego`). Si viene, manda sobre el cálculo local:
+  /// el servidor conoce la fecha de registro, que la API no envía.
+  final DateTime? proximoRiegoServidor;
+
   /// Copia de la planta con un riego nuevo. Si el riego es más viejo que el
   /// último que ya tenía (se registró tarde), el último no cambia.
   Planta conRiego(DateTime fecha) {
@@ -102,6 +119,8 @@ class Planta {
       fechaUltimoRiego: (ultimo != null && ultimo.isAfter(fecha))
           ? ultimo
           : fecha,
+      // El próximo riego del servidor ya no vale después de regar: se vuelve
+      // a pedir o se calcula localmente.
     );
   }
 
