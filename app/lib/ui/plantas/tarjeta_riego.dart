@@ -57,17 +57,24 @@ class _TarjetaRiegoState extends State<TarjetaRiego> {
         ? 'Nunca se ha regado'
         : '${haceCuanto(ultimo, widget.ahora)} (${formatoFecha(ultimo)})';
 
+    // Si el servidor ya lo calculó (fn_proximo_riego), se usa ese; si no, se
+    // calcula aquí con la misma regla. Sin ninguno de los dos, no hay dato.
+    final proximo =
+        planta.proximoRiegoServidor ??
+        (especie == null
+            ? null
+            : proximoRiego(
+                ultimoRiego: ultimo,
+                fechaRegistro: planta.fechaRegistro,
+                frecuenciaDias: especie.frecuenciaRiegoDias,
+                ahora: widget.ahora,
+              ));
+
     String textoProximo;
     Color? colorProximo;
-    if (especie == null) {
-      textoProximo = 'Sin dato (especie desconocida)';
+    if (proximo == null) {
+      textoProximo = 'Sin dato';
     } else {
-      final proximo = proximoRiego(
-        ultimoRiego: ultimo,
-        fechaRegistro: planta.fechaRegistro,
-        frecuenciaDias: especie.frecuenciaRiegoDias,
-        ahora: widget.ahora,
-      );
       final dias = diasParaRiego(proximo, widget.ahora);
       if (dias < 0) {
         textoProximo = dias == -1 ? 'Atrasado 1 día' : 'Atrasado ${-dias} días';

@@ -181,3 +181,4 @@ Módulo wireguard del kernel	Incluido en el kernel	Módulo del sistema	Kernel de
 |caddy	|VERSION_CADDY	|Imagen Docker	|Docker Hub, imagen oficial (library/caddy)	proxy-https en la VM	Imagen oficial; obtiene y renueva el certificado TLS
 |------------|----------------|----------------|-----------------|
 |python	|VERSION_PYTHON (3.12-slim)	|Imagen Docker	|Docker Hub, imagen oficial (library/python)	Base de api/Dockerfile	Imagen oficial; las dependencias de la API son las de api/requirements.txt, ya revisadas en B1
+| http | 1.6.0 | Cliente HTTP para consumir la API (JSON, token, tiempo límite); MockClient para pruebas sin red | pub.dev (paquete oficial del equipo de Dart) | C13 |
