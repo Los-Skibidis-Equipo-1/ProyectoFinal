@@ -10,21 +10,29 @@ import 'package:flutter/material.dart';
 /// (el router), y el router vuelve a revisar a qué pantalla se puede entrar.
 class EstadoSesion extends ChangeNotifier {
   bool _activa = false;
+  String? _correo;
 
   /// `true` si hay una sesión abierta.
   bool get activa => _activa;
 
+  /// Correo con el que se entró (lo muestra el perfil). `null` sin sesión.
+  String? get correo => _correo;
+
   /// Abre la sesión y avisa a quien escucha.
-  void iniciar() {
+  void iniciar({String? correo}) {
     if (_activa) return;
     _activa = true;
+    _correo = correo;
     notifyListeners();
   }
 
-  /// Cierra la sesión y avisa a quien escucha.
+  /// Cierra la sesión, olvida el correo y avisa a quien escucha.
+  ///
+  /// Cuando haya API, aquí también se borra el token.
   void cerrar() {
     if (!_activa) return;
     _activa = false;
+    _correo = null;
     notifyListeners();
   }
 }

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../plantas/repositorio.dart';
+
 /// Ancho (en píxeles lógicos) a partir del cual se usa la barra lateral.
 ///
 /// 600 es el corte de Material Design entre "compacto" (teléfono) y
@@ -15,6 +17,9 @@ class Destino {
   final IconData icono;
   final IconData iconoSeleccionado;
 }
+
+/// Posición de "Alertas" en [destinos] (lleva la insignia de pendientes).
+const indiceAlertas = 2;
 
 /// Las secciones, en el mismo orden que las ramas de `rutas.dart`.
 const destinos = [
@@ -44,6 +49,15 @@ class MarcoAdaptativo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ancho = MediaQuery.sizeOf(context).width;
+    final pendientes = AlcancePlantas.de(context).alertasPendientes;
+
+    // Pone un globo con el número de alertas pendientes sobre el ícono de
+    // "Alertas". Si no hay pendientes, no se muestra.
+    Widget icono(int indice, IconData datos) {
+      final base = Icon(datos);
+      if (indice != indiceAlertas || pendientes == 0) return base;
+      return Badge(label: Text('$pendientes'), child: base);
+    }
 
     if (ancho < anchoMinimoLateral) {
       return Scaffold(
@@ -52,10 +66,10 @@ class MarcoAdaptativo extends StatelessWidget {
           selectedIndex: navigationShell.currentIndex,
           onDestinationSelected: _irA,
           destinations: [
-            for (final d in destinos)
+            for (final (i, d) in destinos.indexed)
               NavigationDestination(
-                icon: Icon(d.icono),
-                selectedIcon: Icon(d.iconoSeleccionado),
+                icon: icono(i, d.icono),
+                selectedIcon: icono(i, d.iconoSeleccionado),
                 label: d.etiqueta,
               ),
           ],
@@ -72,10 +86,10 @@ class MarcoAdaptativo extends StatelessWidget {
               onDestinationSelected: _irA,
               labelType: NavigationRailLabelType.all,
               destinations: [
-                for (final d in destinos)
+                for (final (i, d) in destinos.indexed)
                   NavigationRailDestination(
-                    icon: Icon(d.icono),
-                    selectedIcon: Icon(d.iconoSeleccionado),
+                    icon: icono(i, d.icono),
+                    selectedIcon: icono(i, d.iconoSeleccionado),
                     label: Text(d.etiqueta),
                   ),
               ],

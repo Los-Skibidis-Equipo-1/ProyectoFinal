@@ -34,7 +34,7 @@ class _PantallaLoginState extends State<PantallaLogin> {
     // validate() ejecuta el validator de cada campo y muestra sus errores.
     // Si alguno falla, devuelve false y no se hace nada más.
     if (!_formKey.currentState!.validate()) return;
-    AlcanceSesion.de(context).iniciar();
+    AlcanceSesion.de(context).iniciar(correo: _correo.text.trim());
   }
 
   @override

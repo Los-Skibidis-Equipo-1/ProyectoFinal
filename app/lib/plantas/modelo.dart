@@ -100,3 +100,37 @@ class NuevaPlanta {
   final String? ubicacion;
   final DateTime? fechaAdquisicion;
 }
+
+/// Una alerta o recordatorio de una planta.
+///
+/// [tipo] es el texto que guarda la base (`humedad_baja`, `riego_pendiente`...).
+/// Se deja como texto, no como enum, para que un tipo nuevo de la API no rompa
+/// la app: se muestra con un ícono genérico.
+class Alerta {
+  const Alerta({
+    required this.id,
+    required this.plantaId,
+    required this.tipo,
+    required this.fecha,
+    this.mensaje,
+    this.atendida = false,
+  });
+
+  final String id;
+  final String plantaId;
+  final String tipo;
+  final DateTime fecha;
+  final String? mensaje;
+  final bool atendida;
+
+  /// Copia de la alerta marcada como atendida (las alertas no se modifican:
+  /// se reemplazan por una copia).
+  Alerta atender() => Alerta(
+    id: id,
+    plantaId: plantaId,
+    tipo: tipo,
+    fecha: fecha,
+    mensaje: mensaje,
+    atendida: true,
+  );
+}

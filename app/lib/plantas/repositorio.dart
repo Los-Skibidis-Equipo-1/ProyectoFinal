@@ -18,6 +18,14 @@ abstract class RepositorioPlantas extends ChangeNotifier {
   Planta? buscar(String id);
   Especie? especie(int id);
   Planta agregar(NuevaPlanta datos);
+
+  /// Alertas de todas las plantas, de la más reciente a la más vieja.
+  List<Alerta> get alertas;
+
+  /// Cuántas alertas faltan por atender (la insignia de la barra).
+  int get alertasPendientes => alertas.where((a) => !a.atendida).length;
+
+  void atenderAlerta(String id);
 }
 
 /// Repositorio en memoria con plantas y especies de ejemplo.
@@ -27,7 +35,11 @@ abstract class RepositorioPlantas extends ChangeNotifier {
 /// sensor).
 class RepositorioPlantasMemoria extends RepositorioPlantas {
   RepositorioPlantasMemoria({bool conEjemplos = true}) {
-    if (conEjemplos) _plantas.addAll(_ejemplos(DateTime.now()));
+    if (conEjemplos) {
+      final ahora = DateTime.now();
+      _plantas.addAll(_ejemplos(ahora));
+      _alertas.addAll(_alertasEjemplo(ahora));
+    }
   }
 
   /// Catálogo de ejemplo. Los id y rangos reales vienen del catálogo de
@@ -94,7 +106,41 @@ class RepositorioPlantasMemoria extends RepositorioPlantas {
     ),
   ];
 
+  /// Alertas de ejemplo que respetan el acuerdo de sensores opcionales:
+  /// las de humedad solo en plantas con sensor (Pothos y Monstera); las de
+  /// riego pendiente en cualquiera, incluida la Albahaca, que no tiene sensor.
+  static List<Alerta> _alertasEjemplo(DateTime ahora) => [
+    Alerta(
+      id: 'alerta-1',
+      plantaId: 'ejemplo-3',
+      tipo: 'riego_pendiente',
+      fecha: ahora.subtract(const Duration(hours: 1)),
+    ),
+    Alerta(
+      id: 'alerta-2',
+      plantaId: 'ejemplo-2',
+      tipo: 'humedad_baja',
+      mensaje: 'La humedad bajó a 32 % (ideal 40–60 %).',
+      fecha: ahora.subtract(const Duration(days: 3)),
+    ),
+    Alerta(
+      id: 'alerta-3',
+      plantaId: 'ejemplo-1',
+      tipo: 'riego_pendiente',
+      fecha: ahora.subtract(const Duration(hours: 5)),
+    ),
+    Alerta(
+      id: 'alerta-4',
+      plantaId: 'ejemplo-1',
+      tipo: 'humedad_alta',
+      mensaje: 'La humedad subió a 72 % (ideal 40–60 %).',
+      fecha: ahora.subtract(const Duration(days: 6)),
+      atendida: true,
+    ),
+  ];
+
   final _plantas = <Planta>[];
+  final _alertas = <Alerta>[];
   int _siguiente = 1;
 
   @override
@@ -132,6 +178,18 @@ class RepositorioPlantasMemoria extends RepositorioPlantas {
     _plantas.add(planta);
     notifyListeners();
     return planta;
+  }
+
+  @override
+  List<Alerta> get alertas =>
+      List.unmodifiable([..._alertas]..sort((a, b) => b.fecha.compareTo(a.fecha)));
+
+  @override
+  void atenderAlerta(String id) {
+    final i = _alertas.indexWhere((a) => a.id == id);
+    if (i == -1 || _alertas[i].atendida) return;
+    _alertas[i] = _alertas[i].atender();
+    notifyListeners();
   }
 }
 

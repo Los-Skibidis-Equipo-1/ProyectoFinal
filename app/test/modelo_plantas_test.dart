@@ -122,4 +122,48 @@ void main() {
       );
     });
   });
+
+  group('Alertas', () {
+    test('los ejemplos respetan los sensores opcionales', () {
+      final repo = RepositorioPlantasMemoria();
+      for (final alerta in repo.alertas) {
+        final planta = repo.buscar(alerta.plantaId)!;
+        if (alerta.tipo.startsWith('humedad_')) {
+          expect(planta.tieneSensorHumedad, isTrue, reason: alerta.id);
+        }
+      }
+      // Hay riego pendiente en una planta sin sensor.
+      expect(
+        repo.alertas.any(
+          (a) =>
+              a.tipo == 'riego_pendiente' &&
+              !repo.buscar(a.plantaId)!.tieneSensorHumedad,
+        ),
+        isTrue,
+      );
+    });
+
+    test('van de la más reciente a la más vieja', () {
+      final fechas = RepositorioPlantasMemoria().alertas
+          .map((a) => a.fecha)
+          .toList();
+      for (var i = 1; i < fechas.length; i++) {
+        expect(fechas[i - 1].isAfter(fechas[i]), isTrue);
+      }
+    });
+
+    test('atender una alerta la marca y avisa una sola vez', () {
+      final repo = RepositorioPlantasMemoria();
+      final antes = repo.alertasPendientes;
+      var avisos = 0;
+      repo.addListener(() => avisos++);
+
+      repo.atenderAlerta('alerta-1');
+      repo.atenderAlerta('alerta-1'); // la segunda vez no hace nada
+      repo.atenderAlerta('no-existe');
+
+      expect(repo.alertasPendientes, antes - 1);
+      expect(avisos, 1);
+    });
+  });
 }

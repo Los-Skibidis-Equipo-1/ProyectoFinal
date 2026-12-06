@@ -62,7 +62,9 @@ void main() {
 
       await tester.tap(find.byIcon(Icons.person_outline));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Cerrar sesión'));
+      await tester.tap(find.byKey(const Key('perfil_cerrar_sesion')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('confirmar_cerrar_sesion')));
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('login_entrar')), findsOneWidget);
@@ -93,17 +95,11 @@ void main() {
 
       await tester.tap(find.byIcon(Icons.notifications_outlined));
       await tester.pumpAndSettle();
-      expect(
-        find.text('Aquí aparecerán las alertas y recordatorios de riego.'),
-        findsOneWidget,
-      );
+      expect(find.byKey(const Key('filtro_pendientes')), findsOneWidget);
 
       await tester.tap(find.byIcon(Icons.person_outline));
       await tester.pumpAndSettle();
-      expect(
-        find.text('Aquí irán tus datos y los ajustes de la app.'),
-        findsOneWidget,
-      );
+      expect(find.byKey(const Key('perfil_cerrar_sesion')), findsOneWidget);
     });
 
     testWidgets('abre el detalle de una planta y regresa', (tester) async {
