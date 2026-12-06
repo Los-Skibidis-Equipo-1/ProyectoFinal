@@ -4,6 +4,7 @@ import 'package:plantas_app/ui/comunes/formato.dart';
 import 'package:plantas_app/dominio/planta.dart';
 import 'package:plantas_app/dominio/catalogos.dart';
 import 'package:plantas_app/ui/comunes/vista_carga.dart';
+import 'package:plantas_app/ui/escaner/dialogo_etiqueta.dart';
 import 'package:plantas_app/ui/estado/controlador_plantas.dart';
 import 'package:plantas_app/ui/plantas/panel_humedad.dart';
 import 'package:plantas_app/ui/plantas/tarjeta_riego.dart';
@@ -68,6 +69,18 @@ class PantallaDetallePlanta extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(planta.apodo, maxLines: 1, overflow: TextOverflow.ellipsis),
+        actions: [
+          IconButton(
+            key: const Key('detalle_etiqueta'),
+            tooltip: 'Ver etiqueta QR',
+            icon: const Icon(Icons.qr_code),
+            onPressed: () => mostrarEtiqueta(
+              context,
+              plantaId: planta.id,
+              apodo: planta.apodo,
+            ),
+          ),
+        ],
       ),
       body: LayoutBuilder(
         builder: (context, restricciones) {
