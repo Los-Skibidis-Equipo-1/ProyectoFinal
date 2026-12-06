@@ -25,6 +25,7 @@ Configuración en `infra/fail2ban/`; se instala con `sudo bash infra/azure/insta
 - **Nunca se bloquea** a la VM ni a la VPN del equipo (`ignoreip = 127.0.0.1/8 ::1 10.10.0.0/24`).
 - fail2ban usa su propia tabla de nftables (`f2b-table`), sin tocar las reglas de Docker ni de `centro.nft`.
 - Capas: el **NSG** de Azure ya limita el SSH a la IP del responsable (C21). fail2ban es una segunda línea si esa regla cambia, y la principal para el 443, que es público.
+- **Ojo al probar:** en modo `aggressive`, un solo intento fallido de SSH puede contar 2 veces (por ejemplo, `Invalid user …` y `Connection closed by invalid user …`). Con `maxretry = 5`, tres intentos seguidos bastan para bloquear la IP. Así pasó al sacar la evidencia: el responsable quedó bloqueado en el puerto 22, se comprobó el bloqueo (`Total banned: 1`) y se desbloqueó con `az vm run-command invoke … fail2ban-client set sshd unbanip <IP>`, que no necesita SSH. El 443 y la VPN siguieron funcionando.
 
 ## Nodos: "equivalente" a fail2ban
 

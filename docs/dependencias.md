@@ -166,3 +166,5 @@ Módulo wireguard del kernel	Incluido en el kernel	Módulo del sistema	Kernel de
 |caddy	|VERSION_CADDY	|Imagen Docker	|Docker Hub, imagen oficial (library/caddy)	proxy-https en la VM	Imagen oficial; obtiene y renueva el certificado TLS
 |------------|----------------|----------------|-----------------|
 |python	|VERSION_PYTHON (3.12-slim)	|Imagen Docker	|Docker Hub, imagen oficial (library/python)	Base de api/Dockerfile	Imagen oficial; las dependencias de la API son las de api/requirements.txt, ya revisadas en B1
+|------------|----------------|----------------|-----------------|
+| fail2ban | 1.0.2-3ubuntu0.1 | Bloquear IP con intentos fallidos de SSH y de inicio de sesión en la API (VM de Azure) | Repositorio oficial de Ubuntu 24.04 | C16 |

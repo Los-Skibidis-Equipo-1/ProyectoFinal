@@ -1,0 +1,40 @@
+invokechristopher [ ~ ]$ az vm run-command invoke -g rg-skibidis-proyecto -n vm-skibidis-azure --command-id RunShellScript --scripts "fail2ban-client status sshd; journalctl -u ssh --since '20 min ago' --no-pager | grep -E 'Invalid user|Connection closed|authenticating user' | tail -n 12; grep -E 'Ban|Found' /var/log/fail2ban.log | tail -n 12" --query "value[0].message" -o tsv
+Enable succeeded: 
+[stdout]
+Status for the jail: sshd
+|- Filter
+|  |- Currently failed: 0
+|  |- Total failed:     5
+|  `- Journal matches:  _SYSTEMD_UNIT=sshd.service + _COMM=sshd
+`- Actions
+   |- Currently banned: 1
+   |- Total banned:     1
+   `- Banned IP list:   x.x.x.x
+Dec 06 06:37:06 vm-skibidis-azure sshd[29060]: Invalid user intruso from x.x.x.x port 40519
+Dec 06 06:37:08 vm-skibidis-azure sshd[29062]: Connection reset by authenticating user admin_azure x.x.x.x port 40499 [preauth]
+Dec 06 06:37:12 vm-skibidis-azure sshd[29064]: Invalid user intruso from x.x.x.x port 40577
+2026-12-06 06:37:07,059 fail2ban.filter         [28969]: INFO    [sshd] Found x.x.x.x - 2026-12-06 06:37:06
+2026-12-06 06:37:07,059 fail2ban.filter         [28969]: INFO    [sshd] Found x.x.x.x - 2026-12-06 06:37:07
+2026-12-06 06:37:08,661 fail2ban.filter         [28969]: INFO    [sshd] Found x.x.x.x - 2026-12-06 06:37:08
+2026-12-06 06:37:13,034 fail2ban.filter         [28969]: INFO    [sshd] Found x.x.x.x - 2026-12-06 06:37:12
+2026-12-06 06:37:13,411 fail2ban.filter         [28969]: INFO    [sshd] Found x.x.x.x - 2026-12-06 06:37:13
+2026-12-06 06:37:13,537 fail2ban.actions        [28969]: NOTICE  [sshd] Ban x.x.x.x
+
+[stderr]
+
+** Desbloqueo** 
+christopher [ ~ ]$ az vm run-command invoke -g rg-skibidis-proyecto -n vm-skibidis-azure --command-id RunShellScript --scripts "fail2ban-client set sshd unbanip x.x.x.x; fail2ban-client status sshd" --query "value[0].message" -o tsv
+Enable succeeded: 
+[stdout]
+1
+Status for the jail: sshd
+|- Filter
+|  |- Currently failed: 0
+|  |- Total failed:     5
+|  `- Journal matches:  _SYSTEMD_UNIT=sshd.service + _COMM=sshd
+`- Actions
+   |- Currently banned: 0
+   |- Total banned:     1
+   `- Banned IP list:
+
+[stderr]
