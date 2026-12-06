@@ -7,6 +7,10 @@ String _dos(int n) => n.toString().padLeft(2, '0');
 String formatoFecha(DateTime fecha) =>
     '${_dos(fecha.day)}/${_dos(fecha.month)}/${fecha.year}';
 
+/// `14/03/2025 08:05`
+String formatoFechaHora(DateTime fecha) =>
+    '${formatoFecha(fecha)} ${_dos(fecha.hour)}:${_dos(fecha.minute)}';
+
 /// `hace 10 min`, `hace 3 h`, `hace 2 días`...
 String haceCuanto(DateTime momento, DateTime ahora) {
   final pasado = ahora.difference(momento);

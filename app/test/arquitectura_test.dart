@@ -87,4 +87,32 @@ void main() {
       }
     }
   });
+
+  test('solo datos/local/ usa shared_preferences y sqflite', () {
+    for (final archivo in dartEn('lib')) {
+      if (nombre(archivo).contains('/datos/local/')) continue;
+      for (final ruta in importsDe(archivo)) {
+        expect(
+          ruta.startsWith('package:shared_preferences/') ||
+              ruta.startsWith('package:sqflite/'),
+          isFalse,
+          reason: '${nombre(archivo)} importa $ruta',
+        );
+      }
+    }
+  });
+
+  test('solo ui/escaner/ usa la cámara (mobile_scanner) y qr_flutter', () {
+    for (final archivo in dartEn('lib')) {
+      if (nombre(archivo).contains('/ui/escaner/')) continue;
+      for (final ruta in importsDe(archivo)) {
+        expect(
+          ruta.startsWith('package:mobile_scanner/') ||
+              ruta.startsWith('package:qr_flutter/'),
+          isFalse,
+          reason: '${nombre(archivo)} importa $ruta',
+        );
+      }
+    }
+  });
 }
