@@ -32,6 +32,7 @@ from plantas.dominio.excepciones import (  # noqa: E402
     PlantaInactiva,
     PlantaNoEncontrada,
 )
+from plantas.seguridad.cifrado import generar_llave  # noqa: E402
 from plantas.seguridad.tokens import ServicioDeTokens  # noqa: E402
 from plantas.web.aplicacion import (  # noqa: E402
     CUERPO_MAXIMO,
@@ -825,6 +826,46 @@ def test_una_llave_de_ejemplo_o_corta_no_se_acepta(variable):
     for valor in ("cambiar-esto-por-algo-largo-y-aleatorio-123", "corta"):
         with pytest.raises(ConfiguracionInvalida):
             servicios_desde_entorno({**ENTORNO, variable: valor})
+
+
+def test_sin_llave_de_cifrado_la_api_arranca_pero_no_guarda_notas(caplog):
+    with caplog.at_level("WARNING"):
+        servicios = servicios_desde_entorno(ENTORNO)
+
+    assert servicios.jardin._cifrador is None
+    assert "CIFRADO_LLAVE no está definida" in caplog.text
+
+
+def test_con_llave_de_cifrado_la_api_cifra_las_notas():
+    llave = generar_llave()
+
+    servicios = servicios_desde_entorno({**ENTORNO, "CIFRADO_LLAVE": llave})
+
+    assert servicios.jardin._cifrador is not None
+    assert llave not in repr(servicios)
+
+
+@pytest.mark.parametrize(
+    "llave", ["corta", "!!!no-es-base64!!!", LLAVE_JWT, LLAVE_HMAC]
+)
+def test_una_llave_de_cifrado_mala_hace_que_la_api_ni_arranque(llave):
+    with pytest.raises(ConfiguracionInvalida) as error:
+        servicios_desde_entorno({**ENTORNO, "CIFRADO_LLAVE": llave})
+
+    assert "CIFRADO_LLAVE" in str(error.value)
+    assert llave not in str(error.value)
+
+
+def test_la_llave_de_cifrado_no_puede_ser_la_del_jwt():
+    # Una llave de 32 bytes válida pero repetida en JWT_SECRET.
+    llave = generar_llave()
+
+    with pytest.raises(ConfiguracionInvalida) as error:
+        servicios_desde_entorno(
+            {**ENTORNO, "CIFRADO_LLAVE": llave, "JWT_SECRET": llave}
+        )
+
+    assert "distinta" in str(error.value)
 
 
 def test_openapi_describe_todas_las_rutas_y_el_esquema_bearer(cliente):
