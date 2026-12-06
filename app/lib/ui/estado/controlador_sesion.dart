@@ -46,6 +46,19 @@ class ControladorSesion extends ChangeNotifier {
   Future<Resultado<void>> registrar(NuevoUsuario datos) =>
       _ejecutar(() => _repositorio.registrar(datos));
 
+  /// Recupera la sesión guardada en el dispositivo, sin red (al abrir la
+  /// app). Si no hay, se queda sin sesión y el router manda al login.
+  Future<void> restaurar() async {
+    try {
+      final usuario = await _repositorio.restaurarSesion();
+      if (usuario == null) return;
+      _usuario = usuario;
+      _avisar();
+    } on ErrorDatos {
+      // Sesión guardada ilegible: como si no hubiera.
+    }
+  }
+
   /// Cierra la sesión. La sesión local se borra SIEMPRE, aunque falle la
   /// llamada al servidor: si no hay red, el usuario igual debe poder salir.
   Future<void> cerrarSesion() async {
