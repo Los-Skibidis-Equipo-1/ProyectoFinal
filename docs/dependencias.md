@@ -15,6 +15,7 @@ Estado de la revisión (B1): las 11 versiones se instalaron sin errores y `pip-a
 | pandas | 3.0.5 | [pypi.org/project/pandas](https://pypi.org/project/pandas/) · [pandas.pydata.org](https://pandas.pydata.org/) | Limpieza y análisis de datos | B8, B16 |
 | matplotlib | 3.11.2 | [pypi.org/project/matplotlib](https://pypi.org/project/matplotlib/) · [matplotlib.org](https://matplotlib.org/) | Las tres gráficas del análisis | B16 |
 | PyJWT | 2.15.0 | [pypi.org/project/PyJWT](https://pypi.org/project/PyJWT/) · [github.com/jpadilla/pyjwt](https://github.com/jpadilla/pyjwt) | Tokens JWT (HS256) | B6, B11 |
+| cryptography | 50.0.1 | [pypi.org/project/cryptography](https://pypi.org/project/cryptography/) · [github.com/pyca/cryptography](https://github.com/pyca/cryptography) · [cryptography.io](https://cryptography.io/) | AES-256-GCM y firmas Ed25519 (`plantas/seguridad/cifrado.py` y `firmas.py`) | B18 |
 
 Las contraseñas se protegen con `scrypt` de la biblioteca estándar (`hashlib`), así que no necesitan un paquete aparte.
 
@@ -84,7 +85,6 @@ Cada uno se verifica aquí en el mismo pull request que lo agrega, nunca antes.
 | Paquete | Se agrega en | Nota |
 |---|---|---|
 | python-multipart, email-validator u otros que pida FastAPI | B10 a B12 | Solo si la tarea los necesita |
-| cryptography | B18 | Si la criptografía aplicada lo requiere |
 
 ## psycopg (agregado en B9)
 
@@ -180,5 +180,43 @@ Módulo wireguard del kernel	Incluido en el kernel	Módulo del sistema	Kernel de
 |------------|----------------|----------------|-----------------|
 |caddy	|VERSION_CADDY	|Imagen Docker	|Docker Hub, imagen oficial (library/caddy)	proxy-https en la VM	Imagen oficial; obtiene y renueva el certificado TLS
 |------------|----------------|----------------|-----------------|
+|python	|3.13-slim-bookworm (ver la tabla de imágenes de B21, más abajo)	|Imagen Docker	|Docker Hub, imagen oficial (library/python)	Base de api/Dockerfile	Imagen oficial; las dependencias de la API son las de api/requirements.txt, ya revisadas en B1
+
+
+## Imágenes de Docker de la API y el laboratorio (agregado en B21)
+
+Cada imagen es oficial (Docker Hub, namespace `library`) y lleva etiqueta con versión; ninguna usa `latest`.
+
+| Imagen | Versión fijada | Fuente oficial | Para qué se usa | Dónde |
+|---|---|---|---|---|
+| python | `3.13-slim-bookworm` (Python 3.13 sobre Debian 12) | [hub.docker.com/_/python](https://hub.docker.com/_/python) | Base de la imagen de la API | `api/Dockerfile` |
+| postgres | `16` | [hub.docker.com/_/postgres](https://hub.docker.com/_/postgres) | Nodos de PostgreSQL del laboratorio y de las 3 computadoras | `db/lab/docker-compose.yml`, `db/nodo/compose.yml` |
+| mongo | `7.0` | [hub.docker.com/_/mongo](https://hub.docker.com/_/mongo) | MongoDB de cada región | `db/lab/docker-compose.yml` |
+| debian | `12-slim` | [hub.docker.com/_/debian](https://hub.docker.com/_/debian) | Contenedores `seguridad` y `vpn-centro` (ya registrada arriba por C10) | `infra/docker/` |
+
+Las etiquetas fijan la versión mayor y menor, pero una etiqueta se puede volver a publicar con parches nuevos. Para fijar la imagen **exacta** se guarda su huella (`digest`) después de descargarla:
+
+```powershell
+docker pull python:3.13-slim-bookworm
+docker image inspect python:3.13-slim-bookworm --format '{{index .RepoDigests 0}}'
+```
+
+y se escribe en el `Dockerfile` como `python:3.13-slim-bookworm@sha256:<huella>`.
+
+**Verificación en Docker Hub.** Andrea abrió en `hub.docker.com` la página de las cuatro imágenes de la tabla (python, postgres, mongo y debian) y en todas vio la insignia «Docker Official Image» (comprobado el 2026-12-05). Además, la construcción de B21 en su computadora descargó `python:3.13-slim-bookworm` y el laboratorio ya había descargado `postgres:16` y `mongo:7.0`, así que esas etiquetas existen. No se anotó la huella (digest): las etiquetas se mueven con cada actualización de seguridad; para fijarla, `docker buildx imagetools inspect python:3.13-slim-bookworm`.
 |python	|VERSION_PYTHON (3.12-slim)	|Imagen Docker	|Docker Hub, imagen oficial (library/python)	Base de api/Dockerfile	Imagen oficial; las dependencias de la API son las de api/requirements.txt, ya revisadas en B1
 | http | 1.6.0 | Cliente HTTP para consumir la API (JSON, token, tiempo límite); MockClient para pruebas sin red | pub.dev (paquete oficial del equipo de Dart) | C13 |
+
+## cryptography (agregado en B18)
+
+La API necesita AES-GCM y Ed25519, que la biblioteca estándar de Python no trae (`hashlib`, `hmac` y `secrets` solo dan resúmenes, HMAC y números aleatorios). Se eligió `cryptography` porque la mantiene el proyecto PyCA (Python Cryptographic Authority) y es la que usan otras herramientas conocidas, en lugar de implementar los algoritmos a mano o usar paquetes parecidos (por ejemplo `pycrypto`, abandonado).
+
+| Comprobación | Resultado |
+|---|---|
+| Nombre exacto | `cryptography` (no `crypto`, `cryptograph` ni `python-cryptography`, que son otros paquetes) |
+| Fuente | pypi.org/project/cryptography y github.com/pyca/cryptography |
+| Versión fijada | 50.0.1 (la que se usó para desarrollar y probar en `api/`) |
+| Instalación | Trae ruedas (`wheels`) ya compiladas; no pide compilador |
+| `pip-audit` | Lo corre el CI en cada push (`requirements-dev.txt` incluye `requirements.txt`) |
+
+**Verificado por Andrea en pypi.org:** la versión 50.0.1 existe, la publica «The Python Cryptographic Authority and individual contributors» (cryptography-dev@python.org), se subió el 2026-08-25 y no está marcada como retirada (`yanked: False`). Los datos salen de la dirección oficial https://pypi.org/pypi/cryptography/50.0.1/json y quedaron en `docs/evidencias/b18_firma_respaldo.txt`.
