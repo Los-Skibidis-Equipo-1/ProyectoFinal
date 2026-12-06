@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plantas_app/app.dart';
-import 'package:plantas_app/sesion/sesion.dart';
+import 'package:plantas_app/datos/repositorio_sesion_memoria.dart';
+import 'package:plantas_app/ui/estado/controlador_sesion.dart';
 
 /// Monta la app sin sesión (empieza en el inicio de sesión) en una pantalla
 /// de teléfono alta para que quepa el formulario de registro.
@@ -10,7 +11,7 @@ Future<void> montarSinSesion(WidgetTester tester) async {
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
 
-  final sesion = EstadoSesion();
+  final sesion = ControladorSesion(RepositorioSesionMemoria());
   addTearDown(sesion.dispose);
 
   await tester.pumpWidget(AppPlantas(sesion: sesion));
@@ -112,7 +113,7 @@ void main() {
       await tocar(tester, find.byKey(const Key('registro_crear')));
 
       expect(
-        find.text('Datos válidos. El envío a la API llega más adelante.'),
+        find.text('Cuenta creada. Ya puedes iniciar sesión.'),
         findsOneWidget,
       );
       expect(find.byKey(const Key('login_entrar')), findsOneWidget);
@@ -120,6 +121,54 @@ void main() {
       // Deja que el aviso termine antes de cerrar la prueba.
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
+    });
+  });
+
+  group('Errores que vienen de los datos', () {
+    Future<void> registrar(WidgetTester tester, String password) async {
+      await tocar(tester, find.text('Crear cuenta'));
+      await escribir(tester, 'registro_nombre', 'Chris');
+      await escribir(tester, 'registro_apellidos', 'Jáuregui Rangel');
+      await escribir(tester, 'registro_correo', 'chris@ejemplo.com');
+      await tocar(tester, find.byKey(const Key('registro_estado')));
+      await tocar(tester, find.text('Aguascalientes').last);
+      await escribir(tester, 'registro_password', password);
+      await escribir(tester, 'registro_confirmacion', password);
+      await tocar(tester, find.byKey(const Key('registro_crear')));
+    }
+
+    testWidgets('registrar un correo repetido muestra el error', (
+      tester,
+    ) async {
+      await montarSinSesion(tester);
+      await registrar(tester, 'clave-segura-123');
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+
+      await registrar(tester, 'otra-clave-456');
+
+      expect(find.text('Ya existe una cuenta con ese correo.'), findsOneWidget);
+      // Se queda en el registro.
+      expect(find.byKey(const Key('registro_crear')), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('contraseña incorrecta de una cuenta registrada', (
+      tester,
+    ) async {
+      await montarSinSesion(tester);
+      await registrar(tester, 'clave-segura-123');
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+
+      await escribir(tester, 'login_correo', 'chris@ejemplo.com');
+      await escribir(tester, 'login_password', 'equivocada');
+      await tocar(tester, find.byKey(const Key('login_entrar')));
+
+      expect(find.byKey(const Key('login_error')), findsOneWidget);
+      expect(find.text('Correo o contraseña incorrectos.'), findsOneWidget);
+      expect(find.byType(NavigationBar), findsNothing);
     });
   });
 }

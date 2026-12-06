@@ -386,3 +386,28 @@ D-01 pide revisar el diseño de regiones si algún nodo pasa de **40 %** de la c
 **Corte adaptativo.** Se usa la barra inferior (`NavigationBar`) con menos de 600 px de ancho y la barra lateral (`NavigationRail`) con 600 px o más. Es el corte de Material Design entre "compacto" y "mediano". Se decide por el **ancho** y no por la plataforma, para que una ventana angosta de Windows o del navegador también se adapte.
 
 **Consecuencias.** Se agrega una dependencia (registrada en `dependencias.md`). La sesión en C3 es simulada: el inicio de sesión con la API solo cambia `EstadoSesion.iniciar()` y `cerrar()`, no las rutas.
+
+## Arquitectura de la app: MVVM con repositorios
+
+**Fecha:** 2026-12-05 · **Responsable:** Chris · **Issue:** C7
+
+**Contexto.** Los lineamientos piden separar lógica de negocio, acceso a datos e interfaz con un patrón que facilite el mantenimiento y la reutilización entre plataformas. La app hoy usa datos en memoria y después consumirá la API; ese cambio no debe obligar a reescribir pantallas.
+
+**Opciones.**
+1. **MVVM con repositorios** (la arquitectura recomendada por la guía oficial de Flutter), con `ChangeNotifier` e `InheritedNotifier` de Flutter, sin paquetes.
+2. **BLoC** (paquete `flutter_bloc`): eventos y estados explícitos, pero más código y una dependencia más.
+3. **Provider o Riverpod** para inyectar dependencias: útiles, pero agregan paquetes para algo que `InheritedNotifier` ya resuelve en una app de este tamaño.
+
+**Decisión.** MVVM con repositorios, sin paquetes nuevos:
+- **Dominio** (`lib/dominio/`): entidades y reglas en Dart puro.
+- **Datos** (`lib/datos/`): interfaces `RepositorioPlantas` y `RepositorioSesion` con implementaciones en memoria.
+- **ViewModel** (`lib/ui/estado/`): `ControladorPlantas` y `ControladorSesion`, que solo conocen las interfaces.
+- **Vista** (`lib/ui/`): pantallas que leen el estado y piden acciones.
+- `lib/app.dart` es la raíz de composición: el único lugar que elige la implementación.
+
+**Consecuencias.**
+- Conectar la API = crear repositorios que implementen las mismas interfaces y cambiar `app.dart`.
+- Las pruebas sustituyen el repositorio por uno falso (sin red) sin tocar el código de la app.
+- Las acciones devuelven `Resultado` (`Exito` o `Fallo`, clase `sealed`): las pantallas no manejan excepciones.
+- `test/arquitectura_test.dart` hace cumplir las reglas de dependencias entre capas en el CI.
+- Detalle y diagrama en `docs/arquitectura-app.md`.
