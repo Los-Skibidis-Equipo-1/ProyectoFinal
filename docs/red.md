@@ -299,3 +299,39 @@ Recrear `vpn-centro` corta la VPN unos segundos para los tres nodos.
 - El certificado es de Let's Encrypt para el nombre público de la VM: el CN y el SAN coinciden. Caddy lo renueva automáticamente.
 - HTTP plano no responde: el NSG no abre el 80 y Caddy solo escucha en 443, así que no hay ningún servicio sin cifrar.
 - Evidencia: `docs/evidencias/c12_app_valida_certificado.txt`.
+
+
+## 11. Si la VPN no conecta: síntoma, diagnóstico y solución (E1)
+
+Esta sección se escribió a partir de lo que ya consta en este documento, en `infra/wireguard/README.md`, en `infra/firewall/` y en las evidencias de `docs/evidencias/` (C9, C11). La columna «Respaldo» dice de dónde sale cada fila. Lo marcado **no probado** es una causa que se deduce de la configuración, pero nadie la ha provocado todavía a propósito; no se presenta como comprobada.
+
+### 11.1 Cómo se ve la VPN cuando está bien
+
+En un nodo: `docker exec seguridad wg show wg0` debe mostrar al centro como peer, con `endpoint` hacia la VM, `allowed ips: 10.10.0.0/24`, `latest handshake` de hace menos de un par de minutos y `persistent keepalive: every 25 seconds`. Un ping al centro (`10.10.0.1`) responde con `ttl=64` y uno a otro nodo con `ttl=63` (un salto por el centro). Ejemplo real: `docs/evidencias/c9_ping_3Zonas.txt`.
+
+### 11.2 Tabla de fallas
+
+| Síntoma | Causas probables | Cómo diagnosticar | Qué hacer | Respaldo |
+|---|---|---|---|---|
+| `wg show` no muestra `latest handshake` (o es de hace más de unos minutos) y el ping a `10.10.0.1` no responde | La VM está **desasignada** (apagada desde el portal o con `az vm deallocate`) | `az vm get-instance-view -g rg-skibidis-proyecto -n vm-skibidis-azure --query "instanceView.statuses[1].displayStatus"` debe decir `VM running` | `az vm start -g rg-skibidis-proyecto -n vm-skibidis-azure` y esperar un minuto | Sección 7 (regla de desasignar). **No probado** como falla de VPN |
+| Igual que arriba, con la VM encendida | El contenedor `vpn-centro` no está arriba, o el módulo `wireguard` no cargó | En la VM: `sudo docker ps` (debe verse `vpn-centro` en `Up`) y `lsmod \| grep wireguard` | `sudo docker compose up -d` en `infra/wireguard/azure`; `vpn-centro` tiene `restart: unless-stopped` y el módulo se carga al arrancar (`/etc/modules-load.d/wireguard.conf`) | Sección 6, «Operación». **No probado** |
+| Igual, desde una red de casa, pero otros nodos sí conectan | La red de esa casa bloquea UDP saliente al 51820 | Desde ese nodo, `nmap -sU -p 51820 skibidis-plantas.chilecentral.cloudapp.azure.com` (desde afuera de la VPN el puerto sale `open\|filtered`: WireGuard no responde sin llave) y comparar con otra red | Probar con otra red (por ejemplo el celular como punto de acceso); el NSG ya permite 51820/udp de cualquier origen (`permitir-wireguard`, prioridad 1020) | Sección 7 (NSG) y sección 9 (escaneo de la VM). **No probado** desde una red que bloquee |
+| `wg show` sin handshake y la VM y el contenedor están bien | El `Endpoint` o la llave pública del centro quedaron mal copiados en el `wg0.conf` del nodo | Comparar `Endpoint` con `skibidis-plantas.chilecentral.cloudapp.azure.com:51820` y la llave pública con la de la sección 6 | Corregir `wg0.conf` y `docker restart seguridad` | Sección 6. **No probado** |
+| Hay handshake con el centro, pero el ping a otro nodo no responde | El nodo destino está apagado o sin handshake; o falta su `[Peer]` con `AllowedIPs = 10.10.0.x/32` en el centro; o el centro perdió `ip_forward` | En la VM: `sudo docker exec vpn-centro wg show` (¿aparece el peer del destino con handshake?); `sudo docker exec vpn-centro sysctl net.ipv4.ip_forward` debe dar `1`; `sudo docker exec vpn-centro nft list ruleset` (los contadores de bloqueo) | Encender el nodo destino; revisar el bloque `[Peer]` en `/etc/skibidis/wg0.conf` y reiniciar `vpn-centro`; el reenvío permitido entre nodos es ping, 5432, 27017 y 22 | Sección 6 (AllowedIPs, `ip_forward`) y sección 9 (ACL de reenvío). **No probado** |
+| `Connection refused` o `filtered` al 5432 o al 27017 de otro nodo | Quien consulta **no está dentro de la VPN**: el firewall de cada nodo solo deja entrar a esos puertos por `wg0` | `docker exec seguridad wg show wg0` en quien consulta; el escaneo desde fuera de la VPN da `5432` y `27017` en `filtered` | Conectar primero el nodo a la VPN; no abrir el puerto en el firewall | Sección 9. **Comprobado** desde fuera de la VPN: `docs/evidencias/c11_escaneos_nodo.txt` y `c11_centro.txt` |
+| El túnel funciona un rato y luego se cae sin que nadie lo toque | El router de la casa cierra el hueco de UDP por inactividad; falta `PersistentKeepalive = 25` | `wg show` debe decir `persistent keepalive: every 25 seconds` | Poner `PersistentKeepalive = 25` en el `[Peer]` del nodo y `docker restart seguridad` | Sección 6 y `docs/evidencias/c9_ping_3Zonas.txt` (con keepalive el handshake se renueva). **No probado** sin keepalive |
+| `docker compose up` en `infra/docker/seguridad` no encuentra `wg0.conf` o `seguridad` arranca sin túnel | No se definió `WG_CONF` y el compose busca `./wg0.conf` | `echo $env:WG_CONF` en PowerShell | `$env:WG_CONF = "$HOME\.wireguard\wg0.conf"` y volver a levantar | `infra/docker/seguridad/compose.yml` y sección 6. **No probado** |
+| No puedes entrar por SSH a la VM | El NSG solo deja el 22/tcp a la IP del administrador (/32) y esa IP cambió | Probar desde otra red; `nmap -p 22` da `filtered` desde una IP no autorizada | Quien administre actualiza la regla `default-allow-ssh` con su IP actual | Sección 7 (NSG). Desde una IP no autorizada se espera `filtered` (sección 9) |
+
+### 11.3 Prueba de una falla provocada a propósito (PENDIENTE, la hace Chris)
+
+El criterio de E1 pide provocar **al menos un fallo a propósito** y comprobar que el diagnóstico y la solución de la tabla funcionan. Nadie lo ha hecho todavía; no se llena con suposiciones. Propuesta, que Chris puede cambiar si prefiere otra: en **su propio nodo**, y avisando antes al equipo porque `pg-nodo` comparte la red de `seguridad`, correr `docker exec seguridad ip link set wg0 down`, comprobar que el ping a `10.10.0.1` deja de responder y que el centro deja de ver el handshake de su nodo (`sudo docker exec vpn-centro wg show` en la VM), y luego recuperarlo con `docker restart seguridad` (documentado en la sección 6) y volver a hacer `wg show` y el ping. Se anota aquí:
+
+| Dato | Valor |
+|---|---|
+| Fecha y hora | PENDIENTE |
+| Quién lo hizo y en qué nodo | PENDIENTE |
+| Qué se provocó, con el comando exacto | PENDIENTE |
+| Qué se vio (ping, `wg show`, handshake) | PENDIENTE |
+| Qué se hizo para recuperarlo y cuánto tardó | PENDIENTE |
+| Evidencia (archivo en `docs/evidencias/`) | PENDIENTE |
