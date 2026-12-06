@@ -24,6 +24,9 @@ class ControladorPlantas extends ChangeNotifier {
   String? _error;
   bool _desechado = false;
 
+  /// Cambia con cada [limpiar]: una carga que empezó antes ya no aplica.
+  int _generacion = 0;
+
   List<Planta> get plantas => _plantas;
   List<Especie> get especies => _especies;
   List<Alerta> get alertas => _alertas;
@@ -58,6 +61,7 @@ class ControladorPlantas extends ChangeNotifier {
   /// Carga (o recarga) todo desde el repositorio.
   Future<void> cargar() async {
     if (_cargando) return;
+    final generacion = _generacion;
     _cargando = true;
     _error = null;
     _avisar();
@@ -65,16 +69,35 @@ class ControladorPlantas extends ChangeNotifier {
       final plantas = await _repositorio.listarPlantas();
       final especies = await _repositorio.listarEspecies();
       final alertas = await _repositorio.listarAlertas();
+      // Si se cerró sesión mientras se cargaba, estos datos ya no son de
+      // nadie: se descartan.
+      if (generacion != _generacion) return;
       _plantas = plantas;
       _especies = especies;
       _alertas = alertas;
       _cargado = true;
     } on ErrorDatos catch (error) {
+      if (generacion != _generacion) return;
       _error = error.mensaje;
     } finally {
-      _cargando = false;
-      _avisar();
+      if (generacion == _generacion) {
+        _cargando = false;
+        _avisar();
+      }
     }
+  }
+
+  /// Borra todo lo cargado (al cerrar sesión): los datos de una persona no se
+  /// quedan en memoria para la siguiente que use el equipo.
+  void limpiar() {
+    _generacion++;
+    _plantas = const [];
+    _especies = const [];
+    _alertas = const [];
+    _cargando = false;
+    _cargado = false;
+    _error = null;
+    _avisar();
   }
 
   Future<Resultado<Planta>> agregar(NuevaPlanta datos) async {
