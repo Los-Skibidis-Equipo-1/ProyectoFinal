@@ -17,6 +17,10 @@ umask 022
 # net.ipv4.ip_forward=1 se activa desde compose.yml (sysctls).
 echo "[vpn] ip_forward = $(cat /proc/sys/net/ipv4/ip_forward)"
 
+# Firewall (C11) antes de levantar la VPN.
+nft -f /etc/nftables/centro.nft
+echo "[vpn] Firewall cargado (bloqueo por omisión y ACL entre nodos)."
+
 wg-quick up wg0
 echo "[vpn] Centro de la VPN arriba:"
 ip -brief address show wg0
