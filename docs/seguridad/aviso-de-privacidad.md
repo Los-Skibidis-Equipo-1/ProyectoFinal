@@ -1,6 +1,6 @@
 # Aviso de privacidad (B20)
 
-Responsable del documento: Andrea Guadalupe Pérez Jiménez · Issue #40 · Borrador generado con IA y **pendiente de revisión y aprobación por Andrea, Alexa y Chris**. Ver `docs/bitacora-ia.md`.
+Responsable del documento: Andrea Guadalupe Pérez Jiménez · Issue #40 · Borrador generado con IA, revisado y aprobado por el equipo. Ver `docs/bitacora-ia.md`.
 
 Este aviso se escribe como si el equipo operara el sistema de verdad, porque así lo exige el ejercicio. Lo que no se sabe todavía está marcado **PENDIENTE** y no se inventa. Los datos de cada campo salen de la sección 6 de `docs/datos/requerimientos.md`.
 
@@ -10,7 +10,8 @@ La ley (art. 15 y 16) pide un aviso **integral** (todo) y uno **simplificado** (
 
 ## Aviso simplificado (lo que se muestra en la pantalla de registro)
 
-> **Quién trata tus datos:** Equipo 01 «Los Skibidis», proyecto académico de la Universidad Autónoma de Aguascalientes. Contacto para tus derechos: **PENDIENTE (correo del equipo)**.
+> **Quién trata tus datos:** Equipo 01 «Los Skibidis», proyecto académico de la Universidad Autónoma de Aguascalientes. Contacto para tus derechos: andreaprz258@gmail.com
+> 
 >
 > **Qué datos recogemos:** nombre, apellidos, correo, contraseña (solo guardamos una huella de ella), estado donde vives, y los datos de tus plantas y cuidados. Las notas que escribas en tus cuidados pueden contener lo que tú decidas poner: **no escribas datos de salud, creencias ni otros datos íntimos**. También guardamos tu dirección IP y tu identificador de cuenta en un registro de seguridad.
 >
@@ -24,7 +25,11 @@ La ley (art. 15 y 16) pide un aviso **integral** (todo) y uno **simplificado** (
 
 ### 1. Identidad y domicilio de quien trata los datos
 
-Equipo 01 «Los Skibidis»: Andrea Guadalupe Pérez Jiménez, Alexa Yalee Sánchez Tejeda y Chris (**PENDIENTE: nombre completo**). Proyecto integrador del 7.º semestre de Ingeniería en Sistemas Computacionales, UAA. Domicilio y correo de contacto: **PENDIENTE** (el equipo debe decidir cuáles poner; no se inventan).
+Equipo 01 «Los Skibidis»: Andrea Guadalupe Pérez Jiménez, Alexa Yalee Sánchez Tejeda y Christopher Orlando Jauregui Rangle. Proyecto integrador del 7.º semestre de Ingeniería en Sistemas Computacionales, UAA. Domicilio y correo de contacto: Lagos de Moreno 217, 12, Colonia Fatima, Aguascalintes, Aguascalientes
+andreaprz258@gamil.com
+alexa05sanchez@gmail.com
+chris.jauran1@gmail.com
+al258776@edu.uaa.mx
 
 ### 2. Datos personales que se tratan
 
@@ -51,7 +56,7 @@ Finalidades **necesarias** (sin ellas el servicio no funciona; no requieren que 
 3. Calcular recordatorios y alertas de riego.
 4. Mantener la seguridad del sistema: detectar intentos repetidos de acceso, abusos y fallas (registro de accesos y auditoría).
 
-Finalidades **que no existen**: no usamos tus datos para publicidad, perfiles comerciales ni los vendemos o cedemos. **PENDIENTE de decidir:** si las gráficas de análisis (B16) se alimentan con tus datos agregados. Si el equipo decide que sí, debe quedar escrito aquí como finalidad y definir si necesita tu consentimiento; hoy no se incluye.
+Finalidades: no usamos tus datos para publicidad, perfiles comerciales ni los vendemos o cedemos. **PENDIENTE de decidir:** si las gráficas de análisis (B16) se alimentan con tus datos agregados. Si el equipo decide que sí, debe quedar escrito aquí como finalidad y definir si necesita tu consentimiento; hoy no se incluye.
 
 ### 4. Con quién se comparten
 
@@ -71,7 +76,7 @@ Al cancelar tu cuenta se aplica el procedimiento de **D-07** (`docs/registro-dec
 
 ### 6. Cómo ejercer tus derechos (acceso, rectificación, cancelación y oposición)
 
-Escríbenos a **PENDIENTE (correo)** con tu nombre, el correo de tu cuenta y qué quieres hacer. Te responderemos en un máximo de 20 días hábiles y, si procede, lo haremos efectivo en los 15 días hábiles siguientes (art. 31).
+Escríbenos a andreaprz258@gmail.com con tu nombre, el correo de tu cuenta y qué quieres hacer. Te responderemos en un máximo de 20 días hábiles y, si procede, lo haremos efectivo en los 15 días hábiles siguientes (art. 31).
 
 **Hoy la aplicación no tiene una opción para dar de baja la cuenta**: lo haría una persona del equipo con el procedimiento de D-07. Eso debe decirse con claridad hasta que exista la opción en la app.
 
@@ -91,7 +96,7 @@ Si una vulneración afectara de forma significativa tus derechos patrimoniales o
 
 ### 10. Menores de edad
 
-La ley no trae una regla específica sobre menores (solo las generales de consentimiento). **PENDIENTE de decidir:** si el servicio se declara solo para mayores de 18 años y si la app lo pregunta. Hoy no se verifica la edad.
+La ley no trae una regla específica sobre menores (solo las generales de consentimiento). Decidimos que la aplicacion no tiene restricciones de edad al no contar con interaccion entre usuarios, cosa que podria poner en peligro a los menores si fuera el caso. únicamente se pide la supervisión y permiso de un adulto si son meenores de 13 años.
 
 ## Qué falta para poder publicarlo
 
