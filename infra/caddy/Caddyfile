@@ -1,0 +1,45 @@
+# C12 - Proxy inverso HTTPS (Caddy) en la VM de Azure.
+# Comparte la red de vpn-centro: escucha en 443 y le pasa /api/* a la API en 127.0.0.1:8000.
+#
+# Certificado: Caddy lo pide y lo renueva solo para el nombre público de la VM.
+#   - Autoridad: Let's Encrypt; si falla (por ejemplo, por el límite de certificados
+#     del dominio compartido cloudapp.azure.com), Caddy intenta con ZeroSSL.
+#   - El puerto 80 está cerrado en el NSG, así que la validación se hace por el 443
+#     (desafío TLS-ALPN-01).
+
+{
+	# Correo para la cuenta ACME (avisos de vencimiento). Viene de /etc/skibidis/proxy.env.
+	email {$ACME_EMAIL}
+
+	servers {
+		# Solo HTTP/1.1 y HTTP/2 sobre TCP: el 443/udp (HTTP/3) no está abierto en el NSG.
+		protocols h1 h2
+	}
+}
+
+skibidis-plantas.chilecentral.cloudapp.azure.com {
+	# API: https://<dominio>/api/...  (Caddy quita el /api antes de pasarla)
+	handle_path /api/* {
+		reverse_proxy 127.0.0.1:8000
+	}
+
+	# Web de Flutter: se publicará aquí en C15. Mientras, un aviso.
+	handle {
+		respond "Sistema de cuidado de plantas - Los Skibidis. La web se publica en C15; la API vive en /api." 200
+	}
+
+	# Cabeceras de seguridad para todas las respuestas.
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+
+	# Bitácora de accesos del proxy (docker logs proxy-https).
+	log {
+		output stdout
+		format json
+	}
+}
