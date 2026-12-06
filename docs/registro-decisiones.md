@@ -441,3 +441,66 @@ D-01 pide revisar el diseño de regiones si algún nodo pasa de **40 %** de la c
 - Las acciones devuelven `Resultado` (`Exito` o `Fallo`, clase `sealed`): las pantallas no manejan excepciones.
 - `test/arquitectura_test.dart` hace cumplir las reglas de dependencias entre capas en el CI.
 - Detalle y diagrama en `docs/arquitectura-app.md`.
+## D-07: Qué pasa cuando una persona cancela su cuenta (B20)
+
+Estado: **decidido por Andrea** (bloqueo de 30 días y luego supresión con depuración de la auditoría); **falta que Alexa lo confirme** (la auditoría y los respaldos son suyos) y que se apruebe en el pull request. Borrador generado con IA. Ver `docs/datos/requerimientos.md`, sección 6, y `docs/seguridad/aviso-de-privacidad.md`.
+
+### 1. Contexto
+
+La LFPDPPP (DOF 2025-03-20) da a la persona el derecho de pedir la **cancelación** de sus datos. La ley no manda borrar de inmediato: primero se **bloquea** (se conservan solo para determinar responsabilidades, sin tratarlos) y, al cumplirse el plazo, se **suprime** (arts. 10 y 24, a confirmar en el PDF oficial). Hay excepciones en que no procede cancelar (art. 25), por ejemplo datos necesarios para cumplir un contrato u obligación legal. El responsable tiene 20 días hábiles para contestar y 15 para ejecutar (art. 31).
+
+### 2. Qué hace el sistema hoy (comprobado en el código)
+
+| Hecho | Dónde |
+|---|---|
+| **No existe una ruta para dar de baja la cuenta.** Hay `borrar_usuario` en la capa de datos, pero ningún servicio ni ruta lo llama. Solo existe `PATCH /admin/regiones/{region_id}/usuarios/{usuario_id}` para activar o desactivar | `api/plantas/datos/repositorio.py`, `docs/openapi.json` |
+| Borrar un usuario borra en cascada sus plantas, sensores, cuidados y alertas (`ON DELETE CASCADE`) | `db/01_esquema.sql` |
+| El correo en el directorio global es solo un HMAC. Para liberarlo se usa `liberar_correo`, que hoy solo se llama al deshacer un registro fallido | `api/plantas/servicios/cuentas.py` |
+| **La auditoría conserva copia de lo borrado**: al borrar un usuario, el disparador guarda en `datos_anteriores` su nombre, apellidos, correo **en claro**, estado y rol (sin `password_hash`). Lo mismo con cada planta borrada (incluye la descripción de su ubicación). No se audita `cuidado` | `db/05_triggers.sql` |
+| `auditoria` es local en cada nodo (no se replica) y no tiene plazo de borrado | `docs/datos/requerimientos.md` |
+| Las **lecturas de MongoDB** de sus sensores siguen ahí hasta que vence el TTL (90 días por defecto) | `db/lab/iniciar_lab.ps1`, `docs/datos/lecturas-mongodb.md` |
+| Los **respaldos cifrados** (A17) guardan una copia completa del nodo, así que contienen a la persona aunque ya la hayas borrado. Tampoco hay plazo de rotación de respaldos documentado | `db/respaldo/README.md` |
+| La **bitácora de accesos** guarda IP, `usuario_id` y la huella del correo hasta que la rotación (5 × 5 MiB) la reemplaza | `docs/seguridad/bitacora-accesos.md` |
+
+### 3. Alternativas
+
+**A. Borrado total inmediato (lo que haría hoy el esquema).** Una sola operación en cascada.
+
+- A favor: es lo más simple y lo que la persona espera.
+- En contra: **no cumple lo que promete**: el correo en claro y el nombre quedan en `auditoria`, y la persona sigue en los respaldos. No hay un periodo de bloqueo (la ley lo contempla) ni forma de arrepentirse. Si alguien pide la baja por error, se pierde todo.
+
+**B. Anonimizar en lugar de borrar.** Se conservan las filas pero con datos que no identifican (`nombre = 'Cuenta eliminada'`, correo de relleno, notas vacías).
+
+- A favor: se conservan las estadísticas del sistema (B16) y la integridad de las plantas y alertas.
+- En contra: hay que **garantizar** que de verdad no se pueda re-identificar (el `usuario_id`, las fechas y la ubicación aproximada siguen ahí, y combinadas pueden identificar). La auditoría y los respaldos siguen teniendo los datos originales. Es más trabajo y más fácil de hacer mal.
+
+**C. Bloqueo y supresión diferida (propuesta).** Dos pasos:
+
+1. **Al pedir la baja:** la cuenta se **desactiva** (`activo = false`, que ya existe) y deja de poder iniciar sesión; se anota la fecha de la solicitud. **Ojo:** el token no se revoca (D-03), así que quien ya tenía uno puede seguir usando las rutas que no son de administración hasta 7 días; si eso no es aceptable, hay que revisar la cuenta en cada petición o acortar la vida del token. Durante un plazo corto (propuesta: 30 días) los datos solo se conservan, sin usarse, y la persona puede arrepentirse.
+2. **Al vencer el plazo:** se ejecuta el borrado en cascada, se libera el correo en el directorio y, **en el mismo procedimiento, se depura la auditoría**: en las filas de `auditoria` de ese `usuario_id` y de sus plantas se vacían `datos_anteriores` y `datos_nuevos`, pero se conservan `tabla`, `operacion`, `registro_id` y `fecha_hora` (queda constancia de que hubo un cambio sin guardar a quién pertenecía el dato). Las lecturas de MongoDB vencen por su TTL. Los respaldos anteriores se descartan por su propia rotación (hay que fijar el plazo, ver abajo).
+
+- A favor: es lo más cercano a lo que pide la ley (bloqueo y luego supresión), da margen para arrepentirse, y deja la auditoría sin datos personales sin perder la evidencia de que hubo cambios.
+- En contra: necesita código nuevo (la ruta o el procedimiento administrativo), un privilegio para modificar `auditoria` (hoy el servicio no puede modificarla; Alexa debe confirmar qué rol podría hacerlo) y un plazo de rotación de respaldos que hoy no existe.
+
+### 4. Decisión
+
+Se adopta **C**, con estos valores:
+
+- **Plazo de bloqueo: 30 días** (decide Andrea). Es corto porque el sistema no tiene contratos ni obligaciones legales que obliguen a conservar más; si cambia, se cambia aquí y en el aviso.
+- **Respaldos (propuesta; decide Alexa, dueña de A17).** Hoy A17 no fija cada cuánto se respalda ni cuántos respaldos se guardan. El tiempo máximo que una persona ya borrada sigue en un respaldo es **cada cuánto se respalda × cuántos respaldos se conservan**. Propuesta: un respaldo por semana y conservar los últimos 4 (unas 4 semanas). Así, como máximo unos 58 días después de pedir la baja (30 de bloqueo y 28 de rotación) la persona ya no está en ningún respaldo. Cualquier otro valor sirve, pero el aviso debe decir cuál es.
+- **Registro de bajas.** Si algún día se restaura un respaldo anterior a una baja, la persona reaparecería. Para evitarlo se guarda una lista mínima de bajas (solo `usuario_id` y fecha de supresión, sin nombre ni correo) y, después de cualquier restauración, se vuelven a aplicar. Es lo único que se conserva de la persona y solo sirve para eso (**PENDIENTE de acordar con Alexa dónde vive**).
+- **Depuración de la auditoría:** la hace una función `SECURITY DEFINER` con nombre propio y sin parámetros libres, como el resto del esquema (**PENDIENTE de diseñar por Alexa**).
+
+### 5. Lo que no se hace en B20
+
+B20 es de documentación. **No se escribió código**. Para que esto sea real hace falta abrir issues nuevos:
+
+1. Una opción de baja de cuenta en la API (o, mientras no exista, un procedimiento administrativo documentado paso a paso) y en la app (Chris).
+2. La depuración de `auditoria` (Alexa).
+3. El plazo de rotación de respaldos (Alexa).
+
+Mientras no existan, el aviso de privacidad dice con claridad que la baja la hace una persona del equipo.
+
+### 6. Qué queda abierto
+
+La parte técnica (cómo borrar) tiene respuesta. Lo que **falta que confirme Alexa** es la política de respaldos (cada cuánto y cuántos), dónde vive el registro de bajas y el diseño de la función que depura la auditoría.
