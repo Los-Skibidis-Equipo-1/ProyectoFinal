@@ -166,18 +166,28 @@ Cuando se active el plan B, **antes** de la evaluación (o al empezar, si pasa e
 
 El texto lo escribe y firma quien lo envía; no lleva contraseñas, tokens ni direcciones de las casas del equipo.
 
-### 8.6 Registro de la prueba del plan B (PENDIENTE)
+### 8.6 Registro de la prueba del plan B
 
-El criterio de E3 pide **probarlo una vez** levantando el sistema fuera de Azure. Se llena después de hacerlo, con la computadora de otra persona distinta de quien escribió estos pasos y siguiéndolos al pie de la letra:
+El criterio de E3 pide **probarlo una vez** levantando el sistema fuera de Azure. Lo probó una persona distinta de quien escribió estos pasos, siguiéndolos en orden:
 
 | Dato | Valor |
 |---|---|
-| Fecha y hora | PENDIENTE |
-| Quién lo probó y en qué computadora | PENDIENTE |
-| ¿Respondió `/salud`? | PENDIENTE |
-| ¿Se pudo iniciar sesión con un usuario de prueba desde la app o con `Invoke-RestMethod`? | PENDIENTE |
-| Tiempo total desde el `git pull` | PENDIENTE |
-| Pasos que no funcionaron como están escritos | PENDIENTE |
+| Fecha y hora | 2026-12-06, de 13:04 (`git pull`) a 13:22 |
+| Quién lo probó y en qué computadora | Alexa, en su computadora (Windows con Docker Desktop), sin Azure ni VPN: los 3 nodos de `db/lab/` y la API en la misma máquina |
+| ¿Respondió `/salud`? | Sí, `{"estado":"ok"}`, después de corregir los puntos 1 a 3 de abajo |
+| ¿Se pudo iniciar sesión con un usuario de prueba desde la app o con `Invoke-RestMethod`? | Sí, con `Invoke-RestMethod`: `POST /registro` creó la cuenta «Prueba Plan B» (región 1), `POST /sesion` devolvió el token y `GET /yo` devolvió el perfil. No se probó desde la app |
+| Tiempo total desde el `git pull` | 18 minutos (incluye los ~8 minutos de `iniciar_lab.ps1 -Datos` y el tiempo de encontrar los problemas de abajo) |
+| Pasos que no funcionaron como están escritos | Ver la lista de abajo |
+
+**Lo que no funcionó a la primera:**
+
+1. **Paso 1, un `.env` que ya existía pero estaba viejo.** Como ya había `.env`, no se copió de `.env.example`, pero le faltaban `NODO_*_HOST`, `MONGO_*_HOST` y `DISPOSITIVO_HMAC_KEY`, y `JWT_SECRET` tenía el valor de ejemplo. Con eso la API queda en `Restarting` (`Configuración inválida en JWT_SECRET: sigue con el valor de ejemplo`). **Antes del paso 3 hay que comparar el `.env` propio con `.env.example`**, no solo crearlo si no existe.
+2. **Paso 3, cambiar el `.env` después de levantar la API no basta.** El contenedor conserva los valores con los que se creó. Hay que recrearlo: `docker compose -f docker-compose.yml -f docker-compose.laboratorio.yml up -d --force-recreate`.
+3. **Usar una terminal nueva.** Si en esa terminal ya se habían cargado las variables del `.env` (por ejemplo, con las «ayudas» del guion de A12, `docs/evidencias/a12_guion.md`), Docker Compose usa esos valores viejos antes que los del archivo, porque las variables de la terminal tienen prioridad. Se resolvió cerrando la terminal («Kill Terminal») y abriendo otra.
+4. **El contenedor se llama `plantas-api`, no `api`.** Para revisar el error: `docker logs --tail 30 plantas-api`.
+5. **`/salud` tarda unos 30 segundos en responder** después de levantar la API (estado `health: starting`). Antes de eso, `Invoke-RestMethod` dice «The underlying connection was closed». Hay que esperar y repetir.
+
+**No se probó:** el paso 5 (la web y el proxy HTTPS; el propio paso dice que está sin probar) ni el paso 6 (la app en un celular, que expone la API a la red local).
 
 
 9. Firewall, NAT y ACL (C11)
