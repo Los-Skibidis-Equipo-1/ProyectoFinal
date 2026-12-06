@@ -62,14 +62,14 @@ class ClienteApi {
       final enviada = await _cliente.send(solicitud).timeout(tiempoLimite);
       respuesta = await http.Response.fromStream(enviada).timeout(tiempoLimite);
     } on TimeoutException {
-      throw const ErrorDatos(tiempoAgotado);
+      throw const ErrorDatos(tiempoAgotado, temporal: true);
     } on http.ClientException {
       // Sin red, servidor apagado, DNS que no resuelve, CORS en la web...
-      throw const ErrorDatos(sinConexion);
+      throw const ErrorDatos(sinConexion, temporal: true);
     } on Exception {
       // Otros problemas de red que no llegan como ClientException (por
       // ejemplo, un certificado TLS inválido en Windows o Android).
-      throw const ErrorDatos(sinConexion);
+      throw const ErrorDatos(sinConexion, temporal: true);
     }
 
     final codigo = respuesta.statusCode;
@@ -77,7 +77,11 @@ class ClienteApi {
       if (respuesta.body.isEmpty) return null;
       return _decodificar(respuesta);
     }
-    throw ErrorDatos(_mensajeDeError(respuesta, conToken: t != null));
+    throw ErrorDatos(
+      _mensajeDeError(respuesta, conToken: t != null),
+      // 5xx: el servidor o un nodo no está disponible por ahora.
+      temporal: codigo >= 500,
+    );
   }
 
   Object? _decodificar(http.Response respuesta) {

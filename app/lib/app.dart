@@ -1,9 +1,14 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:plantas_app/config.dart';
 import 'package:plantas_app/datos/api/cliente_api.dart';
 import 'package:plantas_app/datos/api/repositorio_plantas_api.dart';
 import 'package:plantas_app/datos/api/repositorio_sesion_api.dart';
+import 'package:plantas_app/datos/local/almacen_local.dart';
+import 'package:plantas_app/datos/local/almacen_preferencias.dart';
+import 'package:plantas_app/datos/local/almacen_sesion.dart';
+import 'package:plantas_app/datos/local/almacen_sqlite.dart';
 import 'package:plantas_app/datos/repositorio_plantas.dart';
 import 'package:plantas_app/datos/repositorio_plantas_memoria.dart';
 import 'package:plantas_app/datos/repositorio_sesion.dart';
@@ -19,6 +24,11 @@ import 'package:plantas_app/ui/rutas.dart';
 /// - con `API_URL` configurado (`--dart-define-from-file=config/...json`),
 ///   usa los repositorios de la API;
 /// - sin configuración, usa los de memoria (modo demo y pruebas).
+///
+/// Con API, además guarda en el dispositivo la sesión y lo último que llegó,
+/// para abrir sin conexión (C14):
+/// - Android (y iOS): SQLite;
+/// - web y escritorio: `shared_preferences` (la alternativa).
 ///
 /// El resto de la app solo ve las interfaces y los controladores.
 class AppPlantas extends StatefulWidget {
@@ -55,7 +65,12 @@ class _AppPlantasState extends State<AppPlantas> {
   late final ControladorSesion _sesion =
       widget.sesion ?? ControladorSesion(_repositorioSesion());
   late final ControladorPlantas _plantas =
-      widget.plantas ?? ControladorPlantas(_repositorioPlantas());
+      widget.plantas ??
+      ControladorPlantas(
+        _repositorioPlantas(),
+        almacen: _almacenLocal(),
+        usuarioActual: () => _sesion.correo,
+      );
   late final GoRouter _router = crearRouter(
     _sesion,
     ubicacionInicial: widget.ubicacionInicial,
@@ -63,7 +78,19 @@ class _AppPlantasState extends State<AppPlantas> {
 
   RepositorioSesion _repositorioSesion() {
     final api = _api;
-    return api == null ? RepositorioSesionMemoria() : RepositorioSesionApi(api);
+    return api == null
+        ? RepositorioSesionMemoria()
+        : RepositorioSesionApi(api, almacen: AlmacenSesionPreferencias());
+  }
+
+  /// En modo demo no hace falta: los datos de memoria nunca fallan.
+  AlmacenLocal? _almacenLocal() {
+    if (_api == null) return null;
+    final movil =
+        !kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.android ||
+            defaultTargetPlatform == TargetPlatform.iOS);
+    return movil ? AlmacenSqlite() : AlmacenPreferencias();
   }
 
   RepositorioPlantas _repositorioPlantas() {
@@ -80,6 +107,10 @@ class _AppPlantasState extends State<AppPlantas> {
     super.initState();
     _sesion.addListener(_alCambiarSesion);
     _alCambiarSesion();
+    // Si la sesión la creó la app (no una prueba), se intenta recuperar la
+    // guardada. Al lograrlo, _alCambiarSesion carga los datos (o los
+    // guardados, si no hay red).
+    if (widget.sesion == null) _sesion.restaurar();
   }
 
   /// Los datos se cargan al iniciar sesión (la API pide el token) y se borran
