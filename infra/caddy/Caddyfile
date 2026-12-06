@@ -32,11 +32,11 @@ skibidis-plantas.chilecentral.cloudapp.azure.com {
 	handle {
 		root * /srv/web/actual
 
-		# Estos archivos dicen qué versión cargar: sin caché, para que una
-		# versión nueva se vea al recargar. El resto lleva su huella en el nombre
-		# o lo controla el service worker de Flutter.
-		@sin_cache path / /index.html /flutter_bootstrap.js /flutter_service_worker.js /version.json /manifest.json
-		header @sin_cache Cache-Control "no-cache"
+		# Toda la web con "no-cache": el navegador puede guardar los archivos,
+		# pero pregunta antes de usarlos (con el Etag, si no cambiaron recibe un
+		# 304 sin volver a descargarlos). Así una versión nueva se ve al recargar,
+		# también al entrar directo a una ruta de la app como /plantas/3.
+		header Cache-Control "no-cache"
 
 		# La app maneja sus propias rutas (/plantas/3, /alertas...): si no existe
 		# el archivo, se entrega index.html y go_router decide.
