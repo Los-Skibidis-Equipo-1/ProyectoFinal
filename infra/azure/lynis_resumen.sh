@@ -6,7 +6,7 @@
 #   sudo bash infra/azure/lynis_resumen.sh despues   # DESPUÉS del hardening
 #
 # Deja ~/c17_lynis_<etapa>.txt con el índice de hardening, las advertencias y
-# las sugerencias. El reporte completo de Lynis (/var/log/lynis-report.dat)
+# las sugerencias. El reporte completo de Lynis (/var/log/lynis-report-*.dat)
 # NO se sube al repo: trae datos de la máquina (IP, usuarios, paquetes).
 set -euo pipefail
 
@@ -24,10 +24,22 @@ command -v lynis >/dev/null || { apt-get update -qq; apt-get install -y -qq lyni
 
 usuario="${SUDO_USER:-root}"
 destino="$(getent passwd "$usuario" | cut -d: -f6)/c17_lynis_${etapa}.txt"
-reporte=/var/log/lynis-report.dat
+reporte="/var/log/lynis-report-${etapa}.dat"
+bitacora="/var/log/lynis-${etapa}.log"
+salida="/var/log/lynis-${etapa}-salida.txt"
+rm -f "$reporte"
 
-echo "Corriendo Lynis (tarda 1 o 2 minutos)..."
-lynis audit system --quiet --no-colors >/dev/null 2>&1 || true
+echo "Corriendo Lynis $(lynis show version 2>/dev/null) (tarda 1 o 2 minutos)..."
+# Se guarda la salida en un archivo: si Lynis falla, se muestra el error en
+# vez de seguir con un resumen vacío.
+lynis audit system --no-colors --quick \
+  --report-file "$reporte" --log-file "$bitacora" >"$salida" 2>&1 || true
+
+if [[ ! -s "$reporte" ]]; then
+  echo "ERROR: Lynis no generó el reporte ($reporte). Últimas líneas:" >&2
+  tail -n 25 "$salida" >&2
+  exit 1
+fi
 
 # Tapa toda IP que no sea de la VPN, local o de documentación.
 ocultar() {
