@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:plantas_app/ui/comunes/formato.dart';
 import 'package:plantas_app/dominio/planta.dart';
+import 'package:plantas_app/ui/tema.dart';
 
 /// Sección de humedad del detalle: indicador de hidratación, gráfica y
 /// alertas de humedad.
@@ -93,18 +94,21 @@ class _Aviso extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colores = Theme.of(context).colorScheme;
+    final estados = ColoresEstado.de(context);
     final ultima = planta.fechaUltimaLectura;
 
-    final (icono, fondo, texto) = switch (estado) {
+    final (icono, fondo, textoColor, texto) = switch (estado) {
       EstadoSensor.sinSensor => (
         Icons.sensors_off,
         colores.surfaceContainerHighest,
+        colores.onSurfaceVariant,
         'Esta planta no tiene sensor de humedad. Puedes usar todo lo demás: '
             'riego, cuidados y recordatorios.',
       ),
       EstadoSensor.sinLecturasRecientes => (
         Icons.warning_amber,
-        colores.errorContainer,
+        estados.atencionFondo,
+        estados.atencionTexto,
         ultima == null
             ? 'El sensor no responde: todavía no ha enviado lecturas.'
             : 'El sensor no responde: la última lectura fue '
@@ -112,7 +116,8 @@ class _Aviso extends StatelessWidget {
       ),
       EstadoSensor.conDatos => (
         Icons.sensors,
-        colores.primaryContainer,
+        estados.optimoFondo,
+        estados.optimoTexto,
         'Sensor activo. Última lectura ${haceCuanto(ultima!, ahora)}.',
       ),
     };
@@ -126,11 +131,13 @@ class _Aviso extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icono),
+          Icon(icono, color: textoColor),
           const SizedBox(width: 12),
           // Expanded: el texto largo se acomoda en varias líneas en lugar de
           // desbordar a la derecha en un teléfono angosto.
-          Expanded(child: Text(texto)),
+          Expanded(
+            child: Text(texto, style: TextStyle(color: textoColor)),
+          ),
         ],
       ),
     );
@@ -154,7 +161,11 @@ class _IndicadorHidratacion extends StatelessWidget {
     final valor = humedad;
     final rango = especie;
 
+    final estados = ColoresEstado.de(context);
     String texto;
+    // Color de la barra: verde si está en el rango ideal, coral si está
+    // seca o encharcada; sin rango conocido, el color normal del tema.
+    Color? colorBarra;
     if (!habilitado || valor == null) {
       texto = 'Hidratación: sin dato';
     } else {
@@ -168,6 +179,9 @@ class _IndicadorHidratacion extends StatelessWidget {
           Hidratacion.ideal => 'Ideal',
           Hidratacion.encharcada => 'Encharcada',
         };
+        colorBarra = hidratacion == Hidratacion.ideal
+            ? estados.optimo
+            : estados.critico;
         texto =
             'Humedad: ${valor.round()} % · $estado '
             '(ideal ${rango.humedadIdealMin!.round()}–'
@@ -185,6 +199,7 @@ class _IndicadorHidratacion extends StatelessWidget {
           const SizedBox(height: 8),
           LinearProgressIndicator(
             value: habilitado && valor != null ? valor / 100 : 0,
+            color: colorBarra,
             minHeight: 8,
             borderRadius: BorderRadius.circular(4),
           ),

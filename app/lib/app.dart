@@ -16,6 +16,7 @@ import 'package:plantas_app/datos/repositorio_sesion_memoria.dart';
 import 'package:plantas_app/ui/estado/controlador_plantas.dart';
 import 'package:plantas_app/ui/estado/controlador_sesion.dart';
 import 'package:plantas_app/ui/rutas.dart';
+import 'package:plantas_app/ui/tema.dart';
 
 /// Widget raíz de la app.
 ///
@@ -144,11 +145,8 @@ class _AppPlantasState extends State<AppPlantas> {
         child: MaterialApp.router(
           title: 'Plantas - Los Skibidis',
           debugShowCheckedModeBanner: false,
-          theme: ThemeData(colorSchemeSeed: Colors.green),
-          darkTheme: ThemeData(
-            colorSchemeSeed: Colors.green,
-            brightness: Brightness.dark,
-          ),
+          theme: temaClaro(),
+          darkTheme: temaOscuro(),
           routerConfig: _router,
         ),
       ),

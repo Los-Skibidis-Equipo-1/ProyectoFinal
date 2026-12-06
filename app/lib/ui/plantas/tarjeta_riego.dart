@@ -5,6 +5,7 @@ import 'package:plantas_app/dominio/riego.dart';
 import 'package:plantas_app/ui/comunes/formato.dart';
 import 'package:plantas_app/ui/estado/controlador_plantas.dart';
 import 'package:plantas_app/ui/plantas/dialogo_riego.dart';
+import 'package:plantas_app/ui/tema.dart';
 
 /// Sección de riego del detalle: último riego, próximo riego y el botón para
 /// registrar uno. Funciona igual con o sin sensor.
@@ -78,10 +79,10 @@ class _TarjetaRiegoState extends State<TarjetaRiego> {
       final dias = diasParaRiego(proximo, widget.ahora);
       if (dias < 0) {
         textoProximo = dias == -1 ? 'Atrasado 1 día' : 'Atrasado ${-dias} días';
-        colorProximo = tema.colorScheme.error;
+        colorProximo = ColoresEstado.de(context).critico;
       } else if (dias == 0) {
         textoProximo = 'Hoy';
-        colorProximo = tema.colorScheme.primary;
+        colorProximo = ColoresEstado.de(context).atencion;
       } else {
         textoProximo =
             '${dias == 1 ? 'Mañana' : 'En $dias días'} '

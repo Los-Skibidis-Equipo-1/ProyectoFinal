@@ -63,15 +63,22 @@ class PantallaPerfil extends StatelessWidget {
                     leading: const CircleAvatar(
                       child: Icon(Icons.account_circle),
                     ),
+                    // Si la API mandó el nombre, va como título y el correo
+                    // abajo; si no, solo el correo.
                     title: Text(
-                      sesion.correo ?? 'Usuario de prueba',
+                      sesion.usuario?.nombre ??
+                          sesion.correo ??
+                          'Usuario de prueba',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    subtitle: const Text(
-                      'Sesión simulada. Tu nombre y tu región llegan con la '
-                      'conexión a la API.',
-                    ),
+                    subtitle: sesion.usuario?.nombre == null
+                        ? const Text('Sesión iniciada')
+                        : Text(
+                            sesion.correo ?? '',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                   ),
                 ),
                 const SizedBox(height: 8),

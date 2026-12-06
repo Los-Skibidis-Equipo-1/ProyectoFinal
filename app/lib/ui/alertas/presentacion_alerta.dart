@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:plantas_app/dominio/alerta.dart';
+import 'package:plantas_app/ui/tema.dart';
 
 /// Cómo se MUESTRA cada tipo de alerta (título, ícono y texto por defecto).
 ///
@@ -10,6 +11,7 @@ class PresentacionAlerta {
     required this.titulo,
     required this.icono,
     required this.descripcion,
+    this.nivel = NivelEstado.atencion,
   });
 
   final String titulo;
@@ -17,6 +19,11 @@ class PresentacionAlerta {
 
   /// Texto que se muestra si la alerta no trae su propio mensaje.
   final String descripcion;
+
+  /// Qué tan urgente es (decide su color mientras está pendiente). La
+  /// humedad fuera de rango daña la planta, así que es crítica; el riego que
+  /// toca y la temperatura piden atención.
+  final NivelEstado nivel;
 }
 
 const _presentaciones = <String, PresentacionAlerta>{
@@ -24,11 +31,13 @@ const _presentaciones = <String, PresentacionAlerta>{
     titulo: 'Humedad baja',
     icono: Icons.water_drop_outlined,
     descripcion: 'La humedad está por debajo del rango ideal.',
+    nivel: NivelEstado.critico,
   ),
   TiposAlerta.humedadAlta: PresentacionAlerta(
     titulo: 'Humedad alta',
     icono: Icons.waves,
     descripcion: 'La humedad está por encima del rango ideal.',
+    nivel: NivelEstado.critico,
   ),
   TiposAlerta.temperatura: PresentacionAlerta(
     titulo: 'Temperatura fuera de rango',
