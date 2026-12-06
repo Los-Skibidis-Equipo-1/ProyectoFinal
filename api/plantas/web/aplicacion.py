@@ -115,10 +115,14 @@ async def _cabeceras_de_seguridad(
     peticion: Request, siguiente: Callable[[Request], Awaitable[Response]]
 ) -> Response:
     """Cabeceras que endurecen toda respuesta: nada se guarda en caché (hay
-    datos personales y tokens) y el navegador no adivina el tipo."""
+    datos personales y tokens), el navegador no adivina el tipo y ningún
+    otro sitio puede incrustar los recursos de la API (B19, ZAP 90004). Las
+    peticiones CORS de la app web no se afectan: esa cabecera solo frena los
+    usos sin CORS, como ``<img>`` o ``<script>`` de otro origen."""
     respuesta = await siguiente(peticion)
     respuesta.headers.setdefault("Cache-Control", "no-store")
     respuesta.headers.setdefault("X-Content-Type-Options", "nosniff")
+    respuesta.headers.setdefault("Cross-Origin-Resource-Policy", "same-origin")
     return respuesta
 
 

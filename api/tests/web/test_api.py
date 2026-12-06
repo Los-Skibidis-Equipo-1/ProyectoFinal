@@ -117,6 +117,9 @@ def test_toda_respuesta_lleva_las_cabeceras_de_seguridad(cliente):
     for respuesta in (cliente.get("/salud"), cliente.get("/plantas")):
         assert respuesta.headers["cache-control"] == "no-store"
         assert respuesta.headers["x-content-type-options"] == "nosniff"
+        assert (
+            respuesta.headers["cross-origin-resource-policy"] == "same-origin"
+        )
 
 
 # --- autenticación -----------------------------------------------------------

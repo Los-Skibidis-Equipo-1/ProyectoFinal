@@ -1,11 +1,11 @@
 # Informe de hackeo ético (B19)
 
-Estado: **ronda 1 hecha; ronda 2 pendiente.** Este documento se llena en dos
-rondas. La ronda 1 (revisión dirigida del código con pruebas automáticas) ya
-tiene resultados. La ronda 2 (nmap y OWASP ZAP contra el sistema desplegado,
-incluida la VM de Azure) la corre Andrea cuando estén listos C11 (firewall),
-C12 (proxy) y B21 (despliegue). Lo que no se ha ejecutado está marcado como
-**PENDIENTE**; no se inventan resultados.
+Estado: **ronda 1 hecha; ronda 2 hecha en el laboratorio; la ronda 2 contra la
+VM de Azure sigue PENDIENTE** (necesita la autorización por escrito de Chris y
+que la API esté desplegada allí). Este documento se llena en rondas. La ronda 1
+fue una revisión dirigida del código con pruebas automáticas. La ronda 2 usa
+nmap y OWASP ZAP contra el sistema corriendo. Lo que no se ha ejecutado está
+marcado como **PENDIENTE**; no se inventan resultados.
 
 ## 1. Alcance y autorización
 
@@ -51,8 +51,8 @@ y confirmar que sigue vigente antes de la ronda 2**). En resumen:
 | Herramienta | Para qué | Versión usada |
 |---|---|---|
 | `pytest` (suite de la API) | Ronda 1: ataques de código repetibles | 9.1.1 |
-| nmap | Ronda 2: puertos y servicios abiertos | PENDIENTE (anotar con `nmap --version`) |
-| OWASP ZAP (imagen `ghcr.io/zaproxy/zaproxy:stable`) | Ronda 2: pruebas de la API y de la web | PENDIENTE (anotar la versión que imprima) |
+| nmap | Ronda 2: puertos y servicios abiertos | 7.93 (paquete de Debian 12, dentro de un contenedor `debian:12-slim`) |
+| OWASP ZAP (imagen `ghcr.io/zaproxy/zaproxy:stable`) | Ronda 2: pruebas de la API y de la web | Digest `sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c` (descargada el 2026-12-05; ZAP no imprimió su versión, pero su regla «ZAP is Out of Date» pasó) |
 
 ## 3. Ronda 1: revisión dirigida con pruebas automáticas
 
@@ -121,36 +121,41 @@ endurecimiento).
      como mejora posible subir el mínimo o rechazar contraseñas comunes; se
      revisa en la ronda 2.
 
-### Hallazgos de la ronda 2 (PENDIENTE)
+### Hallazgos de la ronda 2
 
 | ID | Dónde | Descripción | Severidad | Estado | Corrección y evidencia |
 |---|---|---|---|---|---|
-| F-02 | | | | | |
+| F-02 | Todas las respuestas de la API (ZAP 90004, vistas en `/salud` y `/openapi.json`) | Faltaba la cabecera `Cross-Origin-Resource-Policy`: otro sitio podía incrustar recursos de la API con `<img>` o `<script>` sin CORS | Baja | **Corregido** | `_cabeceras_de_seguridad` en `api/plantas/web/aplicacion.py` ahora agrega `Cross-Origin-Resource-Policy: same-origin`; prueba `test_toda_respuesta_lleva_las_cabeceras_de_seguridad`. Las peticiones CORS de la app web no cambian (esa cabecera solo frena los usos sin CORS). Falta repetir ZAP con la corrección (sección 5.3) |
 
-## 5. Ronda 2: nmap y ZAP (PENDIENTE; la corre Andrea)
+Observaciones que no son hallazgos:
 
-Condiciones para empezar: C11 (firewall), C12 (proxy) y B21 desplegados en la
-VM de Azure, y la API del laboratorio arriba. Antes de empezar, anotar fecha,
-hora y la IP de la VM de Azure en la tabla de abajo.
+- **`server: uvicorn`.** La API dice qué servidor es, sin versión. ZAP (regla 10036) no lo marca. Quitarla es un solo parámetro del arranque (`--no-server-header`) en el `CMD` del `Dockerfile`, que es de Chris (C12); se le propone y no se cambia aquí. Riesgo bajo, por eso se deja como observación.
+- **El escaneo de ZAP fue sin sesión iniciada.** Las rutas privadas contestaron 401, así que las 119 pruebas pasadas **no prueban** que esas rutas resistan inyecciones o XSS; prueban la parte pública (`/salud`, inicio de sesión, registro y la documentación). Por eso la sección 5.1 deja pendiente el escaneo **con sesión**.
 
-### 5.1 Laboratorio (computadora de Andrea)
+## 5. Ronda 2: nmap y ZAP
 
-```powershell
-# Qué puertos escuchan en tu computadora (solo los del laboratorio)
-nmap -sV -T3 -p 5441-5443,27041-27043,8000 127.0.0.1 -oN docs\evidencias\b19_nmap_laboratorio.txt
-```
+Condiciones: API del laboratorio arriba (versión: rama temporal `tmp/b19-escaneo`
+= B21 + ronda 1 de B19 + B18, commit `37a7372`, imagen `skibidis/api:b21`). La
+parte de Azure necesita C11, C12 y B21 desplegados en la VM y la autorización
+de Chris (sección 1).
 
-Esperado: solo esos 7 puertos y solo en `127.0.0.1`. Todo lo demás cerrado.
+### 5.1 Laboratorio (computadora de Andrea) · HECHO el 2026-12-06 (UTC)
 
-```powershell
-# ZAP baseline y API scan contra la API (dentro de la red del laboratorio)
-docker run --rm --network plantas-lab -v "${PWD}\docs\evidencias:/zap/wrk:rw" `
-  ghcr.io/zaproxy/zaproxy:stable zap-api-scan.py `
-  -t http://plantas-api:8000/openapi.json -f openapi -r b19_zap_api_laboratorio.html
-```
+Salida completa en `docs/evidencias/b19_escaneo_laboratorio.txt` y reporte de
+ZAP en `docs/evidencias/b19_zap_api_laboratorio.html`. Resultado:
 
-(`docs/openapi.json` es el mismo contrato; el servidor lo sirve en
-`/openapi.json`.)
+| Prueba | Resultado |
+|---|---|
+| nmap, **todos** los puertos de `plantas-api` dentro de la red del laboratorio | 65 534 cerrados; solo **8000/tcp abierto** (uvicorn) |
+| Puertos del laboratorio en Windows (`Get-NetTCPConnection`) | Los 7 (5441–5443, 27041–27043 y 8000) escuchan solo en **127.0.0.1**, ninguno en `0.0.0.0` |
+| nmap contra `mongo-norte` | 22 y 5432 cerrados; 27017 abierto, como debe |
+| ZAP API scan, **sin sesión iniciada** (24 operaciones del contrato, 75 URLs) | **0 fallas, 1 aviso** (F-02), 119 reglas sin alertas |
+
+Pendiente del laboratorio:
+
+- **nmap contra `pg-norte`** (no se escaneó; el comando se interrumpió). Esperado: 5432 abierto y 22 y 27017 cerrados.
+- **Escaneo de ZAP con sesión iniciada** para que las rutas privadas se prueben de verdad (se crea una cuenta de prueba en el laboratorio, se inicia sesión y se pasa el token a ZAP).
+- **Repetir ZAP** después de la corrección F-02 y guardar el reporte nuevo.
 
 ### 5.2 VM de Azure (solo con la autorización de Chris y sin denegación de servicio)
 
@@ -174,9 +179,13 @@ docker run --rm -v "${PWD}\docs\evidencias:/zap/wrk:rw" `
 
 ### 5.3 Registro de lo que se corrió
 
-| Fecha y hora | Objetivo | Comando | Resultado resumido | Evidencia |
+| Fecha y hora (UTC) | Objetivo | Comando | Resultado resumido | Evidencia |
 |---|---|---|---|---|
-| PENDIENTE | | | | |
+| 2026-12-06 02:12 | `plantas-api` (laboratorio) | `nmap -sV -T3 -Pn -p- plantas-api` | Solo 8000/tcp abierto | `b19_escaneo_laboratorio.txt`, sección 1 |
+| 2026-12-06 (Windows) | Puertos del laboratorio | `Get-NetTCPConnection -State Listen …` | 7 puertos, todos en 127.0.0.1 | `b19_escaneo_laboratorio.txt`, sección 2 |
+| 2026-12-06 02:28 | `mongo-norte` (laboratorio) | `nmap -Pn -p 22,5432,27017 mongo-norte` | 27017 abierto; 22 y 5432 cerrados | `b19_escaneo_laboratorio.txt`, sección 3 |
+| 2026-12-06 05:51 | `plantas-api` (laboratorio) | `zap-api-scan.py -t …/openapi.json -f openapi -O http://plantas-api:8000` | 0 fallas, 1 aviso (F-02), 119 sin alertas; sin sesión iniciada | `b19_escaneo_laboratorio.txt` sección 4 y `b19_zap_api_laboratorio.html` |
+| PENDIENTE | VM de Azure | ver 5.2 | | |
 
 ### 5.4 Qué hacer con cada alerta de ZAP
 
