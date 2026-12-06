@@ -8,9 +8,10 @@ en el camino y qué falta**, para que cualquiera del equipo pueda explicarlo.
 - Pruebas: `api/tests/analisis/test_graficas.py`,
   `api/tests/datos/test_reportes.py` y
   `api/tests/datos/test_integracion_reportes.py` (contra PostgreSQL real).
+- Imágenes con datos del sistema: `docs/graficas/` (generadas el 2026-12-04
+  en el laboratorio con los datos de A13; ver «Resultado con datos reales»).
 - Imágenes de ejemplo: `docs/graficas/ejemplo/`. **Son datos inventados**
-  (semilla fija) y lo dicen al pie. Las imágenes con datos reales se generan
-  en el laboratorio (ver «Qué falta»).
+  (semilla fija) y lo dicen al pie.
 
 ## Las tres preguntas
 
@@ -142,20 +143,39 @@ python -m plantas.analisis.graficas --ejemplo --salida ..\docs\graficas\ejemplo
 - Las dos consultas se probaron contra un PostgreSQL 16 real **de mi equipo**
   con la cuenta `plantas_reportes` (7 pruebas de integración, que se saltan si
   no hay base).
+- Las 7 pruebas de integración de B16 también corrieron en el laboratorio de
+  Andrea contra los 3 nodos con los datos de A13 (con las otras pruebas de
+  integración: 79 en OK y 3 saltadas por diseño, 2026-12-04).
 - Cobertura de líneas: 99.8 % entre `graficas.py` y `reportes.py` (solo queda
   sin ejecutar `sys.exit(main())`). Se probaron 23 fallas metidas a propósito en el
   código y las 23 las detectó alguna prueba.
 
-## Qué falta (por eso este issue se deja abierto)
+## Resultado con datos reales (2026-12-04)
 
-- Las imágenes de `docs/graficas/ejemplo/` **no son resultados del sistema**.
-  El criterio «salen de consultas reales» se cumple cuando se corra el comando
-  de arriba en el laboratorio, con los tres nodos arriba y datos reales: eso
-  depende de los nodos (A9/A15) y de las lecturas de A13 (Alexa).
+Se generaron en el equipo de Andrea con el laboratorio de 3 nodos (A9, A15),
+las consultas con la cuenta `plantas_reportes` y el CSV de A13 limpiado con B8
+(100 571 filas de entrada y 98 671 de salida). Archivos: `docs/graficas/01_…`,
+`02_…` y `03_…` (PNG y CSV con los mismos números). Las tres regiones
+respondieron: el pie no dice «SIN DATOS».
+
+- **Gráfica 1:** las 15 plantas más secas tienen promedios de 0.6 % a 2.3 % y
+  todas quedan fuera del rango ideal de su especie. Es una característica de
+  los datos sintéticos de A13 (hay plantas que se secan casi por completo) y no
+  del dibujo.
+- **Gráfica 2:** todas las plantas tienen 1 alerta, así que el orden es solo
+  por id (el generador de A13 crea a lo más una alerta por planta). La consulta
+  es correcta; el dato no da para un ranking.
+- **Gráfica 3:** las 8 especies más frecuentes tienen de 1 460 a 1 993 plantas
+  por región, y el Sur tiene menos (unas 1 500 contra unas 1 900 en el Norte),
+  en línea con el reparto 36/36/28 % de D-01.
+- **Revisión a ojo:** ninguna etiqueta se corta. La más larga («Planta del
+  dinero (hiedra sueca) · 00015ad5») queda a 3 píxeles del borde izquierdo de
+  la gráfica 2: justo. Con nombres más largos habría que ampliar el margen.
+
+## Qué falta
+
 - Las lecturas de la gráfica 1 salen del CSV de A13 limpiado con B8, no se
-  leen de MongoDB. Con los datos de A13 la gráfica 2 sale con todas las
-  plantas en 1 alerta (el generador crea a lo más una por planta), así que el
-  orden es solo por id: para que sea informativa hacen falta más alertas
-  atendidas por planta.
-- Al correrlo con datos reales hay que revisar a ojo que ninguna etiqueta se
-  corte (los nombres de especie más largos).
+  leen de MongoDB.
+- Para que la gráfica 2 sea informativa hacen falta más alertas **atendidas**
+  por planta en el generador de A13 (el trigger solo impide dos pendientes del
+  mismo tipo). Se le pide a Alexa.

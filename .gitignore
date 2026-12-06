@@ -1,6 +1,9 @@
 # Secretos: nunca se suben
 .env
+.env.bak
 *.pem
+# B18: la llave PÚBLICA de firma sí se sube (la privada nunca)
+!docs/seguridad/llave-publica-firma.pem
 *.key
 *.crt
 # A14: los certificados PÚBLICOS de la CA y de los nodos sí se suben (las llaves privadas nunca salen de Docker)

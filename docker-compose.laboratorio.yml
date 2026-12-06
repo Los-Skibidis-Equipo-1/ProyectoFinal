@@ -1,0 +1,23 @@
+# =====================================================================
+# B21 · Complemento para trabajar todo en UNA computadora (laboratorio y
+# plan B de E3): conecta la API a la red de los nodos de db/lab/.
+#
+# Se usa SIEMPRE junto con docker-compose.yml, DESPUÉS de levantar el lab:
+#   .\db\lab\iniciar_lab.ps1 -Datos
+#   docker compose -f docker-compose.yml -f docker-compose.laboratorio.yml up -d --build
+#
+# En el .env del laboratorio los nodos se llaman como sus contenedores:
+#   NODO_NORTE_HOST=pg-norte     MONGO_NORTE_HOST=mongo-norte   (etc.)
+# y NO se usan las variables API_NODO_* / API_MONGO_* con 127.0.0.1: esas son
+# para cuando la API corre fuera de Docker, directo en Windows.
+# =====================================================================
+services:
+  api:
+    networks:
+      - lab
+
+networks:
+  lab:
+    # La crea db/lab/docker-compose.yml (name: plantas-lab).
+    name: plantas-lab
+    external: true
