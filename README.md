@@ -74,6 +74,18 @@ Los pasos completos, los errores comunes y el despliegue en Azure están en `doc
 
 ## Estado
 
+En desarrollo.
+
+## Usar la app
+
+| Plataforma | Dónde |
+|---|---|
+| **Web** | **https://skibidis-plantas.chilecentral.cloudapp.azure.com/** |
+| **Android** (APK) | [Releases](https://github.com/Los-Skibidis-Equipo-1/ProyectoFinal/releases), archivo `skibidis-plantas-vX.Y.Z.apk` |
+| **Windows** (app nativa) | [Releases](https://github.com/Los-Skibidis-Equipo-1/ProyectoFinal/releases), archivo `skibidis-plantas-windows-vX.Y.Z.zip` |
+
+La API está en la misma dirección, bajo `/api` (por ejemplo, `/api/salud`).
+Instalación, verificación de las descargas y cómo construir una versión nueva: [`docs/distribucion-app.md`](docs/distribucion-app.md).
 En desarrollo. Cada componente tiene su responsable arriba; el avance de cada tarea está en los issues del repositorio y las evidencias de lo que ya se probó, en `docs/evidencias/`. La aplicación de Flutter está en `app/` (Android, web y Windows) y se conecta a la API por HTTPS; sus instrucciones están en `app/README.md`.
 
 Las pruebas de la API se corren con `cd api` y `python -m pytest` (necesitan `pip install -r requirements-dev.txt`).

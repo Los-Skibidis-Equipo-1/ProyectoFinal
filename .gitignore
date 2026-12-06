@@ -48,3 +48,6 @@ respaldos/
 .idea/
 Thumbs.db
 .DS_Store
+
+# C18: entregables construidos (van en la Release de GitHub, no en el repo)
+/dist/

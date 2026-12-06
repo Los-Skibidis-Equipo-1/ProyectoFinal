@@ -59,6 +59,8 @@ services:
       - /etc/skibidis/proxy.env
     volumes:
       - ../../caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # C18: web de Flutter (la publica infra/azure/publicar_web.sh).
+      - /opt/skibidis-web:/srv/web:ro
       # Certificados y cuenta ACME: se conservan entre reinicios (evita pedir de más).
       - caddy_data:/data
       - caddy_config:/config
