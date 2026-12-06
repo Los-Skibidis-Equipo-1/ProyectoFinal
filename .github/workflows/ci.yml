@@ -70,7 +70,7 @@ jobs:
       - name: Instalar Python 3.12 (la misma versión de la imagen de la API)
         uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.13"
           cache: pip
           cache-dependency-path: |
             api/requirements.txt
