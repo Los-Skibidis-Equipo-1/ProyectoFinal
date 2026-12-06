@@ -24,20 +24,34 @@ Future<void> montar(
   await tester.pumpAndSettle();
 }
 
+/// Llena el inicio de sesión con datos válidos y pica "Entrar" (desde C4 el
+/// formulario se valida, así que ya no basta con picar el botón).
+Future<void> entrar(WidgetTester tester) async {
+  await tester.enterText(
+    find.byKey(const Key('login_correo')),
+    'chris@ejemplo.com',
+  );
+  await tester.enterText(
+    find.byKey(const Key('login_password')),
+    'clave-segura-123',
+  );
+  await tester.tap(find.byKey(const Key('login_entrar')));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   group('Rutas protegidas', () {
     testWidgets('sin sesión manda al inicio de sesión', (tester) async {
       await montar(tester, tamano: telefono, conSesion: false);
 
-      expect(find.text('Entrar (simulado)'), findsOneWidget);
+      expect(find.byKey(const Key('login_entrar')), findsOneWidget);
       expect(find.byType(NavigationBar), findsNothing);
     });
 
     testWidgets('al entrar llega a Inicio', (tester) async {
       await montar(tester, tamano: telefono, conSesion: false);
 
-      await tester.tap(find.text('Entrar (simulado)'));
-      await tester.pumpAndSettle();
+      await entrar(tester);
 
       expect(find.text('Aquí irá el resumen de tus plantas.'), findsOneWidget);
       expect(find.byType(NavigationBar), findsOneWidget);
@@ -51,7 +65,7 @@ void main() {
       await tester.tap(find.text('Cerrar sesión'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Entrar (simulado)'), findsOneWidget);
+      expect(find.byKey(const Key('login_entrar')), findsOneWidget);
     });
   });
 
