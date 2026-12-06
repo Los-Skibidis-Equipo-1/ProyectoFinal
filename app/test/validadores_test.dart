@@ -92,4 +92,37 @@ void main() {
       expect(validarEstado(1), isNull);
     });
   });
+
+  group('Alta de planta', () {
+    test('apodo obligatorio y máximo 80', () {
+      expect(validarApodo('Pothos de la sala'), isNull);
+      expect(validarApodo('  '), 'Escribe un apodo para tu planta.');
+      expect(validarApodo('a' * 81), 'Máximo 80 caracteres.');
+    });
+
+    test('especie y tipo de espacio obligatorios', () {
+      expect(validarEspecie(null), 'Elige la especie.');
+      expect(validarEspecie(1), isNull);
+      expect(validarTipoEspacio(null), 'Elige dónde está la planta.');
+      expect(validarTipoEspacio('casa'), isNull);
+    });
+
+    test('ubicación opcional, máximo 200', () {
+      expect(validarUbicacion(''), isNull);
+      expect(validarUbicacion(null), isNull);
+      expect(validarUbicacion('Repisa'), isNull);
+      expect(validarUbicacion('a' * 201), 'Máximo 200 caracteres.');
+    });
+
+    test('fecha opcional y no futura', () {
+      final hoy = DateTime(2026, 12, 4, 15, 30);
+      expect(validarFechaAdquisicion(null, hoy), isNull);
+      expect(validarFechaAdquisicion(DateTime(2026, 12, 4), hoy), isNull);
+      expect(validarFechaAdquisicion(DateTime(2025, 1, 1), hoy), isNull);
+      expect(
+        validarFechaAdquisicion(DateTime(2026, 12, 5), hoy),
+        'La fecha no puede ser futura.',
+      );
+    });
+  });
 }

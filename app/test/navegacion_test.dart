@@ -89,7 +89,7 @@ void main() {
 
       await tester.tap(find.byIcon(Icons.local_florist_outlined));
       await tester.pumpAndSettle();
-      expect(find.text('Aquí irá la lista de tus plantas.'), findsOneWidget);
+      expect(find.text('Mis plantas'), findsOneWidget);
 
       await tester.tap(find.byIcon(Icons.notifications_outlined));
       await tester.pumpAndSettle();
@@ -106,16 +106,20 @@ void main() {
       );
     });
 
-    testWidgets('abre el detalle de una planta', (tester) async {
+    testWidgets('abre el detalle de una planta y regresa', (tester) async {
       await montar(tester, tamano: telefono, conSesion: true);
 
       await tester.tap(find.byIcon(Icons.local_florist_outlined));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Ver planta de ejemplo'));
+      await tester.tap(find.text('Pothos de la sala'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Planta demo'), findsOneWidget);
+      expect(find.text('Datos'), findsOneWidget);
       expect(find.byType(BackButton), findsOneWidget);
+
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.text('Mis plantas'), findsOneWidget);
     });
   });
 }
