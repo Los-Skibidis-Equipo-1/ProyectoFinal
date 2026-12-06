@@ -162,3 +162,17 @@ Módulo wireguard del kernel	Incluido en el kernel	Módulo del sistema	Kernel de
 | `flutter_lints` | 6.0.0 | Paquete pub.dev | pub.dev/packages/flutter_lints (publicador verificado flutter.dev) | `dev_dependencies` (solo desarrollo) | Reglas de estilo que usa `flutter analyze` |
 | `flutter_test` | Incluido en el SDK | SDK | Parte de Flutter | `dev_dependencies` | Pruebas de widget |
 | go_router | 18.1.5 | Rutas de la app, rutas protegidas por sesión y navegación por secciones | pub.dev (paquete oficial del equipo de Flutter) | C3 |
+|------------|----------------|----------------|-----------------|
+|actions/checkout|	|v4|	Descargar el repo en el CI
+|------------|----------------|----------------|-----------------|
+|actions/setup-python|	|v5| Python 3.12 en el CI
+|------------|----------------|----------------|-----------------|
+|subosito/flutter-action| |v2| Flutter 3.47.0 en el CI
+|------------|----------------|----------------|-----------------|
+|ruff| (de requirements-dev)|	|Estilo y formato PEP 8
+|------------|----------------|----------------|-----------------|
+|bandit| (de requirements-dev)|	Análisis estático de seguridad
+|------------|----------------|----------------|-----------------|
+|pip-audit	|(de requirements-dev)|	Vulnerabilidades conocidas en dependencias
+|------------|----------------|----------------|-----------------|
+|pytest-cov	|(de requirements-dev)|	Cobertura mínima de 60 %
