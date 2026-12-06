@@ -1,0 +1,6 @@
+A17 · Respaldo del nodo norte (pg-norte) en ALEX · 2026-12-03 23:11
+
+Respaldo cifrado: /tmp/respaldos/respaldo_norte_20261204_051122.enc (45M, 9 s)
+Sello (HMAC-SHA256): e17929b17d5d1572b7136678ddb1dc6f64d703f7ee061db08c704005c415b839
+
+Archivo: respaldos\respaldo_norte_20261204_051122.enc (44.4 MB, cifrado con AES-256 + sello HMAC-SHA256)
