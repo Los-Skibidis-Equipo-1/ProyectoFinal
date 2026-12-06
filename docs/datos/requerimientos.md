@@ -124,7 +124,7 @@ Conclusiones del volumen:
 | estado_id | usuario | Ubicación aproximada | Solo a nivel estado, no se guarda domicilio |
 | tipo_espacio, ubicacion_descripcion | planta | Hábitos y entorno (casa, oficina, «recámara») | Texto corto, sin dirección |
 | fecha_hora de cuidados y lecturas | cuidado, lectura_sensor | Hábitos: muestran cuándo está la persona en casa | Fragmentado; las lecturas expiran (A15) |
-| notas | cuidado | Texto libre: puede traer cualquier dato | Límite de 500 caracteres; la app debe advertir que no se escriban datos personales |
+| notas | cuidado | Texto libre: puede traer cualquier dato | **Cifrada en la API con AES-256-GCM antes de guardarse** (B18): la base y los respaldos solo ven el token `c1.…`. Máximo 344 bytes (unas 300 letras), para que el token quepa en `varchar(500)`; la app debe advertir que no se escriban datos personales |
 | datos_anteriores, datos_nuevos | auditoria | Copia de cualquiera de los anteriores | Tabla local, no se replica; acceso solo administrativo (A7) |
 
 Medidas comunes: conexiones con TLS y cifrado en reposo (A14), respaldo cifrado (A17) y cuentas separadas para administrar y para el servicio (A7).

@@ -15,6 +15,7 @@ Estado de la revisión (B1): las 11 versiones se instalaron sin errores y `pip-a
 | pandas | 3.0.5 | [pypi.org/project/pandas](https://pypi.org/project/pandas/) · [pandas.pydata.org](https://pandas.pydata.org/) | Limpieza y análisis de datos | B8, B16 |
 | matplotlib | 3.11.2 | [pypi.org/project/matplotlib](https://pypi.org/project/matplotlib/) · [matplotlib.org](https://matplotlib.org/) | Las tres gráficas del análisis | B16 |
 | PyJWT | 2.15.0 | [pypi.org/project/PyJWT](https://pypi.org/project/PyJWT/) · [github.com/jpadilla/pyjwt](https://github.com/jpadilla/pyjwt) | Tokens JWT (HS256) | B6, B11 |
+| cryptography | 50.0.1 | [pypi.org/project/cryptography](https://pypi.org/project/cryptography/) · [github.com/pyca/cryptography](https://github.com/pyca/cryptography) · [cryptography.io](https://cryptography.io/) | AES-256-GCM y firmas Ed25519 (`plantas/seguridad/cifrado.py` y `firmas.py`) | B18 |
 
 Las contraseñas se protegen con `scrypt` de la biblioteca estándar (`hashlib`), así que no necesitan un paquete aparte.
 
@@ -84,7 +85,6 @@ Cada uno se verifica aquí en el mismo pull request que lo agrega, nunca antes.
 | Paquete | Se agrega en | Nota |
 |---|---|---|
 | python-multipart, email-validator u otros que pida FastAPI | B10 a B12 | Solo si la tarea los necesita |
-| cryptography | B18 | Si la criptografía aplicada lo requiere |
 
 ## psycopg (agregado en B9)
 
@@ -181,3 +181,17 @@ Módulo wireguard del kernel	Incluido en el kernel	Módulo del sistema	Kernel de
 |caddy	|VERSION_CADDY	|Imagen Docker	|Docker Hub, imagen oficial (library/caddy)	proxy-https en la VM	Imagen oficial; obtiene y renueva el certificado TLS
 |------------|----------------|----------------|-----------------|
 |python	|VERSION_PYTHON (3.12-slim)	|Imagen Docker	|Docker Hub, imagen oficial (library/python)	Base de api/Dockerfile	Imagen oficial; las dependencias de la API son las de api/requirements.txt, ya revisadas en B1
+
+## cryptography (agregado en B18)
+
+La API necesita AES-GCM y Ed25519, que la biblioteca estándar de Python no trae (`hashlib`, `hmac` y `secrets` solo dan resúmenes, HMAC y números aleatorios). Se eligió `cryptography` porque la mantiene el proyecto PyCA (Python Cryptographic Authority) y es la que usan otras herramientas conocidas, en lugar de implementar los algoritmos a mano o usar paquetes parecidos (por ejemplo `pycrypto`, abandonado).
+
+| Comprobación | Resultado |
+|---|---|
+| Nombre exacto | `cryptography` (no `crypto`, `cryptograph` ni `python-cryptography`, que son otros paquetes) |
+| Fuente | pypi.org/project/cryptography y github.com/pyca/cryptography |
+| Versión fijada | 50.0.1 (la que se usó para desarrollar y probar en `api/`) |
+| Instalación | Trae ruedas (`wheels`) ya compiladas; no pide compilador |
+| `pip-audit` | Lo corre el CI en cada push (`requirements-dev.txt` incluye `requirements.txt`) |
+
+**Verificado por Andrea en pypi.org:** la versión 50.0.1 existe, la publica «The Python Cryptographic Authority and individual contributors» (cryptography-dev@python.org), se subió el 2026-08-25 y no está marcada como retirada (`yanked: False`). Los datos salen de la dirección oficial https://pypi.org/pypi/cryptography/50.0.1/json y quedaron en `docs/evidencias/b18_firma_respaldo.txt`.
