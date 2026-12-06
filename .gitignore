@@ -35,6 +35,10 @@ app/build/
 !db/datos/*.csv
 # A13: salida del generador (unos 240 MB; se vuelve a generar con la semilla)
 generados/
+# A17: respaldos cifrados (pesan decenas de MB; se comparten fuera de git)
+respaldos/
+*.enc
+*.enc.hmac
 
 # Editor y sistema
 .vscode/

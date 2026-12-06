@@ -1,0 +1,44 @@
+﻿**********************
+Hora de inicio: 20261203222327
+Chris
+**********************
+La transcripción ha comenzado. El archivo de salida es docs\evidencias\c11_escaneos_nodo.txt
+PS C:\proyectoFinal_CiberSeg\proyecto_final\ProyectoFinal> 
+PS>docker run --rm --network seguridad_default debian:12-slim sh -c "apt-get update -qq && apt-get install -y -qq nmap > /dev/null && nmap -Pn -p 22,5432,27017 seguridad"
+
+PS C:\proyectoFinal_CiberSeg\proyecto_final\ProyectoFinal> 
+PS>docker exec seguridad nft list ruleset
+
+PS C:\proyectoFinal_CiberSeg\proyecto_final\ProyectoFinal> 
+debconf: delaying package configuration, since apt-utils is not installed
+Starting Nmap 7.93 ( https://nmap.org ) at 2026-12-04 05:19 UTC
+Nmap scan report for skibidis-plantas.chilecentral.cloudapp.azure.com (IP_DE_LA_VM)
+Host is up (0.15s latency).
+
+PORT      STATE    SERVICE
+22/tcp    open     ssh
+80/tcp    filtered http
+443/tcp   filtered https
+3389/tcp  filtered ms-wbt-server
+5432/tcp  filtered postgresql
+8000/tcp  filtered http-alt
+27017/tcp filtered mongod
+
+Nmap done: 1 IP address (1 host up) scanned in 15.89 seconds
+Starting Nmap 7.93 ( https://nmap.org ) at 2026-12-04 05:19 UTC
+Nmap scan report for skibidis-plantas.chilecentral.cloudapp.azure.com (IP_DE_LA_VM)
+Host is up.
+
+PORT      STATE         SERVICE
+51820/udp open|filtered unknown
+
+
+
+
+PS>Stop-Transcript
+**********************
+Fin de la transcripción de Windows PowerShell
+Hora de finalización: 20261203222651
+**********************
+
+
