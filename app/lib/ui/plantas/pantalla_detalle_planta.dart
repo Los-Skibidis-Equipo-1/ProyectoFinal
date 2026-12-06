@@ -6,11 +6,12 @@ import 'package:plantas_app/dominio/catalogos.dart';
 import 'package:plantas_app/ui/comunes/vista_carga.dart';
 import 'package:plantas_app/ui/estado/controlador_plantas.dart';
 import 'package:plantas_app/ui/plantas/panel_humedad.dart';
+import 'package:plantas_app/ui/plantas/tarjeta_riego.dart';
 
 /// Ancho a partir del cual el detalle se muestra en dos columnas.
 const double anchoDosColumnas = 800;
 
-/// Detalle de una planta: datos y sección de humedad.
+/// Detalle de una planta: datos, riego y sección de humedad.
 ///
 /// - Menos de 800 px: una columna (datos arriba, humedad abajo).
 /// - 800 px o más: dos columnas, con ancho máximo de 1100 px para que en un
@@ -57,6 +58,7 @@ class PantallaDetallePlanta extends StatelessWidget {
     final especie = controlador.especie(planta.especieId);
     final ahora = DateTime.now();
     final datos = _TarjetaDatos(planta: planta, especie: especie);
+    final riego = TarjetaRiego(planta: planta, especie: especie, ahora: ahora);
     final humedad = PanelHumedad(
       planta: planta,
       especie: especie,
@@ -79,14 +81,29 @@ class PantallaDetallePlanta extends StatelessWidget {
                     ? Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(child: datos),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                datos,
+                                const SizedBox(height: 16),
+                                riego,
+                              ],
+                            ),
+                          ),
                           const SizedBox(width: 16),
                           Expanded(child: humedad),
                         ],
                       )
                     : Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [datos, const SizedBox(height: 16), humedad],
+                        children: [
+                          datos,
+                          const SizedBox(height: 16),
+                          riego,
+                          const SizedBox(height: 16),
+                          humedad,
+                        ],
                       ),
               ),
             ),

@@ -61,6 +61,7 @@ void main() {
       nombreComun: 'Pothos',
       humedadIdealMin: 40,
       humedadIdealMax: 60,
+      frecuenciaRiegoDias: 7,
     );
     expect(especie.hidratacion(30), Hidratacion.seca);
     expect(especie.hidratacion(40), Hidratacion.ideal);

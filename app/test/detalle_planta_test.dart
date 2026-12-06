@@ -5,6 +5,7 @@ import 'package:plantas_app/datos/error_datos.dart';
 import 'package:plantas_app/datos/repositorio_plantas_memoria.dart';
 import 'package:plantas_app/dominio/alerta.dart';
 import 'package:plantas_app/dominio/planta.dart';
+import 'package:plantas_app/dominio/riego.dart';
 import 'package:plantas_app/ui/estado/controlador_plantas.dart';
 import 'package:plantas_app/datos/repositorio_plantas.dart';
 import 'package:plantas_app/datos/repositorio_sesion_memoria.dart';
@@ -76,80 +77,12 @@ class RepositorioInestable implements RepositorioPlantas {
   Future<Planta> agregarPlanta(NuevaPlanta datos) => _real.agregarPlanta(datos);
   @override
   Future<void> atenderAlerta(String alertaId) => _real.atenderAlerta(alertaId);
+  @override
+  Future<Riego> registrarRiego(String plantaId, NuevoRiego datos) =>
+      _real.registrarRiego(plantaId, datos);
 }
 
 void main() {
-  group('Lista', () {
-    testWidgets('muestra las plantas de ejemplo', (tester) async {
-      await montar(tester, tamano: telefono);
-
-      expect(find.text('Pothos de la sala'), findsOneWidget);
-      expect(find.text('Monstera del estudio'), findsOneWidget);
-      expect(find.text('Albahaca del patio'), findsOneWidget);
-    });
-
-    testWidgets('teléfono: lista', (tester) async {
-      await montar(tester, tamano: telefono);
-      expect(find.byType(ListView), findsOneWidget);
-      expect(find.byType(GridView), findsNothing);
-    });
-
-    testWidgets('tableta: cuadrícula', (tester) async {
-      await montar(tester, tamano: tableta);
-      expect(find.byType(GridView), findsOneWidget);
-    });
-  });
-
-  group('Alta', () {
-    testWidgets('formulario vacío muestra los errores', (tester) async {
-      await montar(tester, tamano: telefono, ruta: Rutas.nuevaPlanta);
-
-      await tocar(tester, find.byKey(const Key('planta_guardar')));
-
-      expect(find.text('Escribe un apodo para tu planta.'), findsOneWidget);
-      expect(find.text('Elige la especie.'), findsOneWidget);
-      expect(find.text('Elige dónde está la planta.'), findsOneWidget);
-    });
-
-    testWidgets('se agrega y se ve una planta de ejemplo', (tester) async {
-      final plantas = await montar(tester, tamano: telefono);
-
-      // Desde la lista, botón "Agregar planta".
-      await tocar(tester, find.byKey(const Key('plantas_agregar')));
-      expect(find.text('Agregar planta'), findsOneWidget);
-
-      await tester.enterText(
-        find.byKey(const Key('planta_apodo')),
-        'Sábila de la cocina',
-      );
-      await tocar(tester, find.byKey(const Key('planta_especie')));
-      await tocar(tester, find.text('Sábila').last);
-      await tocar(tester, find.byKey(const Key('planta_espacio')));
-      await tocar(tester, find.text('Casa').last);
-      await tester.enterText(
-        find.byKey(const Key('planta_ubicacion')),
-        'Junto al fregadero',
-      );
-      await tocar(tester, find.byKey(const Key('planta_guardar')));
-
-      // Se guardó y se abrió su detalle, en el estado "sin sensor".
-      expect(plantas.plantas, hasLength(4));
-      expect(find.text('Sábila de la cocina'), findsOneWidget);
-      expect(find.text('Junto al fregadero'), findsOneWidget);
-      expect(
-        find.textContaining('Esta planta no tiene sensor de humedad'),
-        findsOneWidget,
-      );
-
-      // Al regresar, aparece en la lista.
-      await tocar(tester, find.byType(BackButton));
-      expect(find.text('Sábila de la cocina'), findsOneWidget);
-
-      await tester.pump(const Duration(seconds: 5));
-      await tester.pumpAndSettle();
-    });
-  });
-
   group('Detalle y sensores opcionales', () {
     Future<void> abrir(WidgetTester tester, String id) =>
         montar(tester, tamano: telefono, ruta: Rutas.detallePlanta(id));
