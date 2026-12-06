@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plantas_app/app.dart';
-import 'package:plantas_app/sesion/sesion.dart';
+import 'package:plantas_app/datos/repositorio_sesion_memoria.dart';
+import 'package:plantas_app/ui/estado/controlador_sesion.dart';
 
 const telefono = Size(400, 800);
 const escritorio = Size(1280, 800);
@@ -16,8 +17,13 @@ Future<void> montar(
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
 
-  final sesion = EstadoSesion();
-  if (conSesion) sesion.iniciar();
+  final sesion = ControladorSesion(RepositorioSesionMemoria());
+  if (conSesion) {
+    await sesion.iniciarSesion(
+      correo: 'chris@ejemplo.com',
+      password: 'clave-segura-123',
+    );
+  }
   addTearDown(sesion.dispose);
 
   await tester.pumpWidget(AppPlantas(sesion: sesion));

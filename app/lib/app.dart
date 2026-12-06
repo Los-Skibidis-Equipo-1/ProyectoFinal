@@ -1,25 +1,28 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-
-import 'plantas/repositorio.dart';
-import 'rutas/rutas.dart';
-import 'sesion/sesion.dart';
+import 'package:plantas_app/datos/repositorio_plantas_memoria.dart';
+import 'package:plantas_app/datos/repositorio_sesion_memoria.dart';
+import 'package:plantas_app/ui/estado/controlador_plantas.dart';
+import 'package:plantas_app/ui/estado/controlador_sesion.dart';
+import 'package:plantas_app/ui/rutas.dart';
 
 /// Widget raíz de la app.
+///
+/// Es el único lugar que conoce las implementaciones de los repositorios
+/// ("raíz de composición"). Aquí se decide si los datos salen de la memoria o
+/// de la API; el resto de la app solo ve las interfaces y los controladores.
 class AppPlantas extends StatefulWidget {
   const AppPlantas({
     super.key,
     this.sesion,
-    this.repositorio,
+    this.plantas,
     this.ubicacionInicial = Rutas.inicio,
   });
 
-  /// Las pruebas pasan aquí una sesión ya abierta o cerrada. En la app normal
-  /// es null y se crea una nueva.
-  final EstadoSesion? sesion;
-
-  /// Igual que [sesion]: las pruebas pueden pasar su propio repositorio.
-  final RepositorioPlantas? repositorio;
+  /// Las pruebas pasan aquí sus propios controladores (con sesión abierta o
+  /// con un repositorio que falla). En la app normal son null.
+  final ControladorSesion? sesion;
+  final ControladorPlantas? plantas;
 
   /// Pantalla donde arranca la app (las pruebas la cambian).
   final String ubicacionInicial;
@@ -28,31 +31,39 @@ class AppPlantas extends StatefulWidget {
   State<AppPlantas> createState() => _AppPlantasState();
 }
 
+/// Stateful porque crea objetos que deben vivir lo mismo que la app (los
+/// controladores y el router) y liberarlos en `dispose`. Si se crearan en
+/// `build`, cada redibujo los reiniciaría.
 class _AppPlantasState extends State<AppPlantas> {
-  // El router se crea una sola vez. Si se creara en build(), cada
-  // reconstrucción reiniciaría la navegación.
-  late final EstadoSesion _sesion = widget.sesion ?? EstadoSesion();
-  late final RepositorioPlantas _repositorio =
-      widget.repositorio ?? RepositorioPlantasMemoria();
+  late final ControladorSesion _sesion =
+      widget.sesion ?? ControladorSesion(RepositorioSesionMemoria());
+  late final ControladorPlantas _plantas =
+      widget.plantas ?? ControladorPlantas(RepositorioPlantasMemoria());
   late final GoRouter _router = crearRouter(
     _sesion,
     ubicacionInicial: widget.ubicacionInicial,
   );
 
   @override
+  void initState() {
+    super.initState();
+    if (!_plantas.cargado) _plantas.cargar();
+  }
+
+  @override
   void dispose() {
     _router.dispose();
     if (widget.sesion == null) _sesion.dispose();
-    if (widget.repositorio == null) _repositorio.dispose();
+    if (widget.plantas == null) _plantas.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return AlcanceSesion(
-      sesion: _sesion,
+      controlador: _sesion,
       child: AlcancePlantas(
-        repositorio: _repositorio,
+        controlador: _plantas,
         child: MaterialApp.router(
           title: 'Plantas - Los Skibidis',
           debugShowCheckedModeBanner: false,

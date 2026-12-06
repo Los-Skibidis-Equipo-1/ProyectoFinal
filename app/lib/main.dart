@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'app.dart';
+import 'package:plantas_app/app.dart';
 
 void main() {
   runApp(const AppPlantas());
