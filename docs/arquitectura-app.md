@@ -88,3 +88,16 @@ El tema está en `lib/ui/tema.dart` y se aplica en `app.dart` (`temaClaro()` y `
 
 - **Dónde se ven:** el círculo y el borde de cada planta en la lista (`estado_planta.dart` decide el nivel con las mismas reglas del dominio), el próximo riego del detalle, el aviso y la barra de humedad, las alertas pendientes (borde y círculo según su urgencia), el aviso de sin conexión y el globo de alertas en la barra.
 - **Accesibilidad:** el color nunca va solo. Cada estado también tiene ícono y texto (tooltip o lector de pantalla), porque hay personas que no distinguen el verde del rojo.
+
+## Pantalla de Inicio (resumen del jardín)
+
+`lib/ui/inicio/pantalla_inicio.dart` reemplaza el marcador de posición de C3. Todo se calcula en la app con lo que ya trajo el `ControladorPlantas` (sin pedir nada nuevo a la API) y con `estadoDePlanta`, la misma regla que pinta la lista:
+
+- saludo con el nombre (o el correo) y la fecha;
+- titular con el color del peor estado («3 plantas necesitan atención» o «Todas tus plantas están bien»);
+- contadores de plantas críticas, en atención y bien;
+- la lista de las que necesitan algo, de la más urgente a la menos, con su motivo; al tocarlas se abre su detalle;
+- las alertas pendientes, con acceso a Alertas;
+- accesos rápidos (agregar planta y escanear etiqueta) y un consejo de cuidado distinto cada día.
+
+**Por qué Alertas puede verse vacía:** las alertas las crea la base de datos. Las de humedad salen de un trigger cuando llega una lectura del sensor fuera de rango (una planta sin sensor nunca genera una), y ningún proceso crea todavía las de riego pendiente. El Inicio sí muestra el riego atrasado, porque lo calcula la app.

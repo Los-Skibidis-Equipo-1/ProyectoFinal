@@ -59,7 +59,7 @@ void main() {
 
       await entrar(tester);
 
-      expect(find.text('Aquí irá el resumen de tus plantas.'), findsOneWidget);
+      expect(find.byKey(const Key('inicio_saludo')), findsOneWidget);
       expect(find.byType(NavigationBar), findsOneWidget);
     });
 
