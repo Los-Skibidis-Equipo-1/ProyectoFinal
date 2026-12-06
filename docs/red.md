@@ -316,16 +316,48 @@ En un nodo: `docker exec seguridad wg show wg0` debe mostrar al centro como peer
 | `wg show` no muestra `latest handshake` (o es de hace más de unos minutos) y el ping a `10.10.0.1` no responde | La VM está **desasignada** (apagada desde el portal o con `az vm deallocate`) | `az vm get-instance-view -g rg-skibidis-proyecto -n vm-skibidis-azure --query "instanceView.statuses[1].displayStatus"` debe decir `VM running` | `az vm start -g rg-skibidis-proyecto -n vm-skibidis-azure` y esperar un minuto | Sección 7 (regla de desasignar). **No probado** como falla de VPN |
 | Igual que arriba, con la VM encendida | El contenedor `vpn-centro` no está arriba, o el módulo `wireguard` no cargó | En la VM: `sudo docker ps` (debe verse `vpn-centro` en `Up`) y `lsmod \| grep wireguard` | `sudo docker compose up -d` en `infra/wireguard/azure`; `vpn-centro` tiene `restart: unless-stopped` y el módulo se carga al arrancar (`/etc/modules-load.d/wireguard.conf`) | Sección 6, «Operación». **No probado** |
 | Igual, desde una red de casa, pero otros nodos sí conectan | La red de esa casa bloquea UDP saliente al 51820 | Desde ese nodo, `nmap -sU -p 51820 skibidis-plantas.chilecentral.cloudapp.azure.com` (desde afuera de la VPN el puerto sale `open\|filtered`: WireGuard no responde sin llave) y comparar con otra red | Probar con otra red (por ejemplo el celular como punto de acceso); el NSG ya permite 51820/udp de cualquier origen (`permitir-wireguard`, prioridad 1020) | Sección 7 (NSG) y sección 9 (escaneo de la VM). **No probado** desde una red que bloquee |
-| `wg show` sin handshake y la VM y el contenedor están bien | El `Endpoint` o la llave pública del centro quedaron mal copiados en el `wg0.conf` del nodo | Comparar `Endpoint` con `skibidis-plantas.chilecentral.cloudapp.azure.com:51820` y la llave pública con la de la sección 6 | Corregir `wg0.conf` y `docker restart seguridad` | Sección 6. **No probado** |
+| `wg show` sin handshake y la VM y el contenedor están bien | El `Endpoint` o la llave pública del centro quedaron mal copiados en el `wg0.conf` del nodo | Comparar `Endpoint` con `skibidis-plantas.chilecentral.cloudapp.azure.com:51820` y la llave pública con la de la sección 6 | Corregir `wg0.conf` y `docker restart seguridad` y después `docker restart pg-nodo` (PostgreSQL comparte la red de `seguridad` con `network_mode: container:seguridad`; el segundo reinicio es una precaución **no probada**) | Sección 6. **No probado** |
 | Hay handshake con el centro, pero el ping a otro nodo no responde | El nodo destino está apagado o sin handshake; o falta su `[Peer]` con `AllowedIPs = 10.10.0.x/32` en el centro; o el centro perdió `ip_forward` | En la VM: `sudo docker exec vpn-centro wg show` (¿aparece el peer del destino con handshake?); `sudo docker exec vpn-centro sysctl net.ipv4.ip_forward` debe dar `1`; `sudo docker exec vpn-centro nft list ruleset` (los contadores de bloqueo) | Encender el nodo destino; revisar el bloque `[Peer]` en `/etc/skibidis/wg0.conf` y reiniciar `vpn-centro`; el reenvío permitido entre nodos es ping, 5432, 27017 y 22 | Sección 6 (AllowedIPs, `ip_forward`) y sección 9 (ACL de reenvío). **No probado** |
 | `Connection refused` o `filtered` al 5432 o al 27017 de otro nodo | Quien consulta **no está dentro de la VPN**: el firewall de cada nodo solo deja entrar a esos puertos por `wg0` | `docker exec seguridad wg show wg0` en quien consulta; el escaneo desde fuera de la VPN da `5432` y `27017` en `filtered` | Conectar primero el nodo a la VPN; no abrir el puerto en el firewall | Sección 9. **Comprobado** desde fuera de la VPN: `docs/evidencias/c11_escaneos_nodo.txt` y `c11_centro.txt` |
-| El túnel funciona un rato y luego se cae sin que nadie lo toque | El router de la casa cierra el hueco de UDP por inactividad; falta `PersistentKeepalive = 25` | `wg show` debe decir `persistent keepalive: every 25 seconds` | Poner `PersistentKeepalive = 25` en el `[Peer]` del nodo y `docker restart seguridad` | Sección 6 y `docs/evidencias/c9_ping_3Zonas.txt` (con keepalive el handshake se renueva). **No probado** sin keepalive |
+| El túnel funciona un rato y luego se cae sin que nadie lo toque | El router de la casa cierra el hueco de UDP por inactividad; falta `PersistentKeepalive = 25` | `wg show` debe decir `persistent keepalive: every 25 seconds` | Poner `PersistentKeepalive = 25` en el `[Peer]` del nodo y `docker restart seguridad` y después `docker restart pg-nodo` (PostgreSQL comparte la red de `seguridad` con `network_mode: container:seguridad`; el segundo reinicio es una precaución **no probada**) | Sección 6 y `docs/evidencias/c9_ping_3Zonas.txt` (con keepalive el handshake se renueva). **No probado** sin keepalive |
 | `docker compose up` en `infra/docker/seguridad` no encuentra `wg0.conf` o `seguridad` arranca sin túnel | No se definió `WG_CONF` y el compose busca `./wg0.conf` | `echo $env:WG_CONF` en PowerShell | `$env:WG_CONF = "$HOME\.wireguard\wg0.conf"` y volver a levantar | `infra/docker/seguridad/compose.yml` y sección 6. **No probado** |
 | No puedes entrar por SSH a la VM | El NSG solo deja el 22/tcp a la IP del administrador (/32) y esa IP cambió | Probar desde otra red; `nmap -p 22` da `filtered` desde una IP no autorizada | Quien administre actualiza la regla `default-allow-ssh` con su IP actual | Sección 7 (NSG). Desde una IP no autorizada se espera `filtered` (sección 9) |
 
-### 11.3 Prueba de una falla provocada a propósito (PENDIENTE, la hace Chris)
+### 11.3 Prueba de una falla provocada a propósito (PENDIENTE, la hace Chris o Andrea en su propio nodo)
 
-El criterio de E1 pide provocar **al menos un fallo a propósito** y comprobar que el diagnóstico y la solución de la tabla funcionan. Nadie lo ha hecho todavía; no se llena con suposiciones. Propuesta, que Chris puede cambiar si prefiere otra: en **su propio nodo**, y avisando antes al equipo porque `pg-nodo` comparte la red de `seguridad`, correr `docker exec seguridad ip link set wg0 down`, comprobar que el ping a `10.10.0.1` deja de responder y que el centro deja de ver el handshake de su nodo (`sudo docker exec vpn-centro wg show` en la VM), y luego recuperarlo con `docker restart seguridad` (documentado en la sección 6) y volver a hacer `wg show` y el ping. Se anota aquí:
+El criterio de E1 pide provocar **al menos un fallo a propósito** y comprobar que el diagnóstico y la solución de la tabla funcionan. Nadie lo ha hecho todavía; no se llena con suposiciones.
+
+**Qué se provoca:** se baja la interfaz `wg0` del contenedor `seguridad` de un nodo, que corresponde a la fila «`wg show` sin handshake y el ping al centro no responde». **Se recupera sin reiniciar el contenedor**, porque `docker restart seguridad` cambia la red que comparte `pg-nodo` (`db/nodo/compose.yml`, `network_mode: container:seguridad`) y podría dejar a PostgreSQL sin red; por eso se usa `wg-quick down` y `wg-quick up` dentro del contenedor, con el mismo `wg0.conf` con el que arrancó. Esto último **no se ha probado**: si algo no funciona como aquí se escribe, esa es la anotación más valiosa.
+
+**Antes de empezar:** avisar al equipo y hacerlo en un momento en que nadie esté corriendo A12, A19 ni pruebas de replicación, porque mientras `wg0` está caída el nodo no recibe ni manda tráfico por la VPN (la réplica se pone al día sola al volver; mantener la falla en menos de un minuto). No se toca el firewall ni la VM.
+
+**Comandos** (PowerShell, desde `infra\docker\seguridad`, el mismo estilo que `docs/evidencias/c9_ping_3Zonas.txt`):
+
+```powershell
+Start-Transcript -Path ..\..\..\docs\evidencias\e1_falla_provocada.txt
+Get-Date
+# 0. Antes: debe haber handshake reciente y ping al centro
+docker exec seguridad sh -c "ping -c 3 -W 2 10.10.0.1"
+docker exec seguridad wg show wg0
+# 1. Provocar la falla
+Get-Date
+docker exec seguridad wg-quick down wg0
+docker exec seguridad sh -c "ping -c 3 -W 2 10.10.0.1"
+docker exec seguridad ip -brief address show wg0
+docker exec seguridad wg show
+# 2. Diagnosticar y recuperar (lo que dice la tabla 11.2)
+Get-Date
+docker exec seguridad wg-quick up wg0
+Start-Sleep -Seconds 5
+docker exec seguridad sh -c "ping -c 3 -W 2 10.10.0.1"
+docker exec seguridad wg show wg0
+Get-Date
+Stop-Transcript
+```
+
+Opcional, si quien lo hace tiene SSH a la VM: durante el paso 1, `sudo docker exec vpn-centro wg show` para ver que el centro ya no renueva el handshake de ese nodo.
+
+Al terminar, hacer `git add docs/evidencias/e1_falla_provocada.txt` y revisar que el archivo no tenga llaves (`wg show` solo imprime llaves públicas). Se anota aquí:
 
 | Dato | Valor |
 |---|---|
@@ -334,4 +366,5 @@ El criterio de E1 pide provocar **al menos un fallo a propósito** y comprobar q
 | Qué se provocó, con el comando exacto | PENDIENTE |
 | Qué se vio (ping, `wg show`, handshake) | PENDIENTE |
 | Qué se hizo para recuperarlo y cuánto tardó | PENDIENTE |
+| ¿`pg-nodo` siguió sano al terminar? (`docker ps` y `docker exec pg-nodo pg_isready`) | PENDIENTE |
 | Evidencia (archivo en `docs/evidencias/`) | PENDIENTE |
