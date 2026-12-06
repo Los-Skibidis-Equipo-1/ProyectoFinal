@@ -69,11 +69,15 @@ Además, varias cosas **no se pudieron probar** en el entorno de la IA y la bit�
 
 ## 7. Conclusiones
 
-> **PENDIENTE: cada integrante escribe las suyas con sus palabras** (qué le ayudó la IA, qué tuvo que corregir, qué haría distinto y qué puede explicar y modificar sin ella). Lista de lo que el repositorio permite afirmar:
+**Andrea.** La IA me ahorró tiempo al escribir código, pruebas, scripts y documentos, pero los errores que más importaron los encontraron las pruebas contra el sistema real, el escaneo y la revisión de otra persona, no la IA: el `COMMIT` sin límite, el `\x00` que daba un 500, la falta de límite de intentos de inicio de sesión y el CI roto en `main`. También se equivocó en cosas concretas, por ejemplo al afirmar algo sobre los lineamientos que no decían, y en dos ocasiones un dato sensible de laboratorio terminó visible en una conversación (el token de una cuenta de prueba en mi caso); por eso ahora filtro lo que sale de las herramientas antes de guardarlo y reviso con una búsqueda que no quedó nada en el repositorio.
 
-- La IA aceleró el trabajo de escribir, pero los errores más importantes (el `COMMIT` sin límite, el `\x00`, la falta de límite de intentos, el CI roto) los encontraron las pruebas contra el sistema real, el escaneo o la revisión, no la IA.
-- El orden de los pull requests y la unión de ramas fueron un punto débil que no depende de la IA: dos veces hubo que corregir `main` después de integrar.
-- Lo que sigue sin verificarse está dicho en la sección 4 y en los informes (Azure, IDOR, flujo del README por otra persona).
+Lo que haría distinto: ordenar mejor los pull requests desde el principio, porque encadenar uno sobre otro dejó fuera de `main` a C14 y C15 y hubo que corregirlo después. Lo que sí puedo hacer sin ayuda de la IA es explicar y modificar mi componente y diagnosticar una falla en la API.
+
+**Alexa.** (Alexa)
+
+**Chris.** (Chris)
+
+Lo que sigue sin verificarse está dicho en la sección 4 y en los informes (la ronda de Azure, el IDOR con dos cuentas y el seguimiento del README por otra persona).
 
 ## 8. Bibliografía
 

@@ -15,11 +15,11 @@ La ley (art. 15 y 16) pide un aviso **integral** (todo) y uno **simplificado** (
 >
 > **Qué datos recogemos:** nombre, apellidos, correo, contraseña (solo guardamos una huella de ella), estado donde vives, y los datos de tus plantas y cuidados. Las notas que escribas en tus cuidados pueden contener lo que tú decidas poner: **no escribas datos de salud, creencias ni otros datos íntimos**. También guardamos tu dirección IP y tu identificador de cuenta en un registro de seguridad.
 >
-> **Para qué:** crear tu cuenta, mostrarte tus plantas, cuidados y alertas, y proteger el sistema de abusos. No usamos tus datos para publicidad ni los compartimos con nadie más.
+> **Para qué:** crear tu cuenta, mostrarte tus plantas, cuidados y alertas, proteger el sistema de abusos y calcular estadísticas internas sin identificarte. No usamos tus datos para publicidad ni los compartimos con nadie más.
 >
 > **Tus derechos:** puedes pedir ver, corregir o cancelar tus datos, u oponerte a su uso.
 >
-> **Aviso completo:** **PENDIENTE (dirección donde se publique; ver `docs/seguridad/aviso-de-privacidad.md`)**.
+> **Aviso completo:** se muestra desde la pantalla de registro de la app (con un enlace) y está publicado en el repositorio del proyecto, en `docs/seguridad/aviso-de-privacidad.md`.
 
 ## Aviso integral
 
@@ -56,11 +56,13 @@ Finalidades **necesarias** (sin ellas el servicio no funciona; no requieren que 
 3. Calcular recordatorios y alertas de riego.
 4. Mantener la seguridad del sistema: detectar intentos repetidos de acceso, abusos y fallas (registro de accesos y auditoría).
 
-Finalidades: no usamos tus datos para publicidad, perfiles comerciales ni los vendemos o cedemos. **PENDIENTE de decidir:** si las gráficas de análisis (B16) se alimentan con tus datos agregados. Si el equipo decide que sí, debe quedar escrito aquí como finalidad y definir si necesita tu consentimiento; hoy no se incluye.
+Finalidad **adicional** (el servicio funciona sin ella): estadísticas internas, es decir, las gráficas de humedad, alertas y especies por región de B16. Se calculan con los datos de plantas, cuidados y alertas, **sin tus notas** y con nombre, apellidos y correo enmascarados (la cuenta que las lee solo ve vistas enmascaradas, `db/06_roles.sql`). No identifican a nadie. Se declara aquí para que no quede oculta.
+
+Finalidades que **no existen**: no usamos tus datos para publicidad ni perfiles comerciales, y no los vendemos ni los cedemos.
 
 ### 4. Con quién se comparten
 
-A nadie, salvo quien aloja el servicio por cuenta nuestra: **Microsoft Azure** (máquina virtual donde corre la API y se guarda su registro de accesos). Región de Azure: **PENDIENTE (Chris)**. Si estuviera fuera de México, hay que decirlo aquí.
+A nadie, salvo quien aloja el servicio por cuenta nuestra: **Microsoft Azure** (máquina virtual donde corre la API y se guarda su registro de accesos). La máquina virtual está en la región **Chile Central**, es decir, **fuera de México** (`docs/red.md`, `docs/evidencias/c21_vm.txt`): tus datos viajan a ese servidor y se guardan allí solo para operar el servicio.
 
 ### 5. Cuánto tiempo conservamos tus datos
 
@@ -100,7 +102,7 @@ La ley no trae una regla específica sobre menores (solo las generales de consen
 
 ## Qué falta para poder publicarlo
 
-1. Completar todo lo marcado **PENDIENTE** (contacto, domicilio, región de Azure, plazo de bloqueo, finalidades extra y menores).
+1. Completar todo lo marcado **PENDIENTE** (correo de contacto y domicilio).
 2. Que la app muestre el aviso simplificado en el registro (es trabajo de Chris, en la pantalla de registro de C4) y que enlace al integral.
 3. Que alguien confirme cada artículo citado contra el texto oficial (tabla siguiente).
 
