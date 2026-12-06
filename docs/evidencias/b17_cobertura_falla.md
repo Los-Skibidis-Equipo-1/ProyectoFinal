@@ -1,7 +1,7 @@
 # B17: el CI falla si la cobertura baja de 60 %
 
 Fecha: 2026-12-04. Se comprobó con dos corridas reales de GitHub Actions del
-job «Pruebas de la API (Python)» (`.github/workflows/ci.yml`).
+job «API (Python) - estilo, seguridad, dependencias y pruebas» (`.github/workflows/ci.yml`).
 
 ## 1. Con el código y las pruebas reales: pasa
 
@@ -42,6 +42,6 @@ cobertura queda por debajo, el comando termina con error y el job falla.
 1. Crear una rama desde la de B17 y agregar un archivo grande sin pruebas dentro
    de `api/plantas/` (por ejemplo, miles de funciones sencillas).
 2. Subir la rama (el CI corre en cada push) y abrir la pestaña **Actions**.
-3. El job «Pruebas de la API (Python)» debe terminar en rojo en el último paso.
+3. El job «API (Python) - estilo, seguridad, dependencias y pruebas» debe terminar en rojo en el último paso.
 4. Borrar la rama de demostración; los enlaces de las corridas se conservan
    mientras GitHub guarde el historial de Actions.

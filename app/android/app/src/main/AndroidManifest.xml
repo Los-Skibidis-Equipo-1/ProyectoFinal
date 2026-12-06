@@ -1,5 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <!-- required="false": la app también se instala en equipos sin cámara
+         (ahí se escribe el código a mano). -->
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <application
         android:label="plantas_app"
         android:name="${applicationName}"

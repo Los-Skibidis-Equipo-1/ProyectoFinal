@@ -9,6 +9,7 @@ import 'package:plantas_app/ui/plantas/pantalla_nueva_planta.dart';
 import 'package:plantas_app/ui/perfil/pantalla_perfil.dart';
 import 'package:plantas_app/ui/plantas/pantalla_plantas.dart';
 import 'package:plantas_app/ui/sesion/pantalla_registro.dart';
+import 'package:plantas_app/ui/escaner/pantalla_escanear.dart';
 import 'package:plantas_app/ui/estado/controlador_sesion.dart';
 
 /// Nombres de las rutas en un solo lugar, para no escribir textos sueltos.
@@ -20,6 +21,7 @@ abstract final class Rutas {
   static const alertas = '/alertas';
   static const perfil = '/perfil';
   static const nuevaPlanta = '/plantas/nueva';
+  static const escanear = '/plantas/escanear';
 
   /// Ruta del detalle de una planta: `/plantas/<id>`.
   static String detallePlanta(String id) => '$plantas/$id';
@@ -81,11 +83,15 @@ GoRouter crearRouter(
                 path: Rutas.plantas,
                 builder: (context, state) => const PantallaPlantas(),
                 routes: [
-                  // 'nueva' va antes que ':id'; si no, "nueva" se tomaría
-                  // como el id de una planta.
+                  // 'nueva' y 'escanear' van antes que ':id'; si no, se
+                  // tomarían como el id de una planta.
                   GoRoute(
                     path: 'nueva',
                     builder: (context, state) => const PantallaNuevaPlanta(),
+                  ),
+                  GoRoute(
+                    path: 'escanear',
+                    builder: (context, state) => const PantallaEscanear(),
                   ),
                   GoRoute(
                     path: ':id',
