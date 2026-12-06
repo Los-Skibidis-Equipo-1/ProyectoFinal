@@ -1,0 +1,10 @@
+﻿== Firma del APK (apksigner verify --print-certs)
+Signer #1 certificate DN: CN=Los Skibidis, OU=ISC, O=UAA, C=MX
+Signer #1 certificate SHA-256 digest: af214ef4ef352a19e151c5884da6760c9b5a5d168dc88c1f84b84c6bd3197633
+Signer #1 certificate SHA-1 digest: 6e2a732ecb124e149ad03fff3c3e90e704b43523
+Signer #1 certificate MD5 digest: 577bc8c94bb60e631090b82e238efc78
+
+== SHA256SUMS.txt de la Release v1.0.0
+9d3614d91371464dfcec3d0c6abd81707edda84eff7c2ae9a0a46b8b658315e0  skibidis-plantas-v1.0.0.apk
+2ec1cb56350890d3bd182246ff43d221c44d50edd454d01a73c4a4928d726ae1  skibidis-plantas-web-v1.0.0.zip
+0a6b7fa7c613288ac7080b9efe42674763d2d8943f6702bcc14645bd029fa580  skibidis-plantas-windows-v1.0.0.zip
