@@ -29,6 +29,11 @@ bitacora="/var/log/lynis-${etapa}.log"
 salida="/var/log/lynis-${etapa}-salida.txt"
 rm -f "$reporte"
 
+# Lynis busca su carpeta "db" en la carpeta actual antes que en la del sistema,
+# y la raíz del repo tiene una carpeta db/ (la de PostgreSQL). Por eso se corre
+# desde /, para que use la de /usr/share/lynis.
+cd /
+
 echo "Corriendo Lynis $(lynis show version 2>/dev/null) (tarda 1 o 2 minutos)..."
 # Se guarda la salida en un archivo: si Lynis falla, se muestra el error en
 # vez de seguir con un resumen vacío.
