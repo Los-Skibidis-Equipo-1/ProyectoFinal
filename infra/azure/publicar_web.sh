@@ -25,7 +25,18 @@ command -v unzip >/dev/null || { apt-get update -qq; apt-get install -y -qq unzi
 base=/opt/skibidis-web
 mkdir -p "$base"
 nueva="$(mktemp -d "$base/nueva.XXXX")"
+# El Compress-Archive de Windows PowerShell 5.1 guarda las rutas con "\".
+# unzip las corrige solo, pero avisa y termina con código 1 (aviso). Solo un
+# código mayor a 1 es un error de verdad.
+set +e
 unzip -q "$zip" -d "$nueva"
+codigo=$?
+set -e
+if (( codigo > 1 )); then
+  echo "ERROR: unzip falló (código $codigo). No se publicó nada." >&2
+  rm -rf "$nueva"
+  exit 1
+fi
 
 if [[ ! -f "$nueva/index.html" ]]; then
   echo "ERROR: el zip no trae index.html en la raíz. No se publicó nada." >&2
