@@ -23,14 +23,18 @@ inesperados sigan su camino.
     │   ├── CorreoYaRegistrado
     │   └── ErrorDeAutenticacion   quién llama no pudo comprobar su identidad
     │       ├── CredencialesInvalidas
+    │       ├── DemasiadosIntentos     intentos de sesión agotados (429)
     │       └── TokenInvalido
     │           └── TokenExpirado
-    └── ErrorDeInfraestructura     el dato está bien, pero un servicio falló
-        ├── NodoNoDisponible
-        ├── DirectorioNoDisponible
-        ├── LecturaNoGuardada
-        ├── ArchivoNoDisponible
-        └── ConfiguracionInvalida
+    ├── ErrorDeInfraestructura     el dato está bien, pero un servicio falló
+    │   ├── NodoNoDisponible
+    │   ├── DirectorioNoDisponible
+    │   ├── LecturaNoGuardada
+    │   ├── ArchivoNoDisponible
+    │   └── ConfiguracionInvalida
+    └── ErrorDeCriptografia        una comprobación criptográfica no pasó
+        ├── DescifradoFallido
+        └── FirmaInvalida
 
 El atributo ``sqlstate`` relaciona cada excepción con el error que devuelve
 PostgreSQL en el procedimiento sp_registrar_riego (A5), para que la capa de
@@ -210,6 +214,20 @@ class CredencialesInvalidas(ErrorDeAutenticacion):
         super().__init__("Correo o contraseña incorrectos")
 
 
+class DemasiadosIntentos(ErrorDeAutenticacion):
+    """Demasiados intentos fallidos de iniciar sesión (la API responde 429).
+
+    Frena la adivinanza de contraseñas (B19). Solo guarda cuántos segundos
+    hay que esperar; el mensaje no dice de qué correo se trata.
+    """
+
+    def __init__(self, espera_segundos: int) -> None:
+        super().__init__(
+            "Demasiados intentos; espera unos minutos antes de volver a probar"
+        )
+        self.espera_segundos = max(1, int(espera_segundos))
+
+
 class TokenInvalido(ErrorDeAutenticacion):
     """El token no se puede aceptar: firma, formato o datos incorrectos."""
 
@@ -308,3 +326,37 @@ class ErrorDeBaseDeDatos(ErrorDeInfraestructura):
     def __init__(self, codigo_sql: str | None = None) -> None:
         super().__init__("La base de datos no pudo completar la operación")
         self.codigo_sql = codigo_sql
+
+
+class ErrorDeCriptografia(ErrorPlantas):
+    """Una comprobación criptográfica (B18) no pasó.
+
+    La usan las herramientas de cifrado y de firma. Los mensajes son
+    genéricos a propósito, como en ``ErrorDeAutenticacion``: no dicen cuál
+    parte falló ni muestran llaves, textos o firmas.
+    """
+
+
+class DescifradoFallido(ErrorDeCriptografia):
+    """No se pudo descifrar: llave, contexto o datos no son los correctos.
+
+    Con AES-GCM un solo byte alterado en el texto cifrado, la llave
+    equivocada o un contexto distinto producen este mismo error.
+    """
+
+    def __init__(self) -> None:
+        super().__init__(
+            "No se pudo descifrar: la llave, el contexto o los datos "
+            "no son los correctos"
+        )
+
+
+class FirmaInvalida(ErrorDeCriptografia):
+    """La firma no corresponde al archivo con esa llave pública.
+
+    Aparece si el archivo cambió después de firmarse, si la firma está
+    alterada o mal formada, o si la llave pública no es la del firmante.
+    """
+
+    def __init__(self) -> None:
+        super().__init__("La firma no corresponde al archivo")

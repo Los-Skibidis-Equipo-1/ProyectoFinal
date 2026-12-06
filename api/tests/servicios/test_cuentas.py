@@ -13,6 +13,7 @@ import pytest
 from plantas.dominio.excepciones import (
     CorreoYaRegistrado,
     CredencialesInvalidas,
+    DemasiadosIntentos,
     DirectorioNoDisponible,
     ErrorDeBaseDeDatos,
     ErrorDeValidacion,
@@ -23,6 +24,7 @@ from plantas.seguridad.contrasenas import (
     verificar_contrasena,
 )
 from plantas.seguridad.correo import CalculadoraDeHmac
+from plantas.seguridad.limitador import LimitadorDeIntentos
 from plantas.seguridad.tokens import ServicioDeTokens
 from plantas.servicios import cuentas as modulo
 from plantas.servicios.cuentas import ServicioDeCuentas
@@ -497,3 +499,114 @@ def test_la_huella_no_toca_la_base_de_datos(calculadora, tokens):
     servicio.huella_de_correo("ana@example.com")
 
     assert nodos.abiertas == []
+
+
+# --- límite de intentos (B19) ------------------------------------------
+
+
+def _servicio_con_limite(calculadora, tokens, maximo=3):
+    return ServicioDeCuentas(
+        NodosFalsos(),
+        calculadora,
+        tokens,
+        LimitadorDeIntentos(maximo=maximo, ventana=60),
+    )
+
+
+def test_tras_varios_fallos_se_bloquea_aunque_la_clave_sea_la_buena(
+    monkeypatch, calculadora, tokens, cuenta
+):
+    repo = Repositorio(
+        monkeypatch, ubicacion=(3, cuenta.usuario_id), usuario=cuenta
+    )
+    servicio = _servicio_con_limite(calculadora, tokens)
+    for _ in range(3):
+        with pytest.raises(CredencialesInvalidas):
+            servicio.iniciar_sesion("ana@example.com", "otra-clave-larga")
+    llamadas = len(repo.llamadas)
+
+    with pytest.raises(DemasiadosIntentos):
+        servicio.iniciar_sesion("ana@example.com", CLAVE)
+
+    # Bloquear no toca la base de datos ni calcula ningún hash.
+    assert len(repo.llamadas) == llamadas
+
+
+def test_un_correo_que_no_existe_tambien_cuenta_y_se_bloquea(
+    monkeypatch, calculadora, tokens
+):
+    Repositorio(monkeypatch, ubicacion=None)
+    servicio = _servicio_con_limite(calculadora, tokens)
+    for _ in range(3):
+        with pytest.raises(CredencialesInvalidas):
+            servicio.iniciar_sesion("nadie@example.com", CLAVE)
+
+    with pytest.raises(DemasiadosIntentos):
+        servicio.iniciar_sesion("nadie@example.com", CLAVE)
+
+
+def test_un_acierto_reinicia_la_cuenta(
+    monkeypatch, calculadora, tokens, cuenta
+):
+    Repositorio(monkeypatch, ubicacion=(3, cuenta.usuario_id), usuario=cuenta)
+    servicio = _servicio_con_limite(calculadora, tokens)
+    for _ in range(2):
+        with pytest.raises(CredencialesInvalidas):
+            servicio.iniciar_sesion("ana@example.com", "otra-clave-larga")
+    servicio.iniciar_sesion("ana@example.com", CLAVE)
+
+    for _ in range(3):
+        with pytest.raises(CredencialesInvalidas):
+            servicio.iniciar_sesion("ana@example.com", "otra-clave-larga")
+
+
+def test_el_bloqueo_de_un_correo_no_afecta_a_otro(
+    monkeypatch, calculadora, tokens, cuenta
+):
+    Repositorio(monkeypatch, ubicacion=(3, cuenta.usuario_id), usuario=cuenta)
+    servicio = _servicio_con_limite(calculadora, tokens)
+    for _ in range(3):
+        with pytest.raises(CredencialesInvalidas):
+            servicio.iniciar_sesion("otra@example.com", "x" * 12)
+
+    servicio.iniciar_sesion("ana@example.com", CLAVE)
+
+
+def test_el_correo_con_otra_forma_comparte_el_mismo_contador(
+    monkeypatch, calculadora, tokens, cuenta
+):
+    """Mayúsculas y espacios no sirven para saltarse el límite."""
+    Repositorio(monkeypatch, ubicacion=(3, cuenta.usuario_id), usuario=cuenta)
+    servicio = _servicio_con_limite(calculadora, tokens)
+    for correo in ("ana@example.com", "ANA@example.com", " Ana@Example.com "):
+        with pytest.raises(CredencialesInvalidas):
+            servicio.iniciar_sesion(correo, "otra-clave-larga")
+
+    with pytest.raises(DemasiadosIntentos):
+        servicio.iniciar_sesion("ANA@EXAMPLE.COM", CLAVE)
+
+
+def test_los_correos_con_formato_invalido_no_llenan_el_limitador(
+    calculadora, tokens
+):
+    limitador = LimitadorDeIntentos(maximo=3, ventana=60)
+    servicio = ServicioDeCuentas(NodosFalsos(), calculadora, tokens, limitador)
+
+    for numero in range(20):
+        with pytest.raises(CredencialesInvalidas):
+            servicio.iniciar_sesion(f"no-es-correo-{numero}", CLAVE)
+
+    assert limitador._fallos == {}
+
+
+def test_sin_limitador_explicito_siempre_hay_uno(
+    monkeypatch, calculadora, tokens
+):
+    Repositorio(monkeypatch, ubicacion=None)
+    servicio = hacer_servicio(NodosFalsos(), calculadora, tokens)
+    for _ in range(5):
+        with pytest.raises(CredencialesInvalidas):
+            servicio.iniciar_sesion("nadie@example.com", CLAVE)
+
+    with pytest.raises(DemasiadosIntentos):
+        servicio.iniciar_sesion("nadie@example.com", CLAVE)

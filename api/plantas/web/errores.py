@@ -26,6 +26,7 @@ from plantas.dominio.excepciones import (
     AccesoDenegado,
     AlertaNoEncontrada,
     CorreoYaRegistrado,
+    DemasiadosIntentos,
     DirectorioNoDisponible,
     ErrorDeAutenticacion,
     ErrorDeInfraestructura,
@@ -45,6 +46,9 @@ MENSAJE_401 = "Credenciales inválidas o sesión vencida"
 MENSAJE_503 = "El servicio no está disponible por ahora; intenta de nuevo"
 MENSAJE_500 = "Error interno"
 MENSAJE_403 = "No tienes permiso para hacer esto"
+MENSAJE_429 = (
+    "Demasiados intentos; espera unos minutos antes de volver a probar"
+)
 MENSAJE_413 = "El cuerpo de la petición es demasiado grande"
 MENSAJE_422 = "Los datos enviados no son válidos"
 
@@ -101,6 +105,14 @@ async def _autenticacion(
     )
 
 
+async def _demasiados_intentos(
+    _: Request, error: DemasiadosIntentos
+) -> JSONResponse:
+    return _respuesta(
+        429, MENSAJE_429, cabeceras={"Retry-After": str(error.espera_segundos)}
+    )
+
+
 async def _no_disponible(
     _: Request, error: ErrorDeInfraestructura
 ) -> JSONResponse:
@@ -149,6 +161,7 @@ def registrar_manejadores(app: FastAPI) -> None:
     app.add_exception_handler(PlantaInactiva, _conflicto)
     app.add_exception_handler(CorreoYaRegistrado, _conflicto)
     app.add_exception_handler(ErrorDeAutenticacion, _autenticacion)
+    app.add_exception_handler(DemasiadosIntentos, _demasiados_intentos)
     app.add_exception_handler(NodoNoDisponible, _no_disponible)
     app.add_exception_handler(DirectorioNoDisponible, _no_disponible)
     # El sensor debe reintentar: la lectura no quedó guardada.

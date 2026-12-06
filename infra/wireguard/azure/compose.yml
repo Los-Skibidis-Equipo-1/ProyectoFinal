@@ -1,23 +1,71 @@
-# C9 - Centro de la VPN en la VM de Azure.
+# Nodo remoto en la VM de Azure: centro de la VPN (C9), firewall (C11),
+# proxy HTTPS (C12) y API.
+#
+# Los tres contenedores comparten la red de `wireguard` (vpn-centro):
+#   - la API llega a las bases de los nodos por la VPN (10.10.0.x);
+#   - la API solo escucha en 127.0.0.1:8000 y únicamente Caddy le habla;
+#   - el firewall de centro.nft protege a los tres.
+#
+# Secretos fuera del repo, en /etc/skibidis/ (carpeta 700, archivos 600):
+#   wg0.conf   llave privada del centro de la VPN
+#   api.env    variables de la API (JWT_SECRET, PG_PASS_API, ...)
+#   proxy.env  ACME_EMAIL
+#
 # Uso (en la VM, desde infra/wireguard/azure):
-#   sudo WG_CONF=/etc/skibidis/wg0.conf docker compose up -d --build
+#   sudo docker compose up -d --build
 services:
   wireguard:
     build:
       context: ../..
       dockerfile: docker/wireguard/Dockerfile
-    image: skibidis/vpn-centro:c9
+    image: skibidis/vpn-centro:c12
     container_name: vpn-centro
     hostname: vpn-centro
     cap_add:
       - NET_ADMIN
     sysctls:
-      # El centro reenvia el trafico entre los nodos de la estrella.
       net.ipv4.ip_forward: "1"
     ports:
-      # Unico puerto de la VPN, abierto tambien en el NSG de Azure.
+      # Únicos puertos publicados en la VM (también son los únicos abiertos en el NSG).
       - "51820:51820/udp"
+      - "443:443/tcp"
     volumes:
-      # Configuracion con la llave privada del centro: vive fuera del repo.
       - ${WG_CONF:-/etc/skibidis/wg0.conf}:/tmp/wg0.conf.src:ro
     restart: unless-stopped
+
+  api:
+    build:
+      context: ../../../api
+    image: skibidis/api:c12
+    container_name: api
+    network_mode: "service:wireguard"
+    env_file:
+      - /etc/skibidis/api.env
+    # C16: la bitácora de la API va a journald, donde la lee fail2ban.
+    # `docker compose logs api` sigue funcionando igual.
+    logging:
+      driver: journald
+      options:
+        tag: skibidis-api
+    depends_on:
+      - wireguard
+    restart: unless-stopped
+
+  proxy:
+    image: caddy:2
+    container_name: proxy-https
+    network_mode: "service:wireguard"
+    env_file:
+      - /etc/skibidis/proxy.env
+    volumes:
+      - ../../caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Certificados y cuenta ACME: se conservan entre reinicios (evita pedir de más).
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:

@@ -1,0 +1,30 @@
+B18: firma del respaldo de A17 y comprobación del paquete cryptography
+Corrida hecha por Andrea en su computadora (Windows, PowerShell, entorno api\.venv)
+La contraseña de la llave privada no aparece en esta evidencia.
+
+--- 1. Crear el par de llaves (la privada queda en C:\llaves, fuera del repositorio)
+> python -m plantas.seguridad.firmas generar-par --privada C:\llaves\firma.pem --publica C:\llaves\firma.pub.pem
+Llaves creadas: firma.pem (SECRETA) y firma.pub.pem (pública)
+
+--- 2. Firmar el respaldo de A17 (el archivo .enc más reciente de la carpeta respaldos)
+> python -m plantas.seguridad.firmas firmar respaldo_norte_20261204_051122.enc --privada C:\llaves\firma.pem
+Firma creada: respaldo_norte_20261204_051122.enc.firma
+
+--- 3. Verificar con la llave pública
+> python -m plantas.seguridad.firmas verificar respaldo_norte_20261204_051122.enc --publica C:\llaves\firma.pub.pem
+Firma correcta: el archivo no cambió
+
+--- 4. Copia del respaldo con un byte agregado al final (y su firma original)
+> python -m plantas.seguridad.firmas verificar prueba.enc --publica C:\llaves\firma.pub.pem
+No se pudo completar: La firma no corresponde al archivo
+
+--- 5. Datos de pypi.org para cryptography 50.0.1 (https://pypi.org/pypi/cryptography/50.0.1/json)
+version:  50.0.1
+autor:    The Python Cryptographic Authority and individual contributors <cryptography-dev@python.org>
+yanked:   False (no está retirada)
+publicada: 2026-08-25T19:44:03Z
+
+--- 6. Llave pública (la misma que está en docs/seguridad/llave-publica-firma.pem)
+-----BEGIN PUBLIC KEY-----
+MCowBQYDK2VwAyEAlY5JVw9+85BKH1MRwBCRIouOFQ9ZY/iWLN1GJTMDUYo=
+-----END PUBLIC KEY-----

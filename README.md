@@ -46,12 +46,12 @@ El sistema corre en tres nodos, uno por computadora y todos en contenedores: Nor
 
 ## Requisitos
 
-- Windows 10/11 con Docker Desktop abierto (Compose 2.24 o más nuevo), Git, PowerShell y Python 3.10 o más nuevo.
+- Windows 10/11 con Docker Desktop abierto (Compose v2), Git, PowerShell y Python 3.10 o más nuevo.
 - Unos 8 GB de RAM libres y 5 GB de disco. Puertos libres en `127.0.0.1`: 5441 a 5443, 27041 a 27043 y 8000.
 
 ## Cómo ejecutarlo (una sola computadora)
 
-1. `Copy-Item .env.example .env` y cambia todos los valores `cambiar_...` por contraseñas y llaves tuyas (el `.env` no se sube a git). Cómo crear cada llave: `docs/despliegue.md`, sección 2.
+1. `powershell -ExecutionPolicy Bypass -File db\lab\crear_env.ps1` crea tu `.env` con contraseñas y llaves aleatorias (no se sube a git; si ya tienes uno, solo le agrega lo que falta). Detalles: `docs/despliegue.md`, sección 2.
 2. Nodos de datos: `powershell -ExecutionPolicy Bypass -File db\lab\iniciar_lab.ps1`
 3. API: `docker compose -f docker-compose.yml -f docker-compose.laboratorio.yml up -d --build`
 4. Comprobar: `Invoke-RestMethod http://127.0.0.1:8000/salud`

@@ -1,15 +1,17 @@
 # =====================================================================
-# B21 · Sistema completo: la API y el proxy.
+# B21 · La API en Docker para una sola computadora (laboratorio, pruebas y
+# plan B de E3).
 #
 # Qué levanta este archivo:
-#   api    La API de Python (api/Dockerfile). Siempre.
-#   proxy  Proxy HTTPS delante de la API (perfil «proxy»). Su configuración
-#          es de C12 (Chris) y todavía no existe: ver docs/despliegue.md.
+#   api    La API de Python (api/Dockerfile).
 #
-# Qué NO levanta: los nodos de datos (PostgreSQL y MongoDB). Cada nodo corre
-# su propio compose en la computadora de su responsable (db/nodo/compose.yml);
-# para trabajar todo en UNA computadora (laboratorio / plan B de E3) están en
-# db/lab/ y se combinan con docker-compose.laboratorio.yml.
+# Qué NO levanta:
+#   - Los nodos de datos (PostgreSQL y MongoDB). Cada nodo corre su propio
+#     compose en la computadora de su responsable (db/nodo/compose.yml); para
+#     trabajar todo en UNA computadora están en db/lab/ y se combinan con
+#     docker-compose.laboratorio.yml.
+#   - El servidor de Azure. Ese lo levanta infra/wireguard/azure/compose.yml
+#     (Chris, C12): VPN + Caddy (HTTPS) + esta misma imagen de la API.
 #
 # Uso: ver docs/despliegue.md y el README. Resumen en una computadora:
 #   1) .\db\lab\iniciar_lab.ps1 -Datos
@@ -28,10 +30,22 @@ services:
       dockerfile: Dockerfile
     image: skibidis/api:b21
     container_name: plantas-api
-    # Por omisión solo en 127.0.0.1: desde fuera se llega por el proxy (HTTPS),
-    # no directo. API_ENLACE=0.0.0.0 solo se usa en el plan B de E3, para que
-    # otros equipos de la misma red (la app en un celular) lleguen a la API;
-    # ver docs/red.md, sección 8.
+    # El Dockerfile arranca la API en 127.0.0.1 (como en Azure, donde solo
+    # Caddy le habla). Aquí se publica un puerto de la computadora, así que
+    # dentro del contenedor tiene que escuchar en 0.0.0.0; hacia afuera sigue
+    # cerrado por el «127.0.0.1:» de ports. Sin --proxy-headers: en el
+    # laboratorio no hay proxy y esa cabecera la podría falsificar cualquiera.
+    command:
+      - uvicorn
+      - plantas.web.principal:crear_app_desde_entorno
+      - --factory
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+    # Por omisión el puerto solo se publica en 127.0.0.1; API_ENLACE=0.0.0.0
+    # solo se usa en el plan B de E3 (docs/red.md, sección 8), para que otros
+    # equipos de la misma red (la app en un celular) lleguen a la API.
     ports:
       - "${API_ENLACE:-127.0.0.1}:${API_PORT:-8000}:8000"
     environment:
@@ -41,6 +55,10 @@ services:
       CORREO_HMAC_KEY: ${CORREO_HMAC_KEY:?Falta CORREO_HMAC_KEY en .env}
       # Si falta, la ingesta de sensores queda apagada (la API avisa en su log).
       DISPOSITIVO_HMAC_KEY: ${DISPOSITIVO_HMAC_KEY:-}
+      # Llave que cifra las notas de los cuidados (B18). Si falta, la API
+      # arranca pero NO guarda notas (nunca las guarda en claro). Se genera
+      # según docs/seguridad/criptografia.md.
+      CIFRADO_LLAVE: ${CIFRADO_LLAVE:-}
       # Cuentas de la base de datos (solo las de la API, no las de admin).
       PG_PASS_API: ${PG_PASS_API:?Falta PG_PASS_API en .env}
       PG_USUARIO_API: ${PG_USUARIO_API:-plantas_api}
@@ -49,6 +67,8 @@ services:
       MONGO_BASE: ${MONGO_BASE:-plantas}
       MONGO_AUTH_BASE: ${MONGO_AUTH_BASE:-plantas}
       POSTGRES_DB: ${POSTGRES_DB:-plantas}
+      # Nodo que escribe los datos globales (catálogo); norte si no se pone.
+      ESCRITOR_GLOBALES: ${ESCRITOR_GLOBALES:-norte}
       # Dónde están los nodos. En el servidor de Azure son las IP de la VPN
       # (10.10.0.x); en el laboratorio, los nombres de los contenedores.
       NODO_NORTE_HOST: ${NODO_NORTE_HOST:?Falta NODO_NORTE_HOST en .env}
@@ -72,25 +92,6 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
-    restart: unless-stopped
-
-  # Perfil «proxy»: HTTPS delante de la API. Pendiente de C12 (Chris): falta
-  # su configuración (infra/proxy/) y los certificados. No se activa solo.
-  # Activar con:  docker compose --profile proxy up -d
-  proxy:
-    profiles: ["proxy"]
-    image: nginx:1.27-alpine
-    container_name: plantas-proxy
-    depends_on:
-      api:
-        condition: service_healthy
-    # Solo 443: el NSG de Azure no abre el 80 (docs/red.md, sección 7).
-    ports:
-      - "443:443"
-    volumes:
-      # Estos dos archivos los crea C12; si no existen el servicio no inicia.
-      - ./infra/proxy/nginx.conf:/etc/nginx/nginx.conf:ro
-      - ${PROXY_CERTIFICADOS:-./infra/proxy/certificados}:/etc/nginx/certificados:ro
     restart: unless-stopped
 
 volumes:

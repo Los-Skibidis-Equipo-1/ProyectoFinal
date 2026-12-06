@@ -1,0 +1,63 @@
+Pruebas de la API (B8, B9 a B16) contra el laboratorio de 3 nodos
+==================================================================
+Quién: Andrea Pérez · Fecha: 2026-12-03 y 2026-12-04 · Equipo: Windows, Python 3.13.2,
+Docker Desktop (contenedores pg-norte, pg-centro, pg-sur, mongo-norte, mongo-centro,
+mongo-sur) con los datos de A13 (139 899 plantas en pg-norte), rama main (a partir
+del PR #116). Las direcciones de los nodos van como 127.0.0.1 (con localhost cada
+conexión tardó 130 s en este equipo; ver PR #122).
+
+Texto copiado de la consola de Andrea (resultado del script que corre las pruebas
+una por una). Solo se corrigió la codificación de los acentos. No hay contraseñas,
+llaves ni credenciales: el script nunca las imprime.
+
+A. Calidad del código (2026-12-03, sobre main)
+  pip-audit ............ No known vulnerabilities found
+  ruff check ........... All checks passed!
+  ruff format --check .. 1 file would be reformatted, 101 already formatted
+                         (tests/dominio/test_excepciones.py: ya estaba así en main)
+  bandit ............... No issues identified (7028 líneas)
+  openapi --revisar .... docs/openapi.json está al día
+  pytest --cov ......... 2786 en OK, 94 saltadas, 9 fallas, cobertura 99.68 %
+                         Las 9 fallas eran FileNotFoundError de api/ejemplos/lecturas.csv y
+                         lecturas_con_errores.csv, que el .gitignore dejaba fuera del
+                         repositorio. Corregido con el PR #115.
+
+C. Pruebas de integración contra PostgreSQL real (2026-12-04)
+  tests/datos/test_integracion_postgres.py, tests/web/test_integracion_api.py,
+  tests/datos/test_integracion_ingesta.py y tests/datos/test_integracion_reportes.py
+  Primera corrida: 76 en OK, 3 fallas y 3 saltadas. Las 3 fallas eran suposiciones
+  de las pruebas (SET con fetchall, orden con sorted() de Python con acentos y lista
+  de administración de 200 con 40 mil usuarios). Corregidas en los PR #120 y #123.
+  Corrida final con esas correcciones: 79 passed, 3 skipped in 91.93s
+  Las 3 saltadas son por diseño: una solo corre en el nodo que no es el escritor,
+  otra pide apagar los otros dos nodos y la tercera es una limitación del cliente
+  de prueba.
+
+D. Ingesta de punta a punta (B15, trigger A6)
+  OK  la API arranca y responde en /salud
+  OK  se encontró un sensor de humedad activo sin alerta pendiente
+      Sensor de prueba: 3141e8e7-52de-4d2a-95ad-b5e60520b086
+      Planta:           201d6740-45d5-42d3-8f1c-5ec2b24cc51d
+  OK  credencial del sensor emitida (no se muestra)
+  OK  B15: las 12 lecturas fueron aceptadas (12 nuevas, 0 repetidas)
+      #10 {"humedad_suelo_pct": 2.7} -> 201
+      #11 {"humedad_suelo_pct": 0.0} -> 201
+      #12 {"humedad_suelo_pct": 0.0} -> 201
+      planta después de las lecturas: 0.00 | 2026-12-04 06:07:13.65598+00
+  OK  A6: el trigger creó la alerta humedad_baja pendiente (la API no la inserta) (1 alerta)
+  OK  B15: sensor revocado recibe 401
+
+E. B14 contra MongoDB real (región 1)
+  OK  1. se guarda la lectura nueva
+  OK  2. la misma lectura se detecta repetida
+  OK  3. se lee de vuelta una sola
+  OK  4. con el mismo valor
+  OK  5. el validador rechaza una lectura de otra región
+
+F. B8 con el CSV real de A13
+  {'filas_entrada': 100571, 'filas_salida': 98671, 'filas_eliminadas': 1900, 'atipicas_marcadas': 1063}
+  IGUAL (el reporte es idéntico a docs/evidencias/a13_reporte_limpieza_b8.json)
+
+G. Gráficas reales de B16
+  Se generaron las 3 gráficas y sus 3 CSV en docs/graficas/ (ver docs/analisis/graficas.md).
+  Las tres regiones respondieron (sin «SIN DATOS»).
