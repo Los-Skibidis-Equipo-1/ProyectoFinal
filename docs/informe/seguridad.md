@@ -76,7 +76,7 @@ El informe completo es `docs/seguridad/informe-hackeo-etico.md`. Resumen de lo q
 | HTTPS (C12) | Caddy con certificado de Let's Encrypt para el nombre público de la VM; HTTP plano no responde; la app valida el certificado sin excepciones | `docs/evidencias/c12_https.txt`, `docs/red.md` sección 10 |
 | VM de Azure (C21) | NSG con SSH limitado a la IP del responsable | `docs/evidencias/c21_nsg.png`, `c21_vm.txt` |
 | Registro de eventos y fail2ban (C16) | Bloqueo de 1 h tras 5 SSH fallidos o 10 inicios de sesión fallidos en 10 min; bitácora de eventos | `docs/registro-seguridad.md`, `docs/evidencias/c16_*.txt` |
-| Hardening e IDS (C17) | **No consta como terminado en `main`** al escribir esto; el issue #58 sigue abierto | issue #58 |
+| Hardening e IDS (C17) | Hardening de la VM (índice de Lynis de 70 a 80; la advertencia que queda es un falso positivo explicado), contenedor de seguridad con `cap_drop: ALL` y capacidades mínimas, Suricata como IDS sobre `wg0` y captura con tcpdump | `docs/hardening-ids.md`, `docs/evidencias/c17_*` |
 | TLS entre nodos de la base (A14, de Alexa) | TLS verificado y conexiones sin TLS rechazadas | `docs/evidencias/a14_tls_*.txt` |
 
 ## 4. Conclusiones
@@ -93,7 +93,7 @@ En seguridad, el uso de IA enseñó una regla práctica: lo que genera una IA so
 
 ## 5. Bibliografía
 
-> Andrea y Chris: dejen **solo** lo que realmente consultaron y comprueben que cada dirección abre.
+> Chris: deja solo lo que consultaste de infraestructura (nmap, WireGuard, OpenSSH, nftables, Caddy, fail2ban) y comprueba que cada dirección abre.
 
 - Lineamientos del Proyecto Integrador, 7.º semestre, agosto–diciembre 2026, Universidad Autónoma de Aguascalientes.
 - Ley Federal de Protección de Datos Personales en Posesión de los Particulares, texto vigente (consultar el PDF oficial y anotar la fecha de consulta; hoy está en la tabla de verificación de `docs/seguridad/aviso-de-privacidad.md`).
