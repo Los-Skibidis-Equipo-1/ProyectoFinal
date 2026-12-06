@@ -396,3 +396,91 @@ D-01 pide revisar el diseño de regiones si algún nodo pasa de **40 %** de la c
 
 - Repetir Q10 con lecturas del simulador de B15.
 - Si el catálogo de especies crece a cientos, revisar que Q7 empiece a usar su índice.
+
+---
+
+## D-06: Criptografía aplicada: cifrado AES-256-GCM y firma Ed25519 (B18)
+
+- **Fecha:** 2026-12-04
+- **Tarea:** B18 (Closes #38)
+- **Hecha por:** Andrea, con ayuda de IA (ver `docs/bitacora-ia.md`)
+- **Revisa:** Alexa
+- **Estado:** decidida por Andrea el 2026-12-04 (sección 3). La IA escribió las herramientas, su conexión a las notas y las pruebas; Andrea verificó el paquete y firmó un respaldo real.
+
+### 1. Qué se decidió
+
+- **Cifrado de datos pequeños: AES-256-GCM** (`plantas/seguridad/cifrado.py`), token `c1.…`, llave en `CIFRADO_LLAVE`, contexto como datos asociados.
+- **Firma de archivos: Ed25519** (`plantas/seguridad/firmas.py`), firma de `plantas-firma-v1|` + SHA-256 del archivo, llave privada fuera del repo.
+- **Biblioteca: `cryptography` (PyCA)**, versión fijada. No se implementó ningún algoritmo a mano.
+- Dos excepciones nuevas bajo `ErrorDeCriptografia` (`DescifradoFallido`, `FirmaInvalida`) con mensajes genéricos.
+
+### 2. Alternativas que se descartaron
+
+| Alternativa | Por qué no |
+|---|---|
+| AES-CBC + HMAC (lo que usa el respaldo de A17 en shell) | Hay que acordarse de verificar el HMAC antes de descifrar y de derivar dos llaves; GCM lo hace en una operación. A17 se queda como está porque es shell y funciona |
+| Fernet (de la misma biblioteca) | Es fácil, pero usa AES-128-CBC y no admite contexto; los lineamientos piden razonar el algoritmo |
+| RSA para firmar | Llaves y firmas grandes, más parámetros que elegir mal (relleno, tamaño) |
+| ECDSA | Necesita un nonce por firma; si se repite se filtra la llave privada. Ed25519 es determinista |
+| HMAC como «firma» | La misma llave firma y verifica: quien verifica podría falsificar |
+| Cifrar en PostgreSQL con `pgcrypto` | Las llaves pasarían por el motor y sus registros; se prefiere cifrar en la API y guardar solo el token |
+
+### 3. Decisiones de Andrea (2026-12-04)
+
+1. **Qué dato se cifra: las notas de los cuidados (`cuidado.notas`)**, en la API y sin cambiar el esquema. Se cifra en `ServicioDePlantas` (`api/plantas/servicios/jardin.py`) y la base solo guarda el token.
+   - *Largo:* la API limita las notas a **344 bytes** para que el token quepa en `varchar(500)` (opción A). La opción B era ampliar la columna a 1000 en los tres nodos con Alexa; se descartó por el costo de coordinar un cambio de esquema.
+   - *Nombres y apellidos:* se consideró y **no se cifran**. Obligaría a ampliar `nombre` y `apellidos`, mover el enmascarado de A7 a la API, perder el orden de la lista de administración y migrar los 100 000 usuarios de A13. Queda como riesgo aceptado y mejora futura (B20).
+2. **Qué archivo se firma: solo el respaldo cifrado de A17.** El informe de B19 no se firma porque git ya guarda su historia. Pasos en `docs/seguridad/criptografia.md` (sección 2.1).
+3. **Dónde guarda su llave privada y su contraseña:** fuera del repositorio (`C:\llaves\` en la computadora de Andrea, con copia propia). La IA nunca las ve. La llave pública se sube a `docs/seguridad/llave-publica-firma.pem` en un PR que revise Alexa.
+
+Hecho por Andrea: verificó el paquete en pypi.org (ver `docs/dependencias.md`), creó sus llaves fuera del repositorio y firmó el respaldo `respaldo_norte_20261204_051122.enc`; la llave pública está en `docs/seguridad/llave-publica-firma.pem` y la evidencia en `docs/evidencias/b18_firma_respaldo.txt`. Falta avisar a Alexa de que el respaldo de A17 llevará firma.
+
+### 4. Consecuencias
+
+- Se agrega una dependencia (`cryptography`), que se vigila con `pip-audit` en el CI.
+- Quien pierda `CIFRADO_LLAVE` pierde lo cifrado con ella.
+- No hay rotación de llaves; si se necesita, se agrega un identificador de llave al token (`c2`).
+
+## · Navegación de la app: go_router y corte adaptativo en 600 px
+
+**Fecha:** 2026-12-04 · **Responsable:** Chris · **Issue:** C3
+
+**Contexto.** La app corre en Android, web y Windows con una sola base de código. Necesita pantallas con rutas, rutas protegidas por sesión y una navegación que se adapte al tamaño de la pantalla.
+
+**Opciones.**
+1. `Navigator` de Flutter (push/pop) sin paquetes.
+2. `go_router` (paquete oficial del equipo de Flutter).
+
+**Decisión.** `go_router`, porque:
+- Da rutas con URL (`/plantas/demo`), así que en la web funcionan la barra de direcciones y los botones atrás/adelante.
+- La protección por sesión queda en un solo lugar (`redirect`) y no repetida en cada pantalla.
+- `StatefulShellRoute` guarda la pila de cada sección al cambiar de pestaña.
+
+**Corte adaptativo.** Se usa la barra inferior (`NavigationBar`) con menos de 600 px de ancho y la barra lateral (`NavigationRail`) con 600 px o más. Es el corte de Material Design entre "compacto" y "mediano". Se decide por el **ancho** y no por la plataforma, para que una ventana angosta de Windows o del navegador también se adapte.
+
+**Consecuencias.** Se agrega una dependencia (registrada en `dependencias.md`). La sesión en C3 es simulada: el inicio de sesión con la API solo cambia `EstadoSesion.iniciar()` y `cerrar()`, no las rutas.
+
+## Arquitectura de la app: MVVM con repositorios
+
+**Fecha:** 2026-12-05 · **Responsable:** Chris · **Issue:** C7
+
+**Contexto.** Los lineamientos piden separar lógica de negocio, acceso a datos e interfaz con un patrón que facilite el mantenimiento y la reutilización entre plataformas. La app hoy usa datos en memoria y después consumirá la API; ese cambio no debe obligar a reescribir pantallas.
+
+**Opciones.**
+1. **MVVM con repositorios** (la arquitectura recomendada por la guía oficial de Flutter), con `ChangeNotifier` e `InheritedNotifier` de Flutter, sin paquetes.
+2. **BLoC** (paquete `flutter_bloc`): eventos y estados explícitos, pero más código y una dependencia más.
+3. **Provider o Riverpod** para inyectar dependencias: útiles, pero agregan paquetes para algo que `InheritedNotifier` ya resuelve en una app de este tamaño.
+
+**Decisión.** MVVM con repositorios, sin paquetes nuevos:
+- **Dominio** (`lib/dominio/`): entidades y reglas en Dart puro.
+- **Datos** (`lib/datos/`): interfaces `RepositorioPlantas` y `RepositorioSesion` con implementaciones en memoria.
+- **ViewModel** (`lib/ui/estado/`): `ControladorPlantas` y `ControladorSesion`, que solo conocen las interfaces.
+- **Vista** (`lib/ui/`): pantallas que leen el estado y piden acciones.
+- `lib/app.dart` es la raíz de composición: el único lugar que elige la implementación.
+
+**Consecuencias.**
+- Conectar la API = crear repositorios que implementen las mismas interfaces y cambiar `app.dart`.
+- Las pruebas sustituyen el repositorio por uno falso (sin red) sin tocar el código de la app.
+- Las acciones devuelven `Resultado` (`Exito` o `Fallo`, clase `sealed`): las pantallas no manejan excepciones.
+- `test/arquitectura_test.dart` hace cumplir las reglas de dependencias entre capas en el CI.
+- Detalle y diagrama en `docs/arquitectura-app.md`.

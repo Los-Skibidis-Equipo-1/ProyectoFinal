@@ -47,6 +47,7 @@ from plantas.seguridad.contrasenas import (
     verificar_contrasena,
 )
 from plantas.seguridad.correo import CalculadoraDeHmac
+from plantas.seguridad.limitador import LimitadorDeIntentos
 from plantas.seguridad.tokens import ServicioDeTokens
 from plantas.servicios.nodos import Nodos
 
@@ -69,10 +70,13 @@ class ServicioDeCuentas:
         nodos: Nodos,
         calculadora_hmac: CalculadoraDeHmac,
         tokens: ServicioDeTokens,
+        limitador: LimitadorDeIntentos | None = None,
     ) -> None:
         self._nodos = nodos
         self._hmac = calculadora_hmac
         self._tokens = tokens
+        # Siempre hay un límite: sin él se podrían adivinar contraseñas (B19).
+        self._limitador = limitador or LimitadorDeIntentos()
 
     # --- registro -----------------------------------------------------------
 
@@ -173,6 +177,8 @@ class ServicioDeCuentas:
     ) -> tuple[str, Usuario]:
         """Regresa el token y el usuario si el correo y la contraseña son
         correctos; si no, ``CredencialesInvalidas`` (siempre el mismo error).
+        Tras demasiados fallos de un mismo correo, ``DemasiadosIntentos``
+        (antes de calcular ningún hash).
         """
         try:
             correo_hmac = self._hmac.calcular(correo)
@@ -180,6 +186,18 @@ class ServicioDeCuentas:
             self._gastar_el_mismo_tiempo(password)
             raise CredencialesInvalidas from None
 
+        self._limitador.comprobar(correo_hmac)
+        try:
+            resultado = self._abrir_sesion(correo_hmac, password)
+        except CredencialesInvalidas:
+            self._limitador.registrar_fallo(correo_hmac)
+            raise
+        self._limitador.registrar_acierto(correo_hmac)
+        return resultado
+
+    def _abrir_sesion(
+        self, correo_hmac: str, password: str
+    ) -> tuple[str, Usuario]:
         ubicacion = self._ubicar(correo_hmac)
         usuario = None
         if ubicacion is not None:

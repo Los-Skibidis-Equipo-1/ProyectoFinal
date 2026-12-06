@@ -227,6 +227,8 @@ def test_alerta_no_encontrada_es_de_negocio_y_no_distingue_los_casos():
     error = AlertaNoEncontrada()
     assert isinstance(error, ErrorDeNegocio)
     assert "no existe" in str(error)
+
+
 def test_archivo_demasiado_grande_guarda_tamano_y_maximo():
     error = ArchivoDemasiadoGrande("lecturas.csv", 60, 50)
 
@@ -258,3 +260,23 @@ def test_acceso_denegado_es_de_negocio_y_no_dice_que_rol_haria_falta():
     assert isinstance(error, ErrorDeNegocio)
     assert not isinstance(error, ErrorDeAutenticacion)
     assert "admin" not in str(error).lower()
+
+
+def test_los_errores_de_criptografia_cuelgan_de_su_propia_rama():
+    from plantas.dominio.excepciones import (
+        DescifradoFallido,
+        ErrorDeCriptografia,
+        FirmaInvalida,
+    )
+
+    assert issubclass(ErrorDeCriptografia, ErrorPlantas)
+    assert not issubclass(ErrorDeCriptografia, ErrorDeInfraestructura)
+    assert issubclass(DescifradoFallido, ErrorDeCriptografia)
+    assert issubclass(FirmaInvalida, ErrorDeCriptografia)
+
+
+def test_los_mensajes_de_criptografia_son_genericos():
+    from plantas.dominio.excepciones import DescifradoFallido, FirmaInvalida
+
+    assert "llave" in str(DescifradoFallido())
+    assert str(FirmaInvalida()) == "La firma no corresponde al archivo"

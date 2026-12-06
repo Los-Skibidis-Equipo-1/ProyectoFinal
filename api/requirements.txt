@@ -7,3 +7,4 @@ psycopg[binary]==3.3.9
 pandas==3.0.5
 matplotlib==3.11.2
 PyJWT==2.15.0
+cryptography==50.0.1

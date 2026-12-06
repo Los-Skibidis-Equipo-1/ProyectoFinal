@@ -20,11 +20,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from plantas.datos.mongo import NodosMongo, RepositorioDeLecturas
+from plantas.seguridad.cifrado import VARIABLE_DE_LA_LLAVE as LLAVE_CIFRADO
+from plantas.seguridad.cifrado import Cifrador
 from plantas.seguridad.correo import CalculadoraDeHmac
 from plantas.seguridad.dispositivos import (
     VARIABLE_DE_LA_LLAVE,
     CredencialesDeDispositivo,
 )
+from plantas.seguridad.limitador import LimitadorDeIntentos
 from plantas.seguridad.tokens import ServicioDeTokens
 from plantas.servicios.administracion import ServicioDeAdministracion
 from plantas.servicios.cuentas import ServicioDeCuentas
@@ -78,9 +81,12 @@ def servicios_desde_entorno(
     repositorio_de_lecturas = RepositorioDeLecturas(NodosMongo(datos))
     return Servicios(
         cuentas=ServicioDeCuentas(
-            nodos, CalculadoraDeHmac.desde_entorno(datos), tokens
+            nodos,
+            CalculadoraDeHmac.desde_entorno(datos),
+            tokens,
+            LimitadorDeIntentos.desde_entorno(datos),
         ),
-        jardin=ServicioDePlantas(nodos),
+        jardin=ServicioDePlantas(nodos, _cifrador_desde_entorno(datos)),
         administracion=ServicioDeAdministracion(nodos),
         tokens=tokens,
         # MongoDB se configura al primer uso: si falta una variable la API
@@ -88,6 +94,19 @@ def servicios_desde_entorno(
         lecturas=ServicioDeLecturas(nodos, repositorio_de_lecturas),
         ingesta=_ingesta_desde_entorno(datos, nodos, repositorio_de_lecturas),
     )
+
+
+def _cifrador_desde_entorno(datos: Mapping[str, str]) -> Cifrador | None:
+    """El cifrador de las notas (B18). Sin ``CIFRADO_LLAVE`` la API arranca,
+    pero no guarda notas (nunca las guarda en texto) y se avisa; con una
+    llave mala ni arranca."""
+    if not datos.get(LLAVE_CIFRADO):
+        registro.warning(
+            "%s no está definida: no se podrán guardar notas de cuidado",
+            LLAVE_CIFRADO,
+        )
+        return None
+    return Cifrador.desde_entorno(datos)
 
 
 def _ingesta_desde_entorno(
@@ -111,10 +130,14 @@ async def _cabeceras_de_seguridad(
     peticion: Request, siguiente: Callable[[Request], Awaitable[Response]]
 ) -> Response:
     """Cabeceras que endurecen toda respuesta: nada se guarda en caché (hay
-    datos personales y tokens) y el navegador no adivina el tipo."""
+    datos personales y tokens), el navegador no adivina el tipo y ningún
+    otro sitio puede incrustar los recursos de la API (B19, ZAP 90004). Las
+    peticiones CORS de la app web no se afectan: esa cabecera solo frena los
+    usos sin CORS, como ``<img>`` o ``<script>`` de otro origen."""
     respuesta = await siguiente(peticion)
     respuesta.headers.setdefault("Cache-Control", "no-store")
     respuesta.headers.setdefault("X-Content-Type-Options", "nosniff")
+    respuesta.headers.setdefault("Cross-Origin-Resource-Policy", "same-origin")
     return respuesta
 
 
