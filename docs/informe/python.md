@@ -75,12 +75,13 @@ La prueba `test_cada_capa_solo_importa_de_las_capas_de_abajo` (`api/tests/test_p
 
 ## 4. Conclusiones
 
-> **PENDIENTE: Andrea las escribe con sus palabras.** Lo que sigue es solo una lista de lo que el repositorio permite afirmar, para que ella decida qué concluir.
+La API quedó funcionando de punta a punta y lo puedo demostrar: 16 rutas documentadas en OpenAPI, registro e inicio de sesión con dos roles, lecturas de sensores con una credencial propia por sensor, limpieza con pandas y las tres gráficas, todo detrás de HTTPS en Azure. Las dos decisiones que más pesan, D-02 y D-03, salieron de medir y no de suponer: con réplica síncrona un `COMMIT` podía esperar sin límite si los suscriptores estaban caídos, y por eso la API corta a los 5 s y responde 503; y la región y el usuario salen siempre del token, nunca de lo que manda el cliente, así lo ajeno responde 404 igual que lo que no existe.
 
-- Qué quedó funcionando y se puede demostrar: la API con sus 16 rutas, el registro y la sesión con el límite de intentos, la ingesta de lecturas con la credencial del sensor, las tres gráficas y el CI que falla bajo el 60 %.
-- Qué decisión de diseño sostiene (D-02 y D-03) y qué la hace defendible: consultas con parámetros vigiladas por una prueba, identidad desde el token.
-- Qué cambiaría con más tiempo: dividir `repositorio.py`, revocar tokens, limitar intentos entre procesos, ruta de baja de cuenta.
-- Qué aprendió al trabajar con IA en este componente: ver `uso-de-ia.md`.
+Lo más difícil no fue escribir las rutas, sino probarlas contra el sistema real. Con servicios falsos todas las pruebas pasaban; las fallas verdaderas (un `\x00` en un texto, una prueba que suponía una base vacía, el `COMMIT` sin límite) aparecieron solo contra PostgreSQL y MongoDB de verdad con los 100 000 usuarios sintéticos. Por eso metí fallas a propósito para comprobar que las pruebas las detectan, y por eso el CI exige 60 % de cobertura y se comprobó que falla cuando baja.
+
+Con más tiempo dividiría `repositorio.py` (más de 700 líneas que mezclan responsabilidades), revocaría los tokens, limitaría los intentos de inicio de sesión entre procesos en lugar de un solo proceso y implementaría la baja de cuenta decidida en D-07. Esas cuatro cosas están dichas como límites en este reporte y no las presento como resueltas.
+
+Sobre la IA en este componente: me ayudó a escribir más rápido código, pruebas y documentación, pero cada parte que entrego la revisé y la puedo explicar y modificar sin ella; lo que no pueda explicar, no lo debo defender como mío. El detalle de qué se usó, qué falló y cómo se verificó está en `uso-de-ia.md`.
 
 ## 5. Bibliografía
 
