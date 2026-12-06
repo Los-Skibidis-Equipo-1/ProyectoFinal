@@ -99,7 +99,7 @@ arriba impide que `dominio` dependa de los detalles (bases de datos, web).
 
 - `api/pyproject.toml` fija `fail_under = 60` en `[tool.coverage.report]`:
   `pytest --cov=plantas` falla si la cobertura de líneas baja de 60 %.
-- El CI (`.github/workflows/ci.yml`, job «Pruebas de la API (Python)») corre en
+- El CI (`.github/workflows/ci.yml`, job «API (Python) - estilo, seguridad, dependencias y pruebas») corre en
   cada push y en cada pull request: `pip-audit`, `ruff check`,
   `ruff format --check`, `bandit` y `pytest --cov`. Sin PostgreSQL ni MongoDB
   se saltan las pruebas de integración (se corren en el laboratorio), y aun así
