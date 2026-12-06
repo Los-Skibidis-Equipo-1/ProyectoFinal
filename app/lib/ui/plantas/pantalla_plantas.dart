@@ -36,7 +36,17 @@ class PantallaPlantas extends StatelessWidget {
     const relleno = EdgeInsets.fromLTRB(16, 16, 16, 96);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Mis plantas')),
+      appBar: AppBar(
+        title: const Text('Mis plantas'),
+        actions: [
+          IconButton(
+            key: const Key('plantas_escanear'),
+            tooltip: 'Escanear etiqueta QR',
+            icon: const Icon(Icons.qr_code_scanner),
+            onPressed: () => context.go(Rutas.escanear),
+          ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('plantas_agregar'),
         onPressed: () => context.go(Rutas.nuevaPlanta),
