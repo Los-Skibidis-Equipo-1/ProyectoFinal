@@ -146,7 +146,7 @@ Cómo se leyó la ley: **dato personal** es «cualquier información concernient
 | fecha y hora de cuidados y de lecturas | Sí, muestra hábitos y cuándo hay alguien en casa | No | Calcular alertas y el próximo riego | Lecturas: 90 días por defecto (TTL de A15). Cuidados: mientras exista la cuenta |
 | dirección IP (`cliente`) y `usuario_id` en la bitácora de accesos | Sí, hacen identificable a la persona (la IP de forma indirecta) | No | Seguridad: detectar abuso e intentos de acceso (B13) | La rotación de 5 archivos de 5 MiB; el tiempo real depende del tráfico |
 | `huella_correo` (12 caracteres del HMAC) | Sí, identifica indirectamente (permite ver si es la misma cuenta) | No | Seguridad (B13) | Igual que la bitácora |
-| copia en `auditoria` (`datos_anteriores`, `datos_nuevos`) | Sí, es copia de nombre, apellidos, correo, estado, etc. | Solo si copia una nota con datos sensibles (hoy no se audita `cuidado`) | Saber quién cambió qué (A6) | Se depura al suprimir la cuenta (D-07); **hoy aún sin límite**, falta implementarlo |
+| copia en `auditoria` (`datos_anteriores`, `datos_nuevos`) | Sí, es copia de nombre, apellidos, correo, estado, etc. | Solo si copia una nota con datos sensibles (hoy no se audita `cuidado`) | Saber quién cambió qué (A6) | Se depura al suprimir la cuenta, reemplazando las copias por `{"depurado": fecha}` (D-07); **hoy aún sin depurar**, falta implementarlo |
 
 **Decisión de diseño sobre los datos sensibles:** el sistema **no pide ni busca** ningún dato sensible. El único punto por donde podría entrar uno es el texto libre de las notas, y por eso (1) las notas se cifran en reposo (B18, PR #130, aún sin integrar), (2) la app debe advertir que no se escriban datos personales ni íntimos, y (3) el aviso de privacidad lo dice. Si en el futuro se agregara un dato sensible, habría que pedir consentimiento expreso y por escrito (art. 8).
 
@@ -162,7 +162,7 @@ Cómo se leyó la ley: **dato personal** es «cualquier información concernient
 
 La persona puede pedir acceso, rectificación, cancelación y oposición (derechos ARCO). La autoridad ya no es el INAI: sus funciones pasaron a la Secretaría Anticorrupción y Buen Gobierno. Plazos del responsable: 20 días hábiles para contestar y 15 más para ejecutarlo (art. 31, a confirmar). Cuando una persona pide cancelar, la ley no manda borrar al instante: primero **bloquea** los datos y, al cumplirse el plazo, los **suprime** (arts. 10 y 24), salvo las excepciones del art. 25.
 
-Hoy el esquema borra en cascada (`ON DELETE CASCADE`) todo lo de un usuario, pero **la API no tiene ninguna ruta para que alguien dé de baja su cuenta**: existe la función `borrar_usuario` en la capa de datos y nada la llama. Además la auditoría y los respaldos conservan copias. La propuesta completa, con alternativas, está en **D-07** de `docs/registro-decisiones.md` y **queda por acordar con Alexa**.
+Hoy el esquema borra en cascada (`ON DELETE CASCADE`) todo lo de un usuario, pero **la API no tiene ninguna ruta para que alguien dé de baja su cuenta**: existe la función `borrar_usuario` en la capa de datos y nada la llama. Además la auditoría y los respaldos conservan copias. La propuesta completa, con alternativas, está en **D-07** de `docs/registro-decisiones.md` y **fue aceptada por Andrea y Alexa**; su implementación es trabajo posterior.
 
 ### 6.4 Firma
 

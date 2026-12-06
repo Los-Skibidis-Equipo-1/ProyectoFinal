@@ -443,7 +443,7 @@ D-01 pide revisar el diseño de regiones si algún nodo pasa de **40 %** de la c
 - Detalle y diagrama en `docs/arquitectura-app.md`.
 ## D-07: Qué pasa cuando una persona cancela su cuenta (B20)
 
-Estado: **decidido por Andrea** (bloqueo de 30 días y luego supresión con depuración de la auditoría); **falta que Alexa lo confirme** (la auditoría y los respaldos son suyos) y que se apruebe en el pull request. Borrador generado con IA. Ver `docs/datos/requerimientos.md`, sección 6, y `docs/seguridad/aviso-de-privacidad.md`.
+Estado: **DECISIÓN ACEPTADA** por Andrea y Alexa (2026-12-06), con tres ajustes técnicos de Alexa que ya están incluidos abajo. **La implementación es trabajo posterior**: por la entrega de hoy no se cambia el esquema ni la replicación. Borrador generado con IA. Ver `docs/datos/requerimientos.md`, sección 6, y `docs/seguridad/aviso-de-privacidad.md`.
 
 ### 1. Contexto
 
@@ -477,7 +477,7 @@ La LFPDPPP (DOF 2025-03-20) da a la persona el derecho de pedir la **cancelació
 **C. Bloqueo y supresión diferida (propuesta).** Dos pasos:
 
 1. **Al pedir la baja:** la cuenta se **desactiva** (`activo = false`, que ya existe) y deja de poder iniciar sesión; se anota la fecha de la solicitud. **Ojo:** el token no se revoca (D-03), así que quien ya tenía uno puede seguir usando las rutas que no son de administración hasta 7 días; si eso no es aceptable, hay que revisar la cuenta en cada petición o acortar la vida del token. Durante un plazo corto (propuesta: 30 días) los datos solo se conservan, sin usarse, y la persona puede arrepentirse.
-2. **Al vencer el plazo:** se ejecuta el borrado en cascada, se libera el correo en el directorio y, **en el mismo procedimiento, se depura la auditoría**: en las filas de `auditoria` de ese `usuario_id` y de sus plantas se vacían `datos_anteriores` y `datos_nuevos`, pero se conservan `tabla`, `operacion`, `registro_id` y `fecha_hora` (queda constancia de que hubo un cambio sin guardar a quién pertenecía el dato). Las lecturas de MongoDB vencen por su TTL. Los respaldos anteriores se descartan por su propia rotación (hay que fijar el plazo, ver abajo).
+2. **Al vencer el plazo:** se ejecuta el borrado en cascada, se libera el correo en el directorio y, **después del borrado y en los tres nodos** (la auditoría es local en cada uno), se depura la auditoría: en las filas de `auditoria` de ese `usuario_id` y de sus plantas, cada columna `datos_anteriores` o `datos_nuevos` que no sea nula se reemplaza por `{"depurado": <fecha>}`. **No se pueden dejar vacías**: la regla `ck_auditoria_datos` exige que según la operación una columna sea nula y la otra no. Se conservan `tabla`, `operacion`, `registro_id` y `fecha_hora` (queda constancia de que hubo un cambio sin guardar a quién pertenecía el dato). Las lecturas de MongoDB vencen por su TTL. Los respaldos anteriores se descartan por su propia rotación.
 
 - A favor: es lo más cercano a lo que pide la ley (bloqueo y luego supresión), da margen para arrepentirse, y deja la auditoría sin datos personales sin perder la evidencia de que hubo cambios.
 - En contra: necesita código nuevo (la ruta o el procedimiento administrativo), un privilegio para modificar `auditoria` (hoy el servicio no puede modificarla; Alexa debe confirmar qué rol podría hacerlo) y un plazo de rotación de respaldos que hoy no existe.
@@ -487,20 +487,21 @@ La LFPDPPP (DOF 2025-03-20) da a la persona el derecho de pedir la **cancelació
 Se adopta **C**, con estos valores:
 
 - **Plazo de bloqueo: 30 días** (decide Andrea). Es corto porque el sistema no tiene contratos ni obligaciones legales que obliguen a conservar más; si cambia, se cambia aquí y en el aviso.
-- **Respaldos (propuesta; decide Alexa, dueña de A17).** Hoy A17 no fija cada cuánto se respalda ni cuántos respaldos se guardan. El tiempo máximo que una persona ya borrada sigue en un respaldo es **cada cuánto se respalda × cuántos respaldos se conservan**. Propuesta: un respaldo por semana y conservar los últimos 4 (unas 4 semanas). Así, como máximo unos 58 días después de pedir la baja (30 de bloqueo y 28 de rotación) la persona ya no está en ningún respaldo. Cualquier otro valor sirve, pero el aviso debe decir cuál es.
-- **Registro de bajas.** Si algún día se restaura un respaldo anterior a una baja, la persona reaparecería. Para evitarlo se guarda una lista mínima de bajas (solo `usuario_id` y fecha de supresión, sin nombre ni correo) y, después de cualquier restauración, se vuelven a aplicar. Es lo único que se conserva de la persona y solo sirve para eso (**PENDIENTE de acordar con Alexa dónde vive**).
-- **Depuración de la auditoría:** la hace una función `SECURITY DEFINER` con nombre propio y sin parámetros libres, como el resto del esquema (**PENDIENTE de diseñar por Alexa**).
+- **Respaldos (decide Alexa, dueña de A17): uno por semana y se guardan los últimos 4.** Una persona ya borrada sigue en un respaldo durante *frecuencia × cuántos se conservan*, así que como máximo unos 58 días después de pedir la baja (30 de bloqueo y unos 28 de rotación) ya no está en ninguno.
+- **Lista de bajas:** una **tabla global** (replicada desde el nodo escritor, como el directorio) con solo el `usuario_id` y la fecha de supresión, sin nombre ni correo. Si algún día se restaura un respaldo anterior a una baja, después de restaurar se vuelven a aplicar las bajas de esa lista; si no, la persona reaparecería.
+- **Orden y alcance de la depuración:** primero el borrado, después la depuración, y en **los tres nodos**, porque `auditoria` no se replica. La hace una función `SECURITY DEFINER` con nombre propio y sin parámetros libres, como el resto del esquema (diseño de Alexa).
 
 ### 5. Lo que no se hace en B20
 
-B20 es de documentación. **No se escribió código**. Para que esto sea real hace falta abrir issues nuevos:
+B20 es de documentación. **No se escribió código, y por la entrega de hoy no se cambia el esquema ni la replicación.** Para que esto sea real hace falta, como trabajo posterior:
 
 1. Una opción de baja de cuenta en la API (o, mientras no exista, un procedimiento administrativo documentado paso a paso) y en la app (Chris).
-2. La depuración de `auditoria` (Alexa).
-3. El plazo de rotación de respaldos (Alexa).
+2. La tabla global de bajas y su replicación desde el escritor (Alexa).
+3. La función que depura la auditoría en los tres nodos (Alexa).
+4. La rotación semanal de respaldos con los últimos 4 (Alexa).
 
 Mientras no existan, el aviso de privacidad dice con claridad que la baja la hace una persona del equipo.
 
 ### 6. Qué queda abierto
 
-La parte técnica (cómo borrar) tiene respuesta. Lo que **falta que confirme Alexa** es la política de respaldos (cada cuánto y cuántos), dónde vive el registro de bajas y el diseño de la función que depura la auditoría.
+La decisión está aceptada; lo que falta es **implementarla** (punto 5). Hasta entonces el sistema sigue borrando en cascada sin depurar la auditoría, y esa brecha queda registrada en `docs/seguridad/analisis-de-riesgos.md`.

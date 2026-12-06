@@ -65,7 +65,7 @@ A nadie, salvo quien aloja el servicio por cuenta nuestra: **Microsoft Azure** (
 | Lecturas de sensores | 90 días (configurable; es el valor por defecto) |
 | Registro de accesos (IP, identificador de cuenta, huella de correo) | Hasta que la rotación lo reemplace (5 archivos de 5 MiB); el tiempo real depende del uso |
 | Auditoría | Se depura (se borran los datos personales de las copias) al suprimir tu cuenta, con el procedimiento de D-07 |
-| Respaldos cifrados | Hasta que el último respaldo que contenga tus datos sea reemplazado: **propuesta de unas 4 semanas, PENDIENTE de que Alexa la confirme** (D-07) |
+| Respaldos cifrados | Hasta que el último respaldo que contenga tus datos sea reemplazado: unas 4 semanas: un respaldo por semana y se guardan los últimos 4 (D-07) |
 
 Al cancelar tu cuenta se aplica el procedimiento de **D-07** (`docs/registro-decisiones.md`): primero se bloquean tus datos durante **30 días** (tu cuenta se desactiva y puedes arrepentirte) y después se suprimen.
 
