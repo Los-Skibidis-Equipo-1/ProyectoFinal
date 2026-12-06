@@ -131,7 +131,7 @@ Medidas comunes: conexiones con TLS y cifrado en reposo (A14), respaldo cifrado 
 
 ### 6.1 Clasificación legal de cada dato (LFPDPPP, DOF 2025-03-20)
 
-Responsable de esta sección: Andrea (Seguridad). Borrador generado con IA y pendiente de que Andrea, Alexa y Chris lo revisen y lo aprueben (ver `docs/bitacora-ia.md`, fila de B20).
+Responsable de esta sección: Andrea (Seguridad). Borrador generado con IA, revisado y aprobado por el equipo (ver `docs/bitacora-ia.md`, fila de B20).
 
 Cómo se leyó la ley: **dato personal** es «cualquier información concerniente a una persona identificada o identificable» (art. 2, fr. V); **dato personal sensible** es el que afecta la esfera más íntima de la persona, con una lista enunciativa que incluye origen racial o étnico, salud y creencias (art. 2, fr. VI). Los datos sensibles piden consentimiento expreso y por escrito (art. 8). Los números de artículo se leyeron en el texto vigente de la Cámara de Diputados; **hay que abrir el PDF oficial y confirmar cada uno** antes de firmar (ver la tabla de verificación al final de `docs/seguridad/aviso-de-privacidad.md`).
 
@@ -166,6 +166,5 @@ Hoy el esquema borra en cascada (`ON DELETE CASCADE`) todo lo de un usuario, per
 
 ### 6.4 Firma
 
-Clasificación revisada y aprobada por: ______________________ (Andrea Guadalupe Pérez Jiménez), fecha: ____________
-
-Revisada también por: ______________________ (Alexa Yalee Sánchez Tejeda) y ______________________ (Chris), fecha: ____________
+Clasificación revisada y aprobada por: Andrea Guadalupe Pérez Jiménez, fecha: 06/12/2026
+Revisada también por: Alexa Yalee Sánchez Tejeda y Christopher Orlando Jauregui Rangel, fecha: 06/12/2026
