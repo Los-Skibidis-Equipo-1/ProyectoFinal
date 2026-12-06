@@ -225,3 +225,10 @@ sudo docker logs --tail 30 proxy-https     # bitácora de Caddy y del certificad
 ```
 
 Recrear `vpn-centro` corta la VPN unos segundos para los tres nodos.
+
+**Cierre de C12: la app valida el certificado sin excepciones.**
+- La app de Flutter (C13) se conecta a `https://skibidis-plantas.chilecentral.cloudapp.azure.com/api` con el cliente `http` estándar, que valida el certificado con las autoridades del sistema. El código no tiene `badCertificateCallback` ni `HttpOverrides`.
+- Se probó contra la API real en Windows (`c13_lista_api_windows.png`) y en Android (C14).
+- El certificado es de Let's Encrypt para el nombre público de la VM: el CN y el SAN coinciden. Caddy lo renueva automáticamente.
+- HTTP plano no responde: el NSG no abre el 80 y Caddy solo escucha en 443, así que no hay ningún servicio sin cifrar.
+- Evidencia: `docs/evidencias/c12_app_valida_certificado.txt`.
