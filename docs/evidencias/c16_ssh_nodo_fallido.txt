@@ -1,0 +1,5 @@
+﻿
+Invalid user intruso from 172.23.0.1 port 59230
+Connection closed by invalid user intruso 172.23.0.1 port 59230 [preauth]
+
+

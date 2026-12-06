@@ -2,6 +2,8 @@
 # C11 - Firewall del centro de la VPN (contenedor vpn-centro en la VM de Azure).
 # Por fuera ya filtra el NSG de Azure (443/tcp, 51820/udp y SSH restringido);
 # esto es la segunda capa, dentro del contenedor.
+# C16 - Lo que se tira queda registrado en el log del kernel de la VM
+# (prefijo "skibidis-centro-"), con límite para no llenar el disco.
 #
 #   eth0 = red de Docker en la VM (por aquí entra el 51820/udp publicado)
 #   wg0  = VPN (10.10.0.0/24)
@@ -28,6 +30,9 @@ table inet filtro {
         iifname "eth0" tcp dport 443 accept comment "HTTPS (Caddy, C12)"
         iifname "wg0" ip saddr $VPN icmp type echo-request accept comment "ping por la VPN"
 
+        # C16: registra lo que se va a tirar (máximo 6 por minuto). Solo
+        # registra: el paquete sigue y lo tira el "policy drop".
+        limit rate 6/minute burst 10 packets log prefix "skibidis-centro-entrada: " level info
         counter comment "bloqueado en entrada"
     }
 
@@ -43,6 +48,8 @@ table inet filtro {
         iifname "wg0" oifname "wg0" ip saddr $VPN ip daddr $VPN tcp dport 27017 accept comment "MongoDB entre nodos"
         iifname "wg0" oifname "wg0" ip saddr $VPN ip daddr $VPN tcp dport 22 accept comment "SSH de administración entre nodos"
 
+        # C16: registra lo que la ACL entre nodos va a tirar.
+        limit rate 6/minute burst 10 packets log prefix "skibidis-centro-acl: " level info
         counter comment "bloqueado entre nodos"
     }
 

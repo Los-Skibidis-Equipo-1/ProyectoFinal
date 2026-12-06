@@ -1,0 +1,48 @@
+# C16 · fail2ban en la VM de Azure (la única parte expuesta a internet).
+# Se instala en /etc/fail2ban/jail.d/skibidis.local con
+# infra/azure/instalar_fail2ban.sh.
+#
+# Cómo funciona: fail2ban lee los registros (journald), cuenta los fallos por
+# IP y, si una IP llega a `maxretry` fallos dentro de `findtime`, la bloquea
+# con nftables durante `bantime`.
+
+[DEFAULT]
+findtime = 10m
+bantime  = 1h
+maxretry = 5
+
+# Nunca se bloquea a la propia VM ni a la VPN del equipo (10.10.0.0/24): un
+# nodo con problemas no debe quedar fuera.
+ignoreip = 127.0.0.1/8 ::1 10.10.0.0/24
+
+# Ubuntu 24.04 usa nftables. fail2ban crea su propia tabla (f2b-table) y no
+# toca las reglas de Docker ni de nuestros contenedores.
+banaction = nftables[type=multiport]
+banaction_allports = nftables[type=allports]
+
+
+# --- SSH del sistema (sshd de Ubuntu, puerto 22) -----------------------------
+# mode = aggressive también cuenta las conexiones que se cierran antes de
+# autenticarse, por ejemplo con una llave que no está autorizada o con un
+# usuario que no está en AllowUsers.
+[sshd]
+enabled = true
+backend = systemd
+mode    = aggressive
+port    = ssh
+
+
+# --- Inicios de sesión fallidos en la API (POST /sesion → 401) ---------------
+# La API escribe su bitácora JSON (B13) en journald gracias al driver de logs
+# de Docker (ver el compose: tag skibidis-api).
+#
+# El 443 no llega a la VM: Docker lo reenvía al contenedor del centro. Esos
+# paquetes pasan por la cadena FORWARD, no por INPUT; por eso el bloqueo va
+# en el hook forward (en input no detendría nada).
+[skibidis-api-sesion]
+enabled   = true
+backend   = systemd
+filter    = skibidis-api-sesion
+port      = https
+maxretry  = 10
+banaction = nftables[type=multiport, chain_hook=forward, chain=f2b-forward]

@@ -1,0 +1,15 @@
+== bitacora de la API
+Dec 06 06:50:05 vm-skibidis-azure skibidis-api[853]: {"momento":"2026-12-06T06:50:05.573+00:00","id_peticion":"0e8deaf1b0644177ad16f350c0883ad6","metodo":"POST","ruta":"/sesion","estado":401,"resultado":"rechazado","duracion_ms":3644.3,"cliente":"x.x.x.x","evento":"sesion_fallida","huella_correo":"5138210dfc28"}
+Dec 06 06:50:13 vm-skibidis-azure skibidis-api[853]: {"momento":"2026-12-06T06:50:13.957+00:00","id_peticion":"1f9e4222a0d54d3993ca61498cfe616f","metodo":"POST","ruta":"/sesion","estado":401,"resultado":"rechazado","duracion_ms":3650.0,"cliente":"x.x.x.x","evento":"sesion_fallida","huella_correo":"5138210dfc28"}
+Dec 06 06:50:20 vm-skibidis-azure skibidis-api[853]: {"momento":"2026-12-06T06:50:20.327+00:00","id_peticion":"138230e407bd4d2484498b0e5b7bb103","metodo":"POST","ruta":"/sesion","estado":401,"resultado":"rechazado","duracion_ms":3056.8,"cliente":"x.x.x.x","evento":"sesion_fallida","huella_correo":"5138210dfc28"}
+
+== fail2ban
+Status for the jail: skibidis-api-sesion
+|- Filter
+|  |- Currently failed:	1
+|  |- Total failed:	3
+|  `- Journal matches:	SYSLOG_IDENTIFIER=skibidis-api
+`- Actions
+   |- Currently banned:	0
+   |- Total banned:	0
+   `- Banned IP list:	
