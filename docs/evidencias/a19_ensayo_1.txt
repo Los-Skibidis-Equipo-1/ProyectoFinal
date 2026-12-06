@@ -1,0 +1,79 @@
+﻿A12 · Ensayo de pérdida de nodo y partición de red — 2026-12-06 10:24
+[10:24:07] Topología: 'centro' (región 2) cae; su copia es 'sur'; tercer nodo 'norte'; escritor de globales 'norte'.
+[10:24:07] >>> Reinstalando el laboratorio limpio (iniciar_lab.ps1)...
+[10:24:51]     laboratorio listo (A9 y A11 en OK)
+[10:24:51] === ESCENARIO 1: pérdida de nodo ===
+[10:24:51] 1. La API escribe en 'centro' (región 2).
+[10:24:52]   OK  el dato llegó a la copia en 'sur'
+[10:24:52] 2. Antes de promover, 'sur' NO acepta escrituras de la región 2:
+[10:24:52]   OK  rechazada por RLS: ERROR:  new row violates row-level security policy for table "usuario"
+[10:24:52] 3. Se APAGA 'centro' (docker stop).
+[10:24:53]     pg-centro
+[10:24:53] 4. promover.sh centro (desde 'sur'):
+[10:25:22]     [2026-12-06 16:24:54] === Promoción: el nodo 'centro' (región 2) se reporta caído ===
+[10:25:22]     [2026-12-06 16:24:54] Su copia está en 'sur'; el tercer nodo es 'norte'.
+[10:25:22]     [2026-12-06 16:25:01] Ronda 1/3: 'centro' no responde desde aquí y 'norte' no lo ve conectado.
+[10:25:22]     [2026-12-06 16:25:09] Ronda 2/3: 'centro' no responde desde aquí y 'norte' no lo ve conectado.
+[10:25:22]     [2026-12-06 16:25:22] Ronda 3/3: 'centro' no responde desde aquí y 'norte' no lo ve conectado.
+[10:25:22]     [2026-12-06 16:25:22] Quórum: 2 de 3 nodos ven caído a 'centro'.
+[10:25:22]     [2026-12-06 16:25:22] En 'sur': suscripción sub_frag_r2 desactivada; app.region_local '3' -> '3,2'.
+[10:25:22]     [2026-12-06 16:25:22] Sesiones de la API cerradas en 'sur' para que reconecten: 0.
+[10:25:22]     [2026-12-06 16:25:22] === Listo: la región 2 ahora la atiende 'sur'. ===
+[10:25:22]     [2026-12-06 16:25:22] Siguiente paso: en la API, marcar la región 2 -> nodo 'sur'.
+[10:25:22]     [2026-12-06 16:25:22] Cuando 'centro' regrese: reincorporar.sh centro (se queda como copia).
+[10:25:22] 5. Ahora 'sur' sí acepta escrituras de la región 2:
+[10:25:23]   OK  escritura aceptada
+[10:25:23] 6. Se ENCIENDE 'centro' otra vez (docker start).
+[10:25:24]     pg-centro
+[10:25:25] 7. reincorporar.sh centro (desde 'sur'):
+[10:25:28]     [2026-12-06 16:25:25] === Reincorporación: 'centro' (región 2) regresa como copia de 'sur' ===
+[10:25:28]     [2026-12-06 16:25:26] En 'centro': ya no atiende regiones y la API ahí es de solo lectura.
+[10:25:28]     [2026-12-06 16:25:26] Suscripción vieja sub_frag_r2 quitada de 'sur' y publicación pub_frag quitada de 'centro'.
+[10:25:28]     [2026-12-06 16:25:26] En 'centro' se descartó su copia local de la región 2 (1 usuarios, 0 plantas, 0 cuidados); se vuelve a copiar del primario.
+[10:25:28]     [2026-12-06 16:25:26] 'centro' suscrito a 'sur' (sub_promovida_r2); copiando la región 2...
+[10:25:28]     [2026-12-06 16:25:28] Sincronizado: usuario,planta,sensor,cuidado,alerta de la región 2 = 2,0,0,0,0 en ambos nodos.
+[10:25:28]     [2026-12-06 16:25:28] === Listo: 'centro' es copia de la región 2; el primario sigue siendo 'sur'. ===
+[10:25:28]     [2026-12-06 16:25:28] Volver a ser primario es un cambio planeado (D-01 §3).
+[10:25:28] 8. Comprobaciones en 'centro' (ahora copia):
+[10:25:28]   OK  'centro' recibió lo que se escribió durante la caída
+[10:25:28]   OK  'centro' ya no acepta escrituras de la API: ERROR:  new row violates row-level security policy for table "usuario"
+[10:25:29] >>> Reinstalando el laboratorio limpio (iniciar_lab.ps1)...
+[10:26:12]     laboratorio listo (A9 y A11 en OK)
+[10:26:12] === ESCENARIO 2: partición de red ===
+[10:26:12] 1. La API escribe en 'centro' (región 2).
+[10:26:13]   OK  el dato llegó a la copia en 'sur'
+[10:26:13] 2. Se AÍSLA 'centro' de la red (docker network disconnect); sigue encendido.
+[10:26:13] 3. Un cliente le escribe a 'centro' aislado (esto no debe sobrevivir):
+[10:26:14]     en 'centro' aislado: escrito
+[10:26:14] 4. Esperando a que 'norte' detecte el corte (wal_sender_timeout = 15 s)...
+[10:26:23]   OK  'norte' ya no ve a 'centro' conectado
+[10:26:23] 5. promover.sh centro (desde 'sur'):
+[10:26:48]     [2026-12-06 16:26:23] === Promoción: el nodo 'centro' (región 2) se reporta caído ===
+[10:26:48]     [2026-12-06 16:26:23] Su copia está en 'sur'; el tercer nodo es 'norte'.
+[10:26:48]     [2026-12-06 16:26:31] Ronda 1/3: 'centro' no responde desde aquí y 'norte' no lo ve conectado.
+[10:26:48]     [2026-12-06 16:26:39] Ronda 2/3: 'centro' no responde desde aquí y 'norte' no lo ve conectado.
+[10:26:48]     [2026-12-06 16:26:47] Ronda 3/3: 'centro' no responde desde aquí y 'norte' no lo ve conectado.
+[10:26:48]     [2026-12-06 16:26:47] Quórum: 2 de 3 nodos ven caído a 'centro'.
+[10:26:48]     [2026-12-06 16:26:47] En 'sur': suscripción sub_frag_r2 desactivada; app.region_local '3' -> '3,2'.
+[10:26:48]     [2026-12-06 16:26:48] Sesiones de la API cerradas en 'sur' para que reconecten: 0.
+[10:26:48]     [2026-12-06 16:26:48] === Listo: la región 2 ahora la atiende 'sur'. ===
+[10:26:48]     [2026-12-06 16:26:48] Siguiente paso: en la API, marcar la región 2 -> nodo 'sur'.
+[10:26:48]     [2026-12-06 16:26:48] Cuando 'centro' regrese: reincorporar.sh centro (se queda como copia).
+[10:26:48] 6. 'sur' escribe la región 2 durante la partición:
+[10:26:48]   OK  escritura aceptada
+[10:26:48] 7. Se REPARA la red (docker network connect).
+[10:26:52] 8. reincorporar.sh centro (desde 'sur'):
+[10:26:55]     [2026-12-06 16:26:52] === Reincorporación: 'centro' (región 2) regresa como copia de 'sur' ===
+[10:26:55]     [2026-12-06 16:26:53] En 'centro': ya no atiende regiones y la API ahí es de solo lectura.
+[10:26:55]     [2026-12-06 16:26:53] Suscripción vieja sub_frag_r2 quitada de 'sur' y publicación pub_frag quitada de 'centro'.
+[10:26:55]     [2026-12-06 16:26:53] En 'centro' se descartó su copia local de la región 2 (2 usuarios, 0 plantas, 0 cuidados); se vuelve a copiar del primario.
+[10:26:55]     [2026-12-06 16:26:54] 'centro' suscrito a 'sur' (sub_promovida_r2); copiando la región 2...
+[10:26:55]     [2026-12-06 16:26:55] Sincronizado: usuario,planta,sensor,cuidado,alerta de la región 2 = 2,0,0,0,0 en ambos nodos.
+[10:26:55]     [2026-12-06 16:26:55] === Listo: 'centro' es copia de la región 2; el primario sigue siendo 'sur'. ===
+[10:26:55]     [2026-12-06 16:26:55] Volver a ser primario es un cambio planeado (D-01 §3).
+[10:26:55] 9. Comprobaciones:
+[10:26:55]   OK  'centro' recibió lo que 'sur' escribió durante la partición
+[10:26:56]   OK  la escritura hecha en 'centro' aislado se descartó (RPO declarado en D-01 §8)
+[10:26:56]   OK  la escritura aislada nunca llegó a 'sur': no hubo dos primarios escribiendo la misma región
+[10:26:56] === ENSAYO DE A12 COMPLETO: los 2 escenarios pasaron ===
+[10:26:56] Evidencias: docs\evidencias\a12_ensayo.txt y a12_logs_<nodo>.txt
