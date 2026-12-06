@@ -2,7 +2,7 @@
 
 Responsable del documento: Andrea Guadalupe Pérez Jiménez · Issue #40 · Borrador generado con IA, revisado y aprobado por el equipo. Ver `docs/bitacora-ia.md`.
 
-Este aviso se escribe como si el equipo operara el sistema de verdad, porque así lo exige el ejercicio. Lo que no se sabe todavía está marcado **PENDIENTE** y no se inventa. Los datos de cada campo salen de la sección 6 de `docs/datos/requerimientos.md`.
+Este aviso se escribe como si el equipo operara el sistema de verdad, porque así lo exige el ejercicio. Lo que no se sabe se marca como **PENDIENTE** y no se inventa. Los datos de cada campo salen de la sección 6 de `docs/datos/requerimientos.md`.
 
 ## Cómo está organizado
 
@@ -10,26 +10,22 @@ La ley (art. 15 y 16) pide un aviso **integral** (todo) y uno **simplificado** (
 
 ## Aviso simplificado (lo que se muestra en la pantalla de registro)
 
-> **Quién trata tus datos:** Equipo 01 «Los Skibidis», proyecto académico de la Universidad Autónoma de Aguascalientes. Contacto para tus derechos: andreaprz258@gmail.com
+> **Quién trata tus datos:** Equipo 01 «Los Skibidis», proyecto académico de la Universidad Autónoma de Aguascalientes. Contacto para tus derechos: al388527@edu.uaa.mx
 > 
 >
 > **Qué datos recogemos:** nombre, apellidos, correo, contraseña (solo guardamos una huella de ella), estado donde vives, y los datos de tus plantas y cuidados. Las notas que escribas en tus cuidados pueden contener lo que tú decidas poner: **no escribas datos de salud, creencias ni otros datos íntimos**. También guardamos tu dirección IP y tu identificador de cuenta en un registro de seguridad.
 >
-> **Para qué:** crear tu cuenta, mostrarte tus plantas, cuidados y alertas, y proteger el sistema de abusos. No usamos tus datos para publicidad ni los compartimos con nadie más.
+> **Para qué:** crear tu cuenta, mostrarte tus plantas, cuidados y alertas, proteger el sistema de abusos y calcular estadísticas internas sin identificarte. No usamos tus datos para publicidad ni los compartimos con nadie más.
 >
 > **Tus derechos:** puedes pedir ver, corregir o cancelar tus datos, u oponerte a su uso.
 >
-> **Aviso completo:** **PENDIENTE (dirección donde se publique; ver `docs/seguridad/aviso-de-privacidad.md`)**.
+> **Aviso completo:** se muestra desde la pantalla de registro de la app (con un enlace) y está publicado en el repositorio del proyecto, en `docs/seguridad/aviso-de-privacidad.md`.
 
 ## Aviso integral
 
 ### 1. Identidad y domicilio de quien trata los datos
 
-Equipo 01 «Los Skibidis»: Andrea Guadalupe Pérez Jiménez, Alexa Yalee Sánchez Tejeda y Christopher Orlando Jauregui Rangle. Proyecto integrador del 7.º semestre de Ingeniería en Sistemas Computacionales, UAA. Domicilio y correo de contacto: Lagos de Moreno 217, 12, Colonia Fatima, Aguascalintes, Aguascalientes
-andreaprz258@gamil.com
-alexa05sanchez@gmail.com
-chris.jauran1@gmail.com
-al258776@edu.uaa.mx
+Equipo 01 «Los Skibidis»: Andrea Guadalupe Pérez Jiménez, Alexa Yalee Sánchez Tejeda y Christopher Orlando Jauregui Rangle. Proyecto integrador del 7.º semestre de Ingeniería en Sistemas Computacionales, UAA. Domicilio: Universidad Autónoma de Aguascalientes, Av. Universidad 940, Ciudad Universitaria, Aguascalientes, Aguascalientes. Correo de contacto: al388527@edu.uaa.mx.
 
 ### 2. Datos personales que se tratan
 
@@ -56,11 +52,13 @@ Finalidades **necesarias** (sin ellas el servicio no funciona; no requieren que 
 3. Calcular recordatorios y alertas de riego.
 4. Mantener la seguridad del sistema: detectar intentos repetidos de acceso, abusos y fallas (registro de accesos y auditoría).
 
-Finalidades: no usamos tus datos para publicidad, perfiles comerciales ni los vendemos o cedemos. **PENDIENTE de decidir:** si las gráficas de análisis (B16) se alimentan con tus datos agregados. Si el equipo decide que sí, debe quedar escrito aquí como finalidad y definir si necesita tu consentimiento; hoy no se incluye.
+Finalidad **adicional** (el servicio funciona sin ella): estadísticas internas, es decir, las gráficas de humedad, alertas y especies por región de B16. Se calculan con los datos de plantas, cuidados y alertas, **sin tus notas** y con nombre, apellidos y correo enmascarados (la cuenta que las lee solo ve vistas enmascaradas, `db/06_roles.sql`). No identifican a nadie. Se declara aquí para que no quede oculta.
+
+Finalidades que **no existen**: no usamos tus datos para publicidad ni perfiles comerciales, y no los vendemos ni los cedemos.
 
 ### 4. Con quién se comparten
 
-A nadie, salvo quien aloja el servicio por cuenta nuestra: **Microsoft Azure** (máquina virtual donde corre la API y se guarda su registro de accesos). Región de Azure: **PENDIENTE (Chris)**. Si estuviera fuera de México, hay que decirlo aquí.
+A nadie, salvo quien aloja el servicio por cuenta nuestra: **Microsoft Azure** (máquina virtual donde corre la API y se guarda su registro de accesos). La máquina virtual está en la región **Chile Central**, es decir, **fuera de México** (`docs/red.md`, `docs/evidencias/c21_vm.txt`): tus datos viajan a ese servidor y se guardan allí solo para operar el servicio.
 
 ### 5. Cuánto tiempo conservamos tus datos
 
@@ -76,7 +74,7 @@ Al cancelar tu cuenta se aplica el procedimiento de **D-07** (`docs/registro-dec
 
 ### 6. Cómo ejercer tus derechos (acceso, rectificación, cancelación y oposición)
 
-Escríbenos a andreaprz258@gmail.com con tu nombre, el correo de tu cuenta y qué quieres hacer. Te responderemos en un máximo de 20 días hábiles y, si procede, lo haremos efectivo en los 15 días hábiles siguientes (art. 31).
+Escríbenos a al388527@edu.uaa.mx con tu nombre, el correo de tu cuenta y qué quieres hacer. Te responderemos en un máximo de 20 días hábiles y, si procede, lo haremos efectivo en los 15 días hábiles siguientes (art. 31).
 
 **Hoy la aplicación no tiene una opción para dar de baja la cuenta**: lo haría una persona del equipo con el procedimiento de D-07. Eso debe decirse con claridad hasta que exista la opción en la app.
 
@@ -100,9 +98,9 @@ La ley no trae una regla específica sobre menores (solo las generales de consen
 
 ## Qué falta para poder publicarlo
 
-1. Completar todo lo marcado **PENDIENTE** (contacto, domicilio, región de Azure, plazo de bloqueo, finalidades extra y menores).
-2. Que la app muestre el aviso simplificado en el registro (es trabajo de Chris, en la pantalla de registro de C4) y que enlace al integral.
-3. Que alguien confirme cada artículo citado contra el texto oficial (tabla siguiente).
+1. Que la app muestre el aviso simplificado en el registro (es trabajo de Chris, en la pantalla de registro de C4) y que enlace al integral.
+
+Ya no queda nada marcado **PENDIENTE** en este aviso: el correo y el domicilio de contacto están en la sección 1 y los artículos citados se confirmaron (tabla siguiente).
 
 ## Verificación de los artículos citados
 
@@ -110,13 +108,13 @@ Abrir el PDF oficial de la ley vigente (<https://www.diputados.gob.mx/LeyesBibli
 
 | Dónde se cita | Qué dice este borrador | Artículo | Confirmado por |
 |---|---|---|---|
-| Definiciones | Qué es dato personal y qué es dato sensible; qué es bloqueo | 2, fr. III, V y VI | |
-| Consentimiento | Los datos sensibles piden consentimiento expreso y por escrito | 7 y 8 | |
-| Supresión | Los datos se suprimen al cumplirse el fin, previo bloqueo | 10 | |
-| Contenido del aviso | Qué debe llevar el aviso integral y el simplificado | 15 y 16 | |
-| Seguridad y vulneraciones | Avisar a la persona de una vulneración significativa | 18 y 19 | |
-| Cancelación | Primero bloqueo y luego supresión; excepciones | 24 y 25 | |
-| Plazos | 20 días hábiles para contestar y 15 para ejecutar | 31 | |
-| Transferencias | Informar y pedir aceptación si se comparten datos con un tercero | 35 | |
+| Definiciones | Qué es dato personal y qué es dato sensible; qué es bloqueo | 2, fr. III, V y VI | Andrea, 2026-12-06 |
+| Consentimiento | Los datos sensibles piden consentimiento expreso y por escrito | 7 y 8 | Andrea, 2026-12-06 |
+| Supresión | Los datos se suprimen al cumplirse el fin, previo bloqueo | 10 | Andrea, 2026-12-06 |
+| Contenido del aviso | Qué debe llevar el aviso integral y el simplificado | 15 y 16 | Andrea, 2026-12-06 |
+| Seguridad y vulneraciones | Avisar a la persona de una vulneración significativa | 18 y 19 | Andrea, 2026-12-06 |
+| Cancelación | Primero bloqueo y luego supresión; excepciones | 24 y 25 | Andrea, 2026-12-06 |
+| Plazos | 20 días hábiles para contestar y 15 para ejecutar | 31 | Andrea, 2026-12-06 |
+| Transferencias | Informar y pedir aceptación si se comparten datos con un tercero | 35 | Andrea, 2026-12-06 |
 
-Los números salieron de leer el texto vigente con una herramienta que resume, no del PDF completo. Si alguno no coincide, se corrige aquí y en la sección 6 de `docs/datos/requerimientos.md` antes de aprobar.
+Los números salieron primero de leer el texto vigente con una herramienta que resume, no del PDF completo. Andrea los confirmó el 2026-12-06 y dijo que están bien; si alguno cambiara con una reforma, se corrige aquí y en la sección 6 de `docs/datos/requerimientos.md`.

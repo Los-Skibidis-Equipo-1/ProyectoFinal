@@ -165,7 +165,7 @@ Módulo wireguard del kernel	Incluido en el kernel	Módulo del sistema	Kernel de
 |------------|----------------|----------------|-----------------|
 |actions/checkout|	|v4|	Descargar el repo en el CI
 |------------|----------------|----------------|-----------------|
-|actions/setup-python|	|v5| Python 3.12 en el CI
+|actions/setup-python|	|v5| Python 3.13 en el CI
 |------------|----------------|----------------|-----------------|
 |subosito/flutter-action| |v2| Flutter 3.47.0 en el CI
 |------------|----------------|----------------|-----------------|
@@ -180,7 +180,7 @@ Módulo wireguard del kernel	Incluido en el kernel	Módulo del sistema	Kernel de
 |------------|----------------|----------------|-----------------|
 |caddy	|2.11.9	|Imagen Docker	|Docker Hub, imagen oficial (library/caddy)	proxy-https en la VM	Imagen oficial; obtiene y renueva el certificado TLS
 |------------|----------------|----------------|-----------------|
-|python	|3.12.16|Imagen Docker	|Docker Hub, imagen oficial (library/python)	Base de api/Dockerfile	Imagen oficial; las dependencias de la API son las de api/requirements.txt, ya revisadas en B1
+|python	|3.13-slim-bookworm|Imagen Docker	|Docker Hub, imagen oficial (library/python)	Base de api/Dockerfile	Imagen oficial; las dependencias de la API son las de api/requirements.txt, ya revisadas en B1
 
 
 ## Imágenes de Docker de la API y el laboratorio (agregado en B21)
@@ -204,7 +204,6 @@ docker image inspect python:3.13-slim-bookworm --format '{{index .RepoDigests 0}
 y se escribe en el `Dockerfile` como `python:3.13-slim-bookworm@sha256:<huella>`.
 
 **Verificación en Docker Hub.** Andrea abrió en `hub.docker.com` la página de las cuatro imágenes de la tabla (python, postgres, mongo y debian) y en todas vio la insignia «Docker Official Image» (comprobado el 2026-12-05). Además, la construcción de B21 en su computadora descargó `python:3.13-slim-bookworm` y el laboratorio ya había descargado `postgres:16` y `mongo:7.0`, así que esas etiquetas existen. No se anotó la huella (digest): las etiquetas se mueven con cada actualización de seguridad; para fijarla, `docker buildx imagetools inspect python:3.13-slim-bookworm`.
-|python	|VERSION_PYTHON (3.12-slim)	|Imagen Docker	|Docker Hub, imagen oficial (library/python)	Base de api/Dockerfile	Imagen oficial; las dependencias de la API son las de api/requirements.txt, ya revisadas en B1
 |------------|----------------|----------------|-----------------|
 | fail2ban | 1.0.2-3ubuntu0.1 | Bloquear IP con intentos fallidos de SSH y de inicio de sesión en la API (VM de Azure) | Repositorio oficial de Ubuntu 24.04 | C16 |
 | http | 1.6.0 | Cliente HTTP para consumir la API (JSON, token, tiempo límite); MockClient para pruebas sin red | pub.dev (paquete oficial del equipo de Dart) | C13 |

@@ -8,7 +8,7 @@ El equipo usó un asistente de IA (Claude) durante todo el desarrollo, como perm
 
 ## 2. En qué se usó
 
-Al 2026-12-06, `docs/bitacora-ia.md` tiene **68 filas**: 32 de Andrea, 19 de Alexa y 17 de Chris. De los 317 commits de `main`, 168 llevan la línea «IA: …» en su mensaje.
+Al 2026-12-06, `docs/bitacora-ia.md` tiene **80 filas**: 37 de Andrea, 21 de Alexa y 22 de Chris. De los 381 commits de `main`, 203 llevan la línea «IA: …» en su mensaje.
 
 | Área | Qué se pidió a la IA | Nivel según los lineamientos |
 |---|---|---|
@@ -63,17 +63,21 @@ Además, varias cosas **no se pudieron probar** en el entorno de la IA y la bit�
 
 ## 6. Reglas que se siguieron y límites de este registro
 
-- Los lineamientos prohíben compartir con la IA datos personales reales, contraseñas, llaves y certificados del proyecto. Lo que consta es que la llave privada de firma y su contraseña se guardaron fuera del repositorio sin pasarlas a la IA (D-06) y que los datos son sintéticos. La única excepción conocida es la del token de una cuenta de prueba de un laboratorio local (sección 4). **Cada integrante debe confirmar que esto es cierto en lo suyo.**
+- Los lineamientos prohíben compartir con la IA datos personales reales, contraseñas, llaves y certificados del proyecto. Lo que consta es que la llave privada de firma y su contraseña se guardaron fuera del repositorio sin pasarlas a la IA (D-06) y que los datos son sintéticos. Hay dos excepciones declaradas: el token de una cuenta de prueba de un laboratorio local (sección 4) y un incidente de Alexa, en el que un comando de la IA mostró en el chat la contraseña de la cuenta de reportes de su nodo (`PG_PASS_REPORTES`); se declaró en la bitácora, se evaluó como riesgo bajo porque esa cuenta solo lee vistas enmascaradas y solo entra por la VPN con TLS, y queda pendiente cambiarla en los 3 nodos después de la entrega. **Cada integrante debe confirmar que esto es cierto en lo suyo.**
 - La bitácora registra los usos que produjeron algo integrado o influyeron en una decisión, no cada consulta, como piden los lineamientos (5.3).
 - Algunas filas se normalizaron al final (formato, repetidas por una unión de ramas) sin cambiar su contenido; quien quiera comprobarlo puede ver el historial de `docs/bitacora-ia.md`.
 
 ## 7. Conclusiones
 
-> **PENDIENTE: cada integrante escribe las suyas con sus palabras** (qué le ayudó la IA, qué tuvo que corregir, qué haría distinto y qué puede explicar y modificar sin ella). Lista de lo que el repositorio permite afirmar:
+**Andrea.** La IA me ahorró tiempo al escribir código, pruebas, scripts y documentos, pero los errores que más importaron los encontraron las pruebas contra el sistema real, el escaneo y la revisión de otra persona, no la IA: el `COMMIT` sin límite, el `\x00` que daba un 500, la falta de límite de intentos de inicio de sesión y el CI roto en `main`. También se equivocó en cosas concretas, por ejemplo al afirmar algo sobre los lineamientos que no decían, y en dos ocasiones un dato sensible de laboratorio terminó visible en una conversación (el token de una cuenta de prueba en mi caso); por eso ahora filtro lo que sale de las herramientas antes de guardarlo y reviso con una búsqueda que no quedó nada en el repositorio.
 
-- La IA aceleró el trabajo de escribir, pero los errores más importantes (el `COMMIT` sin límite, el `\x00`, la falta de límite de intentos, el CI roto) los encontraron las pruebas contra el sistema real, el escaneo o la revisión, no la IA.
-- El orden de los pull requests y la unión de ramas fueron un punto débil que no depende de la IA: dos veces hubo que corregir `main` después de integrar.
-- Lo que sigue sin verificarse está dicho en la sección 4 y en los informes (Azure, IDOR, flujo del README por otra persona).
+Lo que haría distinto: ordenar mejor los pull requests desde el principio, porque encadenar uno sobre otro dejó fuera de `main` a C14 y C15 y hubo que corregirlo después. Lo que sí puedo hacer sin ayuda de la IA es explicar y modificar mi componente y diagnosticar una falla en la API.
+
+**Alexa.** (Alexa)
+
+**Chris.** (Chris)
+
+Lo que sigue sin verificarse está dicho en la sección 4 y en los informes (la ronda de Azure, el IDOR con dos cuentas y el seguimiento del README por otra persona).
 
 ## 8. Bibliografía
 

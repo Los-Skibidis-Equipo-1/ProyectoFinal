@@ -136,10 +136,10 @@ Antes de la evaluación (la víspera y otra vez el mismo día), una persona del 
 
 ### 8.3 Pasos (desde la carpeta del repositorio, en PowerShell)
 
-1. `git pull` en `main` y `Copy-Item .env.example .env` (solo si no existe). Llenar los valores (cómo crear cada llave: `docs/despliegue.md`, sección 2). Los hosts se quedan como en `.env.example` (`NODO_NORTE_HOST=pg-norte`, `MONGO_NORTE_HOST=mongo-norte`, etc.).
+1. `git pull` en `main`. **Abre una terminal de PowerShell nueva** (cierra la anterior): si en esa terminal ya cargaste las variables del `.env` (por ejemplo, con las «ayudas» de `docs/evidencias/a12_guion.md`), Docker Compose usa esos valores viejos y no los del archivo. Después: `powershell -ExecutionPolicy Bypass -File db\lab\crear_env.ps1`, que crea el `.env` o, si ya existe, le agrega lo que falta. **Lee lo que imprime:** si dice que una variable «está vacía o con el valor de ejemplo», cámbiala a mano en `.env` (la API no arranca con `JWT_SECRET` de ejemplo y se queda en `Restarting`). No basta con copiar `.env.example` solo cuando no existe `.env`: uno viejo puede no tener `NODO_*_HOST` ni `MONGO_*_HOST`, y el script se los agrega. (`DISPOSITIVO_HMAC_KEY` es opcional: sin ella la API arranca, pero la ruta de lecturas de sensores queda apagada.) Los hosts se quedan como en `.env.example` (`NODO_NORTE_HOST=pg-norte`, `MONGO_NORTE_HOST=mongo-norte`, etc.). Cómo crear cada llave: `docs/despliegue.md`, sección 2.
 2. Nodos de datos con los datos de demostración: `powershell -ExecutionPolicy Bypass -File db\lab\iniciar_lab.ps1 -Datos` (unos 8 minutos la primera vez).
-3. La API: `docker compose -f docker-compose.yml -f docker-compose.laboratorio.yml up -d --build`
-4. Comprobar: `Invoke-RestMethod http://127.0.0.1:8000/salud`
+3. La API: `docker compose -f docker-compose.yml -f docker-compose.laboratorio.yml up -d --build`. Si después cambias algo en el `.env`, hay que recrear el contenedor, porque conserva los valores con los que se creó: `docker compose -f docker-compose.yml -f docker-compose.laboratorio.yml up -d --force-recreate`.
+4. Comprobar: espera a que `docker ps --filter name=plantas-api` diga `(healthy)` (hasta unos 30 segundos; antes de eso `Invoke-RestMethod` responde «The underlying connection was closed») y luego `Invoke-RestMethod http://127.0.0.1:8000/salud`. Si el contenedor dice `Restarting`, mira `docker logs --tail 30 plantas-api` (el contenedor se llama `plantas-api`, no `api`) y la tabla de errores de `docs/despliegue.md`.
 5. **La web de Flutter y el proxy HTTPS (Chris): sin probar en el plan B.** La app existe (`app/README.md`) y el proxy con Caddy de C12 está en la sección 10, pero Chris todavía no ha comprobado cómo se sirven fuera de Azure. Hasta que lo anote aquí, el plan B cubre la API y los datos.
 6. **La app en un celular:** apuntar la app a la dirección de esta computadora en la red (`ipconfig`, la IPv4 del Wi-Fi) y el puerto 8000. Para que el celular llegue, poner `API_ENLACE=0.0.0.0` en el `.env` y volver a ejecutar el paso 3. **Esto expone la API a toda la red local**: hacerlo solo en una red de confianza, con el perfil de red de Windows en **Privada** y sin abrir el puerto en el router. Al terminar, volver a `127.0.0.1` y repetir el paso 3.
 7. Apagar al terminar: los dos comandos `down` de `docs/despliegue.md`, sección 2, paso 6.
@@ -166,18 +166,36 @@ Cuando se active el plan B, **antes** de la evaluación (o al empezar, si pasa e
 
 El texto lo escribe y firma quien lo envía; no lleva contraseñas, tokens ni direcciones de las casas del equipo.
 
-### 8.6 Registro de la prueba del plan B (PENDIENTE)
+### 8.6 Registro de la prueba del plan B
 
-El criterio de E3 pide **probarlo una vez** levantando el sistema fuera de Azure. Se llena después de hacerlo, con la computadora de otra persona distinta de quien escribió estos pasos y siguiéndolos al pie de la letra:
+El criterio de E3 pide **probarlo una vez** levantando el sistema fuera de Azure. Lo probó una persona distinta de quien escribió estos pasos, siguiéndolos en orden:
 
 | Dato | Valor |
 |---|---|
-| Fecha y hora | PENDIENTE |
-| Quién lo probó y en qué computadora | PENDIENTE |
-| ¿Respondió `/salud`? | PENDIENTE |
-| ¿Se pudo iniciar sesión con un usuario de prueba desde la app o con `Invoke-RestMethod`? | PENDIENTE |
-| Tiempo total desde el `git pull` | PENDIENTE |
-| Pasos que no funcionaron como están escritos | PENDIENTE |
+| Fecha y hora | 2026-12-06, de 13:04 (`git pull`) a 13:22 |
+| Quién lo probó y en qué computadora | Alexa, en su computadora (Windows con Docker Desktop), sin Azure ni VPN: los 3 nodos de `db/lab/` y la API en la misma máquina |
+| ¿Respondió `/salud`? | Sí, `{"estado":"ok"}`, después de corregir los puntos 1 a 3 de abajo |
+| ¿Se pudo iniciar sesión con un usuario de prueba desde la app o con `Invoke-RestMethod`? | Sí, con `Invoke-RestMethod`: `POST /registro` creó la cuenta «Prueba Plan B» (región 1), `POST /sesion` devolvió el token y `GET /yo` devolvió el perfil. No se probó desde la app |
+| Tiempo total desde el `git pull` | 18 minutos (incluye los ~8 minutos de `iniciar_lab.ps1 -Datos` y el tiempo de encontrar los problemas de abajo) |
+| Pasos que no funcionaron como están escritos | Ver la lista de abajo |
+
+**Lo que no funcionó a la primera:**
+
+1. **Paso 1, un `.env` que ya existía pero estaba viejo.** Como ya había `.env`, no se copió de `.env.example`, pero le faltaban `NODO_*_HOST`, `MONGO_*_HOST` y `DISPOSITIVO_HMAC_KEY`, y `JWT_SECRET` tenía el valor de ejemplo. Con eso la API queda en `Restarting` (`Configuración inválida en JWT_SECRET: sigue con el valor de ejemplo`). **Antes del paso 3 hay que comparar el `.env` propio con `.env.example`**, no solo crearlo si no existe.
+2. **Paso 3, cambiar el `.env` después de levantar la API no basta.** El contenedor conserva los valores con los que se creó. Hay que recrearlo: `docker compose -f docker-compose.yml -f docker-compose.laboratorio.yml up -d --force-recreate`.
+3. **Usar una terminal nueva.** Si en esa terminal ya se habían cargado las variables del `.env` (por ejemplo, con las «ayudas» del guion de A12, `docs/evidencias/a12_guion.md`), Docker Compose usa esos valores viejos antes que los del archivo, porque las variables de la terminal tienen prioridad. Se resolvió cerrando la terminal («Kill Terminal») y abriendo otra.
+4. **El contenedor se llama `plantas-api`, no `api`.** Para revisar el error: `docker logs --tail 30 plantas-api`.
+5. **`/salud` tarda unos 30 segundos en responder** después de levantar la API (estado `health: starting`). Antes de eso, `Invoke-RestMethod` dice «The underlying connection was closed». Hay que esperar y repetir.
+
+**No se probó:** el paso 5 (la web y el proxy HTTPS; el propio paso dice que está sin probar) ni el paso 6 (la app en un celular, que expone la API a la red local).
+
+**Ajuste de los pasos (Andrea, 2026-12-06):** los puntos 1 y 3 quedaron en el paso 1 de la sección 8.3, el punto 2 en el paso 3 y los puntos 4 y 5 en el paso 4. **Los pasos corregidos no se volvieron a probar de principio a fin**: se corrigieron con lo que Alexa encontró y con la tabla de errores de `docs/despliegue.md`.
+
+**Qué falta para dar E3 por probado del todo:**
+
+- Seguir la sección 8.3 corregida una vez más, de preferencia por una persona que no la haya leído.
+- Paso 5 (la web de Flutter y el proxy HTTPS fuera de Azure): Chris, o declarar que el plan B cubre la API y los datos.
+- Paso 6 (la app en un celular): probarlo o declararlo sin probar.
 
 
 9. Firewall, NAT y ACL (C11)
@@ -299,3 +317,72 @@ Recrear `vpn-centro` corta la VPN unos segundos para los tres nodos.
 - El certificado es de Let's Encrypt para el nombre público de la VM: el CN y el SAN coinciden. Caddy lo renueva automáticamente.
 - HTTP plano no responde: el NSG no abre el 80 y Caddy solo escucha en 443, así que no hay ningún servicio sin cifrar.
 - Evidencia: `docs/evidencias/c12_app_valida_certificado.txt`.
+
+
+## 11. Si la VPN no conecta: síntoma, diagnóstico y solución (E1)
+
+Esta sección se escribió a partir de lo que ya consta en este documento, en `infra/wireguard/README.md`, en `infra/firewall/` y en las evidencias de `docs/evidencias/` (C9, C11). La columna «Respaldo» dice de dónde sale cada fila. Lo marcado **no probado** es una causa que se deduce de la configuración, pero nadie la ha provocado todavía a propósito; no se presenta como comprobada.
+
+### 11.1 Cómo se ve la VPN cuando está bien
+
+En un nodo: `docker exec seguridad wg show wg0` debe mostrar al centro como peer, con `endpoint` hacia la VM, `allowed ips: 10.10.0.0/24`, `latest handshake` de hace menos de un par de minutos y `persistent keepalive: every 25 seconds`. Un ping al centro (`10.10.0.1`) responde con `ttl=64` y uno a otro nodo con `ttl=63` (un salto por el centro). Ejemplo real: `docs/evidencias/c9_ping_3Zonas.txt`.
+
+### 11.2 Tabla de fallas
+
+| Síntoma | Causas probables | Cómo diagnosticar | Qué hacer | Respaldo |
+|---|---|---|---|---|
+| `wg show` no muestra `latest handshake` (o es de hace más de unos minutos) y el ping a `10.10.0.1` no responde | La VM está **desasignada** (apagada desde el portal o con `az vm deallocate`) | `az vm get-instance-view -g rg-skibidis-proyecto -n vm-skibidis-azure --query "instanceView.statuses[1].displayStatus"` debe decir `VM running` | `az vm start -g rg-skibidis-proyecto -n vm-skibidis-azure` y esperar un minuto | Sección 7 (regla de desasignar). **No probado** como falla de VPN |
+| Igual que arriba, con la VM encendida | El contenedor `vpn-centro` no está arriba, o el módulo `wireguard` no cargó | En la VM: `sudo docker ps` (debe verse `vpn-centro` en `Up`) y `lsmod \| grep wireguard` | `sudo docker compose up -d` en `infra/wireguard/azure`; `vpn-centro` tiene `restart: unless-stopped` y el módulo se carga al arrancar (`/etc/modules-load.d/wireguard.conf`) | Sección 6, «Operación». **No probado** |
+| Igual, desde una red de casa, pero otros nodos sí conectan | La red de esa casa bloquea UDP saliente al 51820 | Desde ese nodo, `nmap -sU -p 51820 skibidis-plantas.chilecentral.cloudapp.azure.com` (desde afuera de la VPN el puerto sale `open\|filtered`: WireGuard no responde sin llave) y comparar con otra red | Probar con otra red (por ejemplo el celular como punto de acceso); el NSG ya permite 51820/udp de cualquier origen (`permitir-wireguard`, prioridad 1020) | Sección 7 (NSG) y sección 9 (escaneo de la VM). **No probado** desde una red que bloquee |
+| `wg show` sin handshake y la VM y el contenedor están bien | El `Endpoint` o la llave pública del centro quedaron mal copiados en el `wg0.conf` del nodo | Comparar `Endpoint` con `skibidis-plantas.chilecentral.cloudapp.azure.com:51820` y la llave pública con la de la sección 6 | Corregir `wg0.conf` y `docker restart seguridad` y después `docker restart pg-nodo` (PostgreSQL comparte la red de `seguridad` con `network_mode: container:seguridad`; el segundo reinicio es una precaución **no probada**) | Sección 6. **No probado** |
+| Hay handshake con el centro, pero el ping a otro nodo no responde | El nodo destino está apagado o sin handshake; o falta su `[Peer]` con `AllowedIPs = 10.10.0.x/32` en el centro; o el centro perdió `ip_forward` | En la VM: `sudo docker exec vpn-centro wg show` (¿aparece el peer del destino con handshake?); `sudo docker exec vpn-centro sysctl net.ipv4.ip_forward` debe dar `1`; `sudo docker exec vpn-centro nft list ruleset` (los contadores de bloqueo) | Encender el nodo destino; revisar el bloque `[Peer]` en `/etc/skibidis/wg0.conf` y reiniciar `vpn-centro`; el reenvío permitido entre nodos es ping, 5432, 27017 y 22 | Sección 6 (AllowedIPs, `ip_forward`) y sección 9 (ACL de reenvío). **No probado** |
+| `Connection refused` o `filtered` al 5432 o al 27017 de otro nodo | Quien consulta **no está dentro de la VPN**: el firewall de cada nodo solo deja entrar a esos puertos por `wg0` | `docker exec seguridad wg show wg0` en quien consulta; el escaneo desde fuera de la VPN da `5432` y `27017` en `filtered` | Conectar primero el nodo a la VPN; no abrir el puerto en el firewall | Sección 9. **Comprobado** desde fuera de la VPN: `docs/evidencias/c11_escaneos_nodo.txt` y `c11_centro.txt` |
+| El túnel funciona un rato y luego se cae sin que nadie lo toque | El router de la casa cierra el hueco de UDP por inactividad; falta `PersistentKeepalive = 25` | `wg show` debe decir `persistent keepalive: every 25 seconds` | Poner `PersistentKeepalive = 25` en el `[Peer]` del nodo y `docker restart seguridad` y después `docker restart pg-nodo` (PostgreSQL comparte la red de `seguridad` con `network_mode: container:seguridad`; el segundo reinicio es una precaución **no probada**) | Sección 6 y `docs/evidencias/c9_ping_3Zonas.txt` (con keepalive el handshake se renueva). **No probado** sin keepalive |
+| `docker compose up` en `infra/docker/seguridad` no encuentra `wg0.conf` o `seguridad` arranca sin túnel | No se definió `WG_CONF` y el compose busca `./wg0.conf` | `echo $env:WG_CONF` en PowerShell | `$env:WG_CONF = "$HOME\.wireguard\wg0.conf"` y volver a levantar | `infra/docker/seguridad/compose.yml` y sección 6. **No probado** |
+| No puedes entrar por SSH a la VM | El NSG solo deja el 22/tcp a la IP del administrador (/32) y esa IP cambió | Probar desde otra red; `nmap -p 22` da `filtered` desde una IP no autorizada | Quien administre actualiza la regla `default-allow-ssh` con su IP actual | Sección 7 (NSG). Desde una IP no autorizada se espera `filtered` (sección 9) |
+
+### 11.3 Prueba de una falla provocada a propósito (PENDIENTE, la hace Chris o Andrea en su propio nodo)
+
+El criterio de E1 pide provocar **al menos un fallo a propósito** y comprobar que el diagnóstico y la solución de la tabla funcionan. Nadie lo ha hecho todavía; no se llena con suposiciones.
+
+**Qué se provoca:** se baja la interfaz `wg0` del contenedor `seguridad` de un nodo, que corresponde a la fila «`wg show` sin handshake y el ping al centro no responde». **Se recupera sin reiniciar el contenedor**, porque `docker restart seguridad` cambia la red que comparte `pg-nodo` (`db/nodo/compose.yml`, `network_mode: container:seguridad`) y podría dejar a PostgreSQL sin red; por eso se usa `wg-quick down` y `wg-quick up` dentro del contenedor, con el mismo `wg0.conf` con el que arrancó. Esto último **no se ha probado**: si algo no funciona como aquí se escribe, esa es la anotación más valiosa.
+
+**Antes de empezar:** avisar al equipo y hacerlo en un momento en que nadie esté corriendo A12, A19 ni pruebas de replicación, porque mientras `wg0` está caída el nodo no recibe ni manda tráfico por la VPN (la réplica se pone al día sola al volver; mantener la falla en menos de un minuto). No se toca el firewall ni la VM.
+
+**Comandos** (PowerShell, desde `infra\docker\seguridad`, el mismo estilo que `docs/evidencias/c9_ping_3Zonas.txt`):
+
+```powershell
+Start-Transcript -Path ..\..\..\docs\evidencias\e1_falla_provocada.txt
+Get-Date
+# 0. Antes: debe haber handshake reciente y ping al centro
+docker exec seguridad sh -c "ping -c 3 -W 2 10.10.0.1"
+docker exec seguridad wg show wg0
+# 1. Provocar la falla
+Get-Date
+docker exec seguridad wg-quick down wg0
+docker exec seguridad sh -c "ping -c 3 -W 2 10.10.0.1"
+docker exec seguridad ip -brief address show wg0
+docker exec seguridad wg show
+# 2. Diagnosticar y recuperar (lo que dice la tabla 11.2)
+Get-Date
+docker exec seguridad wg-quick up wg0
+Start-Sleep -Seconds 5
+docker exec seguridad sh -c "ping -c 3 -W 2 10.10.0.1"
+docker exec seguridad wg show wg0
+Get-Date
+Stop-Transcript
+```
+
+Opcional, si quien lo hace tiene SSH a la VM: durante el paso 1, `sudo docker exec vpn-centro wg show` para ver que el centro ya no renueva el handshake de ese nodo.
+
+Al terminar, hacer `git add docs/evidencias/e1_falla_provocada.txt` y revisar que el archivo no tenga llaves (`wg show` solo imprime llaves públicas). Se anota aquí:
+
+| Dato | Valor |
+|---|---|
+| Fecha y hora | PENDIENTE |
+| Quién lo hizo y en qué nodo | PENDIENTE |
+| Qué se provocó, con el comando exacto | PENDIENTE |
+| Qué se vio (ping, `wg show`, handshake) | PENDIENTE |
+| Qué se hizo para recuperarlo y cuánto tardó | PENDIENTE |
+| ¿`pg-nodo` siguió sano al terminar? (`docker ps` y `docker exec pg-nodo pg_isready`) | PENDIENTE |
+| Evidencia (archivo en `docs/evidencias/`) | PENDIENTE |
