@@ -43,9 +43,11 @@ services:
       - 0.0.0.0
       - --port
       - "8000"
-    # Solo en 127.0.0.1 de esta computadora: nadie más en la red la alcanza.
+    # Por omisión el puerto solo se publica en 127.0.0.1; API_ENLACE=0.0.0.0
+    # solo se usa en el plan B de E3 (docs/red.md, sección 8), para que otros
+    # equipos de la misma red (la app en un celular) lleguen a la API.
     ports:
-      - "127.0.0.1:${API_PORT:-8000}:8000"
+      - "${API_ENLACE:-127.0.0.1}:${API_PORT:-8000}:8000"
     environment:
       # Llaves: sin ellas la API no arranca (falla al inicio, no en la
       # primera petición). Deben ser distintas entre sí.
