@@ -6,18 +6,11 @@ Proyecto Integrador del Equipo 01 «Los Skibidis», Ingeniería en Sistemas Comp
 
 ## Equipo
 
-|~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~|
 | Integrante | GitHub | Componente que defiende |
-|~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~|
-
-
+|---|---|---|
 | Alexa Yalee Sánchez Tejeda | [alexayalee](https://github.com/alexayalee) | Datos: esquema, fragmentación y réplica, MongoDB, datos sintéticos |
-
 | Andrea Guadalupe Pérez Jiménez | [AndreaPrz28](https://github.com/AndreaPrz28) | Python y Seguridad (aplicación): API, análisis con pandas, roles, criptografía |
-
 | Christopher Orlando Jáuregui Rangel | [chrisorJR09](https://github.com/chrisorJR09) | Flutter e infraestructura segura: app, VPN, SSH, firewall, detección de intrusos, integración continua |
-
-|~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~|
 
 ## Tecnologías
 
@@ -39,6 +32,7 @@ El sistema corre en tres nodos, uno por computadora y todos en contenedores: Nor
 | `api/` | API en Python, lógica del dominio y pruebas | Andrea |
 | `app/` | Aplicación Flutter | Chris |
 | `infra/` | VPN, SSH, firewall, contenedores y detección de intrusos | Chris |
+| `docker-compose.yml` y complementos | La API y el proxy; el complemento de laboratorio y la propuesta para Azure (ver `docs/despliegue.md`) | Andrea |
 | `docs/` | Documentación, bitácora de IA, registro de decisiones y evidencias | Todos |
 | `.github/` | Integración continua y plantilla de pull requests | Chris |
 
@@ -63,8 +57,23 @@ El sistema corre en tres nodos, uno por computadora y todos en contenedores: Nor
 4. Comprobar: `Invoke-RestMethod http://127.0.0.1:8000/salud`
 5. Apagar: `docker compose -f docker-compose.yml -f docker-compose.laboratorio.yml down` y `docker compose -f db\lab\docker-compose.yml --env-file .env down`
 
-Los pasos completos, los errores comunes y el despliegue en Azure están en `docs/despliegue.md`. Las pruebas de la API se corren con `cd api` y `python -m pytest`.
+Los pasos completos, los errores comunes y el despliegue en Azure están en `docs/despliegue.md`.
+
+## Documentación
+
+| Documento | De qué trata |
+|---|---|
+| `docs/despliegue.md` | Cómo levantar la API con Docker y en una sola computadora |
+| `docs/red.md` | Red, VPN, VM de Azure, presupuesto y plan B |
+| `docs/registro-decisiones.md` | Decisiones de diseño (D-01 en adelante) con sus alternativas |
+| `docs/dependencias.md` | Paquetes e imágenes con su fuente oficial y versión fija |
+| `docs/bitacora-ia.md` | Qué se hizo con ayuda de IA y cómo se verificó |
+| `docs/seguridad/` | Seguridad: criptografía, bitácora de accesos, hackeo ético y sus evidencias |
+| `docs/datos/` y `docs/evidencias/` | Requerimientos de datos y evidencias de las pruebas |
+| `docs/app-api.md`, `docs/arquitectura-app.md` y `docs/pruebas-app.md` | Cómo la app usa la API, su arquitectura y sus pruebas |
 
 ## Estado
 
-En desarrollo.
+En desarrollo. Cada componente tiene su responsable arriba; el avance de cada tarea está en los issues del repositorio y las evidencias de lo que ya se probó, en `docs/evidencias/`. La aplicación de Flutter está en `app/` (Android, web y Windows) y se conecta a la API por HTTPS; sus instrucciones están en `app/README.md`.
+
+Las pruebas de la API se corren con `cd api` y `python -m pytest` (necesitan `pip install -r requirements-dev.txt`).
