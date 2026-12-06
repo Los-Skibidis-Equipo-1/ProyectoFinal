@@ -111,3 +111,117 @@ Regla del equipo: quien termine de usar la VM la desasigna desde Cloud Shell. La
 
 az vm deallocate -g rg-skibidis-proyecto -n vm-skibidis-azure   # apagar sin cobrar cómputo
 az vm start      -g rg-skibidis-proyecto -n vm-skibidis-azure 
+
+
+9. Firewall, NAT y ACL (C11)
+
+Tres capas, de afuera hacia adentro. Si una falla, la siguiente sigue protegiendo:
+
+Capa	Dónde	Qué hace	Evidencia
+ACL de la nube	NSG de Azure (vm-skibidis-azureNSG)	Solo deja entrar 22/tcp desde la IP del administrador, 443/tcp y 51820/udp; lo demás lo descarta DenyAllInBound	docs/evidencias/c21_nsg.png
+NAT	Docker en la VM y en cada nodo	Solo se publica lo necesario: en la VM, 51820/udp hacia vpn-centro (DNAT udp dpt:51820 to:172.18.0.2:51820); en los nodos, SSH solo en 127.0.0.1:2222. PostgreSQL no se publica en ningún equipo	docs/evidencias/c11_centro.txt
+Firewall	nftables dentro de seguridad (cada nodo) y de vpn-centro (Azure)	Bloqueo por omisión (policy drop); solo se permite lo listado abajo. Se carga al arrancar el contenedor, antes de la VPN y de SSH	docs/evidencias/c11_escaneos_nodo.txt, c11_centro.txt
+
+Reglas en infra/firewall/nodo.nft y infra/firewall/centro.nft; explicación y cómo cambiar una regla en infra/firewall/README.md.
+
+Qué se permite
+Contenedor	Entra	Desde
+seguridad (nodo; pg-nodo comparte su red)	22/tcp	VPN (wg0) o SSH local (eth0, 127.0.0.1:2222)
+	5432/tcp (PostgreSQL), 27017/tcp (MongoDB)	Solo VPN (wg0, 10.10.0.0/24)
+	ping	Solo VPN
+vpn-centro (Azure)	51820/udp	eth0 (lo que entra por el NAT de Docker)
+	ping	VPN
+vpn-centro, reenvío entre nodos (ACL)	ping, 5432, 27017 y 22	De un nodo a otro, dentro de 10.10.0.0/24
+
+Todo lo demás se cuenta y se bloquea. Los contadores (counter ... comment "bloqueado ...") son la bitácora del firewall: docker exec seguridad nft list ruleset o sudo docker exec vpn-centro nft list ruleset.
+
+La salida no se filtra: el nodo necesita salir hacia Azure, hacia los otros nodos y para actualizarse.
+
+Resultados de los escaneos (nmap, 2026-12-03)
+
+Nodo Centro, desde fuera de la VPN (otra máquina de la red de Docker, sin VPN):
+
+Puerto	Estado
+22/tcp	open
+5432/tcp (PostgreSQL)	filtered
+27017/tcp (MongoDB)	filtered
+
+El contador de bloqueos subió a 4 paquetes, que son los intentos del escaneo.
+
+Nodo Centro, desde dentro de la VPN (desde el nodo Sur): (completar con c11_escaneo_desde_sur.txt; se espera 5432 open).
+
+VM de Azure, desde internet (fuera de la VPN):
+
+Puerto	Estado	Motivo
+22/tcp	open	Permitido solo para la IP del administrador; desde cualquier otra IP se ve filtered
+51820/udp	open|filtered	WireGuard no responde a quien no tiene una llave válida
+443/tcp	filtered	El NSG lo permite, pero todavía no hay proxy escuchando
+80, 3389, 5432, 8000, 27017/tcp	filtered	Bloqueados por el NSG
+Administrar la base sin abrir el puerto
+powershell
+docker exec -it pg-nodo psql -U postgres
+
+docker exec no pasa por la red, así que el 5432 sigue cerrado para todo lo que no venga de la VPN.
+
+## 10. HTTPS: proxy inverso y certificado (C12)
+
+La única entrada pública al sistema es `https://skibidis-plantas.chilecentral.cloudapp.azure.com`. Un proxy inverso (Caddy) recibe el tráfico en el 443, presenta un certificado válido para ese nombre y le pasa las peticiones a la API.
+
+```mermaid
+flowchart LR
+    U["App / navegador"] -- "HTTPS 443" --> NSG["NSG de Azure"]
+    NSG --> FW["nftables de vpn-centro"]
+    subgraph VM["VM de Azure (red compartida de vpn-centro)"]
+        FW --> C["Caddy :443<br/>certificado Let's Encrypt"]
+        C -- "/api/* → 127.0.0.1:8000" --> A["API (FastAPI/Uvicorn)"]
+        A -- "VPN wg0" --> N["PostgreSQL de los nodos<br/>10.10.0.2 / .3 / .4"]
+    end
+```
+
+### Cómo está armado
+
+| Pieza | Dónde | Detalle |
+|---|---|---|
+| Proxy | Contenedor `proxy-https` (imagen oficial `caddy:2`), configuración en `infra/caddy/Caddyfile` | Comparte la red de `vpn-centro`; escucha en 443 |
+| API | Contenedor `api` (`api/Dockerfile`, `python:3.12-slim`) | Comparte la red de `vpn-centro`; escucha **solo** en `127.0.0.1:8000`, corre sin root |
+| Rutas | Caddy | `https://<dominio>/api/...` va a la API (Caddy quita el `/api`; Uvicorn usa `--root-path /api`). Lo demás queda para la web de Flutter (C15) |
+| Secretos | `/etc/skibidis/api.env` y `/etc/skibidis/proxy.env` en la VM (permisos 600) | Plantillas sin valores en `infra/wireguard/azure/*.env.ejemplo` |
+| Firewall | `infra/firewall/centro.nft` | Nueva regla: `tcp dport 443 accept` |
+| Compose | `infra/wireguard/azure/compose.yml` | `vpn-centro`, `api` y `proxy-https`; solo se publican 443/tcp y 51820/udp |
+
+### Certificado
+
+- **Nombre:** `skibidis-plantas.chilecentral.cloudapp.azure.com` (el DNS que Azure da a la IP pública de la VM).
+- **Emisor:** Let's Encrypt. Vigencia de 90 días; Caddy lo renueva solo unos 30 días antes de vencer.
+- **Validación sin abrir el 80:** Let's Encrypt intentó primero el desafío `http-01` por el puerto 80 y falló (el NSG lo bloquea); Caddy lo completó por el 443 con el desafío `tls-alpn-01`.
+- **Respaldo:** si Let's Encrypt rechazara la emisión (por ejemplo, por el límite de certificados del dominio compartido `cloudapp.azure.com`), Caddy intenta con ZeroSSL.
+- Los clientes (Android, Windows y navegadores) confían en este emisor sin configurar nada; la app no necesita excepciones.
+
+### Qué se comprobó (2026-12-04, `docs/evidencias/c12_https.txt`)
+
+| Prueba | Resultado |
+|---|---|
+| `https://<dominio>/` sin ignorar errores de certificado | `200`, con TLS 1.3 y HTTP/2 |
+| Certificado | `CN = skibidis-plantas.chilecentral.cloudapp.azure.com`, emisor Let's Encrypt, vigente |
+| `http://<dominio>/` (puerto 80) | Sin conexión (bloqueado por el NSG) |
+| HTTP sin cifrar al 443 | `Client sent an HTTP request to an HTTPS server.` (400) |
+| `https://<dominio>/api/salud` | `{"estado":"ok"}`, `200` |
+| Bitácora de la API | Registra cada petición con la IP real del cliente (`--proxy-headers`) |
+
+Cabeceras que agrega Caddy a todas las respuestas: `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` y `Referrer-Policy: no-referrer`.
+
+### Observación de seguridad
+
+Segundos después de emitirse el certificado llegaron visitas de IPs desconocidas de otros países. Todos los certificados públicos se registran en listas abiertas (*Certificate Transparency*) y hay programas que visitan cada dominio nuevo. Por eso solo se exponen el 443 y el 51820, y la API solo es alcanzable a través de Caddy.
+
+### Operación
+
+```bash
+# En la VM, desde ~/ProyectoFinal/infra/wireguard/azure
+sudo docker compose up -d --build          # levantar o actualizar todo
+sudo docker compose up -d --build api      # solo la API (por ejemplo, tras cambios de Andrea)
+sudo docker logs --tail 30 api             # bitácora de la API
+sudo docker logs --tail 30 proxy-https     # bitácora de Caddy y del certificado
+```
+
+Recrear `vpn-centro` corta la VPN unos segundos para los tres nodos.

@@ -1,0 +1,12 @@
+# Nada de pruebas, entornos virtuales, cachés ni secretos dentro de la imagen.
+tests/
+ejemplos/
+.venv/
+venv/
+**/__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.coverage
+.env
+*.env
