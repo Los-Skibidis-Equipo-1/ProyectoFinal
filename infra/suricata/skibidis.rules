@@ -1,0 +1,32 @@
+# C17 · Reglas propias de Suricata para detectar escaneos (nmap y similares).
+#
+# Suricata escucha wg0 del centro de la VPN (ver infra/wireguard/azure/
+# compose.yml, servicio `ids`). Ve los paquetes ANTES de que centro.nft los
+# tire, así que detecta el escaneo aunque el firewall lo bloquee.
+#
+# Solo estas reglas (no el conjunto completo de Emerging Threats): la VM tiene
+# 1 GiB de RAM y el conjunto completo usa cientos de MB. Estas bastan para
+# detectar los escaneos, que es el riesgo principal dentro de la VPN.
+#
+# sid 9100000-9100099: reservados para el equipo.
+# flags:X,12 = exactamente esas banderas TCP (12 = ignorar los bits CWR/ECE).
+# threshold "both": alerta UNA vez por IP de origen por ventana de tiempo,
+# en lugar de una alerta por paquete.
+
+# Escaneo SYN o de conexión (nmap -sS / -sT): muchas conexiones nuevas desde
+# una misma IP en pocos segundos.
+alert tcp any any -> any any (msg:"SKIBIDIS escaneo de puertos TCP: muchos SYN desde una IP"; flow:stateless; flags:S,12; threshold:type both, track by_src, count 20, seconds 10; classtype:attempted-recon; sid:9100001; rev:1;)
+
+# Escaneo UDP (nmap -sU).
+alert udp any any -> any any (msg:"SKIBIDIS escaneo de puertos UDP: muchos destinos desde una IP"; threshold:type both, track by_src, count 20, seconds 10; classtype:attempted-recon; sid:9100002; rev:1;)
+
+# Escaneos "sigilosos" de nmap: combinaciones de banderas que el tráfico
+# normal nunca usa. Basta un paquete para alertar.
+alert tcp any any -> any any (msg:"SKIBIDIS escaneo XMAS (FIN+PSH+URG, nmap -sX)"; flow:stateless; flags:FPU,12; classtype:attempted-recon; sid:9100003; rev:1;)
+alert tcp any any -> any any (msg:"SKIBIDIS escaneo NULL (sin banderas, nmap -sN)"; flow:stateless; flags:0; classtype:attempted-recon; sid:9100004; rev:1;)
+alert tcp any any -> any any (msg:"SKIBIDIS escaneo FIN (FIN sin ACK, nmap -sF)"; flow:stateless; flags:F,12; classtype:attempted-recon; sid:9100005; rev:1;)
+
+# Barrido de ping (nmap -sn): muchos echo-request desde una IP. Un `ping`
+# normal manda 1 por segundo (10 en 10 s); el umbral es 3 veces eso para no
+# alertar con las pruebas de siempre del equipo.
+alert icmp any any -> any any (msg:"SKIBIDIS barrido de ping: muchos echo-request desde una IP"; itype:8; threshold:type both, track by_src, count 30, seconds 10; classtype:attempted-recon; sid:9100006; rev:1;)
