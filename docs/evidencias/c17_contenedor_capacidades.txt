@@ -1,0 +1,18 @@
+﻿== ANTES
+CapDrop=[] CapAdd=[CAP_NET_ADMIN] SecurityOpt=[]
+CapEff:	00000000a80435fb
+NoNewPrivs:	0
+
+== DESPUES
+CapDrop=[ALL] CapAdd=[CAP_AUDIT_WRITE CAP_CHOWN CAP_DAC_OVERRIDE CAP_FOWNER CAP_KILL CAP_NET_ADMIN CAP_NET_BIND_SERVICE CAP_SETGID CAP_SETUID CAP_SYS_CHROOT] SecurityOpt=[no-new-privileges:true]
+CapEff:	00000000200414eb
+NoNewPrivs:	1
+
+== PING DIRECTO (bloqueado a propósito, sin NET_RAW)
+docker : exec /usr/bin/ping: operation not permitted
+En línea: 5 Carácter: 1
++ docker exec seguridad ping -c 1 10.10.0.1 2>&1 | Out-File -Append -En ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (exec /usr/bin/p...n not permitted:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 

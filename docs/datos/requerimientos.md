@@ -129,4 +129,42 @@ Conclusiones del volumen:
 
 Medidas comunes: conexiones con TLS y cifrado en reposo (A14), respaldo cifrado (A17) y cuentas separadas para administrar y para el servicio (A7).
 
-> **Pendiente de revisión con Andrea (Seguridad):** la clasificación legal de cada dato según la LFPDPPP (DOF 2025-03-20), el aviso de privacidad y qué pasa al ejercer el derecho de cancelación. Hoy el esquema borra en cascada todo lo del usuario. Esta sección no la redacta la IA.
+### 6.1 Clasificación legal de cada dato (LFPDPPP, DOF 2025-03-20)
+
+Responsable de esta sección: Andrea (Seguridad). Borrador generado con IA, revisado y aprobado por el equipo (ver `docs/bitacora-ia.md`, fila de B20).
+
+Cómo se leyó la ley: **dato personal** es «cualquier información concerniente a una persona identificada o identificable» (art. 2, fr. V); **dato personal sensible** es el que afecta la esfera más íntima de la persona, con una lista enunciativa que incluye origen racial o étnico, salud y creencias (art. 2, fr. VI). Los datos sensibles piden consentimiento expreso y por escrito (art. 8). Los números de artículo se leyeron en el texto vigente de la Cámara de Diputados; **hay que abrir el PDF oficial y confirmar cada uno** antes de firmar (ver la tabla de verificación al final de `docs/seguridad/aviso-de-privacidad.md`).
+
+| Dato | Dato personal (art. 2, fr. V) | ¿Sensible? (art. 2, fr. VI) | Para qué se usa (finalidad) | Cuánto se conserva |
+|---|---|---|---|---|
+| nombre, apellidos | Sí, identifica | No | Mostrar la cuenta y el perfil | Mientras exista la cuenta, más lo que decida D-07 |
+| correo | Sí, identifica y permite contactar | No | Iniciar sesión (en el directorio solo va el HMAC) | Igual que el anterior |
+| password_hash | Sí, es una credencial ligada a la persona | No | Comprobar la contraseña. Nunca se guarda la contraseña | Igual; **no** se copia a la auditoría |
+| estado_id (estado de la república) | Sí, ubicación aproximada | No | Asignar la región y el servidor | Igual |
+| tipo_espacio, ubicacion_descripcion | Sí, describe el entorno de la persona | No, salvo que escriba algo íntimo en el texto | Organizar sus plantas | Igual |
+| notas de cuidados | **Depende de lo que escriba**: es texto libre | **Puede serlo** (por ejemplo, salud o creencias): el sistema no puede impedirlo | Recordar cómo cuidó cada planta | Igual. Va cifrada en reposo con B18 (ya en `main`) |
+| fecha y hora de cuidados y de lecturas | Sí, muestra hábitos y cuándo hay alguien en casa | No | Calcular alertas y el próximo riego | Lecturas: 90 días por defecto (TTL de A15). Cuidados: mientras exista la cuenta |
+| dirección IP (`cliente`) y `usuario_id` en la bitácora de accesos | Sí, hacen identificable a la persona (la IP de forma indirecta) | No | Seguridad: detectar abuso e intentos de acceso (B13) | La rotación de 5 archivos de 5 MiB; el tiempo real depende del tráfico |
+| `huella_correo` (12 caracteres del HMAC) | Sí, identifica indirectamente (permite ver si es la misma cuenta) | No | Seguridad (B13) | Igual que la bitácora |
+| copia en `auditoria` (`datos_anteriores`, `datos_nuevos`) | Sí, es copia de nombre, apellidos, correo, estado, etc. | Solo si copia una nota con datos sensibles (hoy no se audita `cuidado`) | Saber quién cambió qué (A6) | Se depura al suprimir la cuenta, reemplazando las copias por `{"depurado": fecha}` (D-07); **hoy aún sin depurar**, falta implementarlo |
+
+**Decisión de diseño sobre los datos sensibles:** el sistema **no pide ni busca** ningún dato sensible. El único punto por donde podría entrar uno es el texto libre de las notas, y por eso (1) las notas se cifran en reposo (B18, ya en `main`), (2) la app debe advertir que no se escriban datos personales ni íntimos, y (3) el aviso de privacidad lo dice. Si en el futuro se agregara un dato sensible, habría que pedir consentimiento expreso y por escrito (art. 8).
+
+**Sobre las IP:** se guardan solo en la bitácora de accesos y no en la base de datos. Detrás del proxy de Azure la dirección puede ser la del proxy (límite ya documentado en `docs/seguridad/bitacora-accesos.md`).
+
+### 6.2 Quién más ve los datos
+
+- **Microsoft Azure** aloja la API y la bitácora. Actúa como **persona encargada** (trata los datos por cuenta del equipo, art. 2), no como un tercero que los use para sus fines. Falta anotar en qué región de Azure está la VM (lo sabe Chris): si está fuera de México, el aviso debe decirlo.
+- Los nodos de base de datos son equipos del propio equipo, unidos por VPN. No hay transferencia a nadie más. Si algún día se compartieran datos con otra persona u organización, habría que decirlo en el aviso y pedir su aceptación (art. 35).
+- **La IA no recibe datos personales reales**: lo prohíben los lineamientos del curso (sección 5.2). Las pruebas usan datos sintéticos.
+
+### 6.3 Derechos de las personas y cancelación
+
+La persona puede pedir acceso, rectificación, cancelación y oposición (derechos ARCO). La autoridad ya no es el INAI: sus funciones pasaron a la Secretaría Anticorrupción y Buen Gobierno. Plazos del responsable: 20 días hábiles para contestar y 15 más para ejecutarlo (art. 31, a confirmar). Cuando una persona pide cancelar, la ley no manda borrar al instante: primero **bloquea** los datos y, al cumplirse el plazo, los **suprime** (arts. 10 y 24), salvo las excepciones del art. 25.
+
+Hoy el esquema borra en cascada (`ON DELETE CASCADE`) todo lo de un usuario, pero **la API no tiene ninguna ruta para que alguien dé de baja su cuenta**: existe la función `borrar_usuario` en la capa de datos y nada la llama. Además la auditoría y los respaldos conservan copias. La propuesta completa, con alternativas, está en **D-07** de `docs/registro-decisiones.md` y **fue aceptada por Andrea y Alexa**; su implementación es trabajo posterior.
+
+### 6.4 Firma
+
+Clasificación revisada y aprobada por: Andrea Guadalupe Pérez Jiménez, fecha: 06/12/2026
+Revisada también por: Alexa Yalee Sánchez Tejeda y Christopher Orlando Jauregui Rangel, fecha: 06/12/2026
