@@ -136,10 +136,10 @@ Antes de la evaluación (la víspera y otra vez el mismo día), una persona del 
 
 ### 8.3 Pasos (desde la carpeta del repositorio, en PowerShell)
 
-1. `git pull` en `main` y `Copy-Item .env.example .env` (solo si no existe). Llenar los valores (cómo crear cada llave: `docs/despliegue.md`, sección 2). Los hosts se quedan como en `.env.example` (`NODO_NORTE_HOST=pg-norte`, `MONGO_NORTE_HOST=mongo-norte`, etc.).
+1. `git pull` en `main`. **Abre una terminal de PowerShell nueva** (cierra la anterior): si en esa terminal ya cargaste las variables del `.env` (por ejemplo, con las «ayudas» de `docs/evidencias/a12_guion.md`), Docker Compose usa esos valores viejos y no los del archivo. Después: `powershell -ExecutionPolicy Bypass -File db\lab\crear_env.ps1`, que crea el `.env` o, si ya existe, le agrega lo que falta. **Lee lo que imprime:** si dice que una variable «está vacía o con el valor de ejemplo», cámbiala a mano en `.env` (la API no arranca con `JWT_SECRET` de ejemplo y se queda en `Restarting`). No basta con copiar `.env.example` solo cuando no existe `.env`: uno viejo puede no tener `NODO_*_HOST` ni `MONGO_*_HOST`, y el script se los agrega. (`DISPOSITIVO_HMAC_KEY` es opcional: sin ella la API arranca, pero la ruta de lecturas de sensores queda apagada.) Los hosts se quedan como en `.env.example` (`NODO_NORTE_HOST=pg-norte`, `MONGO_NORTE_HOST=mongo-norte`, etc.). Cómo crear cada llave: `docs/despliegue.md`, sección 2.
 2. Nodos de datos con los datos de demostración: `powershell -ExecutionPolicy Bypass -File db\lab\iniciar_lab.ps1 -Datos` (unos 8 minutos la primera vez).
-3. La API: `docker compose -f docker-compose.yml -f docker-compose.laboratorio.yml up -d --build`
-4. Comprobar: `Invoke-RestMethod http://127.0.0.1:8000/salud`
+3. La API: `docker compose -f docker-compose.yml -f docker-compose.laboratorio.yml up -d --build`. Si después cambias algo en el `.env`, hay que recrear el contenedor, porque conserva los valores con los que se creó: `docker compose -f docker-compose.yml -f docker-compose.laboratorio.yml up -d --force-recreate`.
+4. Comprobar: espera a que `docker ps --filter name=plantas-api` diga `(healthy)` (hasta unos 30 segundos; antes de eso `Invoke-RestMethod` responde «The underlying connection was closed») y luego `Invoke-RestMethod http://127.0.0.1:8000/salud`. Si el contenedor dice `Restarting`, mira `docker logs --tail 30 plantas-api` (el contenedor se llama `plantas-api`, no `api`) y la tabla de errores de `docs/despliegue.md`.
 5. **La web de Flutter y el proxy HTTPS (Chris): sin probar en el plan B.** La app existe (`app/README.md`) y el proxy con Caddy de C12 está en la sección 10, pero Chris todavía no ha comprobado cómo se sirven fuera de Azure. Hasta que lo anote aquí, el plan B cubre la API y los datos.
 6. **La app en un celular:** apuntar la app a la dirección de esta computadora en la red (`ipconfig`, la IPv4 del Wi-Fi) y el puerto 8000. Para que el celular llegue, poner `API_ENLACE=0.0.0.0` en el `.env` y volver a ejecutar el paso 3. **Esto expone la API a toda la red local**: hacerlo solo en una red de confianza, con el perfil de red de Windows en **Privada** y sin abrir el puerto en el router. Al terminar, volver a `127.0.0.1` y repetir el paso 3.
 7. Apagar al terminar: los dos comandos `down` de `docs/despliegue.md`, sección 2, paso 6.
@@ -188,6 +188,14 @@ El criterio de E3 pide **probarlo una vez** levantando el sistema fuera de Azure
 5. **`/salud` tarda unos 30 segundos en responder** después de levantar la API (estado `health: starting`). Antes de eso, `Invoke-RestMethod` dice «The underlying connection was closed». Hay que esperar y repetir.
 
 **No se probó:** el paso 5 (la web y el proxy HTTPS; el propio paso dice que está sin probar) ni el paso 6 (la app en un celular, que expone la API a la red local).
+
+**Ajuste de los pasos (Andrea, 2026-12-06):** los puntos 1 y 3 quedaron en el paso 1 de la sección 8.3, el punto 2 en el paso 3 y los puntos 4 y 5 en el paso 4. **Los pasos corregidos no se volvieron a probar de principio a fin**: se corrigieron con lo que Alexa encontró y con la tabla de errores de `docs/despliegue.md`.
+
+**Qué falta para dar E3 por probado del todo:**
+
+- Seguir la sección 8.3 corregida una vez más, de preferencia por una persona que no la haya leído.
+- Paso 5 (la web de Flutter y el proxy HTTPS fuera de Azure): Chris, o declarar que el plan B cubre la API y los datos.
+- Paso 6 (la app en un celular): probarlo o declararlo sin probar.
 
 
 9. Firewall, NAT y ACL (C11)
