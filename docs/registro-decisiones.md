@@ -440,3 +440,47 @@ Hecho por Andrea: verificó el paquete en pypi.org (ver `docs/dependencias.md`),
 - Se agrega una dependencia (`cryptography`), que se vigila con `pip-audit` en el CI.
 - Quien pierda `CIFRADO_LLAVE` pierde lo cifrado con ella.
 - No hay rotación de llaves; si se necesita, se agrega un identificador de llave al token (`c2`).
+
+## · Navegación de la app: go_router y corte adaptativo en 600 px
+
+**Fecha:** 2026-12-04 · **Responsable:** Chris · **Issue:** C3
+
+**Contexto.** La app corre en Android, web y Windows con una sola base de código. Necesita pantallas con rutas, rutas protegidas por sesión y una navegación que se adapte al tamaño de la pantalla.
+
+**Opciones.**
+1. `Navigator` de Flutter (push/pop) sin paquetes.
+2. `go_router` (paquete oficial del equipo de Flutter).
+
+**Decisión.** `go_router`, porque:
+- Da rutas con URL (`/plantas/demo`), así que en la web funcionan la barra de direcciones y los botones atrás/adelante.
+- La protección por sesión queda en un solo lugar (`redirect`) y no repetida en cada pantalla.
+- `StatefulShellRoute` guarda la pila de cada sección al cambiar de pestaña.
+
+**Corte adaptativo.** Se usa la barra inferior (`NavigationBar`) con menos de 600 px de ancho y la barra lateral (`NavigationRail`) con 600 px o más. Es el corte de Material Design entre "compacto" y "mediano". Se decide por el **ancho** y no por la plataforma, para que una ventana angosta de Windows o del navegador también se adapte.
+
+**Consecuencias.** Se agrega una dependencia (registrada en `dependencias.md`). La sesión en C3 es simulada: el inicio de sesión con la API solo cambia `EstadoSesion.iniciar()` y `cerrar()`, no las rutas.
+
+## Arquitectura de la app: MVVM con repositorios
+
+**Fecha:** 2026-12-05 · **Responsable:** Chris · **Issue:** C7
+
+**Contexto.** Los lineamientos piden separar lógica de negocio, acceso a datos e interfaz con un patrón que facilite el mantenimiento y la reutilización entre plataformas. La app hoy usa datos en memoria y después consumirá la API; ese cambio no debe obligar a reescribir pantallas.
+
+**Opciones.**
+1. **MVVM con repositorios** (la arquitectura recomendada por la guía oficial de Flutter), con `ChangeNotifier` e `InheritedNotifier` de Flutter, sin paquetes.
+2. **BLoC** (paquete `flutter_bloc`): eventos y estados explícitos, pero más código y una dependencia más.
+3. **Provider o Riverpod** para inyectar dependencias: útiles, pero agregan paquetes para algo que `InheritedNotifier` ya resuelve en una app de este tamaño.
+
+**Decisión.** MVVM con repositorios, sin paquetes nuevos:
+- **Dominio** (`lib/dominio/`): entidades y reglas en Dart puro.
+- **Datos** (`lib/datos/`): interfaces `RepositorioPlantas` y `RepositorioSesion` con implementaciones en memoria.
+- **ViewModel** (`lib/ui/estado/`): `ControladorPlantas` y `ControladorSesion`, que solo conocen las interfaces.
+- **Vista** (`lib/ui/`): pantallas que leen el estado y piden acciones.
+- `lib/app.dart` es la raíz de composición: el único lugar que elige la implementación.
+
+**Consecuencias.**
+- Conectar la API = crear repositorios que implementen las mismas interfaces y cambiar `app.dart`.
+- Las pruebas sustituyen el repositorio por uno falso (sin red) sin tocar el código de la app.
+- Las acciones devuelven `Resultado` (`Exito` o `Fallo`, clase `sealed`): las pantallas no manejan excepciones.
+- `test/arquitectura_test.dart` hace cumplir las reglas de dependencias entre capas en el CI.
+- Detalle y diagrama en `docs/arquitectura-app.md`.
