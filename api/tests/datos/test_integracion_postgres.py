@@ -620,9 +620,12 @@ def test_el_catalogo_de_especies_incluye_las_nuevas(
     assert len(propia) == 1
     assert propia[0].frecuencia_riego_dias == 3
     assert propia[0].humedad_ideal_min == 40.0
-    assert [e.nombre_comun for e in especies] == sorted(
-        e.nombre_comun for e in especies
+    # El orden lo da la base (con su idioma): sorted() de Python manda
+    # «Árbol de jade» al final, después de las letras sin acento, y la base no.
+    en_la_base = admin.consultar(
+        "SELECT nombre_comun FROM especie ORDER BY nombre_comun, especie_id"
     )
+    assert [e.nombre_comun for e in especies] == [f[0] for f in en_la_base]
 
 
 def test_el_proximo_riego_es_el_ultimo_riego_mas_la_frecuencia(
