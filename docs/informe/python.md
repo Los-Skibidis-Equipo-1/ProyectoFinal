@@ -1,6 +1,6 @@
 # Programación Python
 
-> **Estado:** redactado con IA (Claude) a partir del repositorio y revisado por Andrea en el pull request; las cifras y rutas se comprobaron contra el repositorio. Ver `docs/bitacora-ia.md` y `uso-de-ia.md`.
+> **Estado:** redactado con IA (Claude) a partir del repositorio y revisado por Andrea en el pull request. Ver `docs/bitacora-ia.md` y `uso-de-ia.md`.
 
 Autora y responsable: Andrea Guadalupe Pérez Jiménez. Componente: la API y el análisis de datos en Python (`api/`).
 
