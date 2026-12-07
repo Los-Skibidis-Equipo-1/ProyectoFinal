@@ -1,0 +1,10 @@
+﻿== Firma del APK v1.0.1
+Signer #1 certificate DN: CN=Los Skibidis, OU=ISC, O=UAA, C=MX
+Signer #1 certificate SHA-256 digest: af214ef4ef352a19e151c5884da6760c9b5a5d168dc88c1f84b84c6bd3197633
+Signer #1 certificate SHA-1 digest: 6e2a732ecb124e149ad03fff3c3e90e704b43523
+Signer #1 certificate MD5 digest: 577bc8c94bb60e631090b82e238efc78
+
+== SHA256SUMS.txt de la Release v1.0.1
+2af5fddc18aca6e9487c0ac47d58813ef33e0f83dddd30cfa2da07dfe51b596d  skibidis-plantas-v1.0.1.apk
+4141407921ef97d24a09d0162ee168e355e9f10bdcd4b0056720f1997f79c959  skibidis-plantas-web-v1.0.1.zip
+9f15e81c62e24244d4232e2796d5b983d25122ee2bd4e6eae56545f54163d4aa  skibidis-plantas-windows-v1.0.1.zip
