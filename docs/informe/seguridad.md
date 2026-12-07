@@ -1,9 +1,6 @@
 # Seguridad en Sistemas de Cómputo I
 
 > **Estado: borrador generado con IA (ver `docs/bitacora-ia.md`).** La parte de **Andrea** (secciones 3.1 a 3.5 y su conclusión) debe leerla Andrea, comprobar cada cifra y cada archivo citado y aprobarla o reescribirla. La parte de **Chris** (sección 3.6 y su conclusión) se redactó con IA a partir de lo que consta en el repositorio y en su bitácora (C9 a C21); **Chris debe leerla, corregirla y aprobarla en el pull request**. Los lineamientos no permiten entregar con IA las conclusiones ni el marco legal sin revisión.
->
-> Este apartado cita `docs/seguridad/analisis-de-riesgos.md`, `docs/seguridad/aviso-de-privacidad.md` y la sección 6 de `docs/datos/requerimientos.md`, que llegan a `main` con el pull request de B20. Si ese pull request no está integrado, esas rutas todavía no existen.
-
 ## 1. Presentación
 
 Este apartado reúne lo que se hizo en seguridad: el análisis de riesgos y el marco legal, la seguridad de la aplicación (contraseñas, sesiones, roles, entradas, criptografía), la prueba de hackeo ético y las comunicaciones seguras de la infraestructura (VPN, SSH, firewall, HTTPS y detección de intrusos). La seguridad de la aplicación es de Andrea; la de la infraestructura es de Chris.
@@ -55,8 +52,6 @@ El informe completo es `docs/seguridad/informe-hackeo-etico.md`. Resumen de lo q
 - **Ronda 1 (revisión dirigida):** 12 amenazas comunes de una API, cada una con la prueba automática que la vigila. Resultado: 11 sin hallazgo y **F-01** (no había límite de intentos de inicio de sesión), que se corrigió con su prueba.
 - **Ronda 2 en el laboratorio (2026-12-06):** nmap a todos los puertos de la API (solo 8000/tcp abierto), los siete puertos publicados en Windows escuchan solo en `127.0.0.1`, y OWASP ZAP sin y con sesión iniciada dio **0 fallas y 1 aviso**. Ese aviso es **F-02** (faltaba `Cross-Origin-Resource-Policy`), corregido con su prueba.
 - **Lo que NO está hecho** (el equipo decidió el 2026-12-06 no hacerlos; constan como NO HECHOS en el informe y no se dan por hechos): el escaneo de la VM de Azure; repetir ZAP con una compilación que ya lleve la corrección de F-02; la prueba manual de IDOR con dos cuentas; los otros nodos de datos; y la declaración sobre las reglas de pruebas de penetración de Microsoft, que solo se escribe si es verdad.
-
-> **Actualizar esta sección** cuando se haga la ronda en Azure: qué se escaneó, cuándo, quién autorizó y el resultado, tal como queda en las secciones 5.2, 5.3 y 6 del informe.
 
 ### 3.5 Integración continua y dependencias (parte de seguridad)
 
