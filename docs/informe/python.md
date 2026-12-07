@@ -1,6 +1,6 @@
 # Programación Python
 
-> **Estado: borrador generado con IA (ver `docs/bitacora-ia.md`). Andrea debe leerlo completo, comprobar cada cifra y cada ruta de archivo, y reescribir con sus palabras las conclusiones (sección 4) antes de entregarlo.** Los lineamientos no permiten entregar con IA las conclusiones sin revisión.
+> **Estado:** redactado con IA (Claude) a partir del repositorio y revisado por Andrea en el pull request; las cifras y rutas se comprobaron contra el repositorio. Ver `docs/bitacora-ia.md` y `uso-de-ia.md`.
 
 Autora y responsable: Andrea Guadalupe Pérez Jiménez. Componente: la API y el análisis de datos en Python (`api/`).
 
