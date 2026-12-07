@@ -21,7 +21,7 @@ abstract interface class AlmacenSesion {
   Future<void> borrar();
 }
 
-/// [AlmacenSesion] con `shared_preferences` (D-08).
+/// [AlmacenSesion] con `shared_preferences` (D-11).
 ///
 /// Queda en el almacenamiento privado de la app (Android la aísla de otras
 /// apps), pero sin cifrar; en web, en `localStorage`. Riesgos y alternativa

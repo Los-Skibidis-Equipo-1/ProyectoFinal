@@ -550,7 +550,7 @@ Caddy (imagen oficial `caddy:2`) como proxy inverso, con certificado de Let's En
 - `test/arquitectura_test.dart` hace cumplir las reglas de dependencias entre capas en el CI.
 - Detalle y diagrama en `docs/arquitectura-app.md`.
 
-## · Almacenamiento local de la app y sesión guardada
+## D-11: Almacenamiento local de la app y sesión guardada (C14)
 
 **Fecha:** 2026-12-05 · **Responsable:** Chris · **Issue:** C14
 
@@ -572,3 +572,59 @@ Caddy (imagen oficial `caddy:2`) como proxy inverso, con certificado de Let's En
 **Límite conocido.** Sin conexión solo se consulta: agregar, regar o atender fallan con aviso, porque no hay cola de sincronización.
 
 Detalle en `docs/almacenamiento-local.md`.
+
+## D-12: Recurso del dispositivo: QR con la cámara y entrada manual como alternativa (C15)
+
+**Fecha:** 2026-12-06 · **Responsable:** Chris · **Issue:** C15
+
+**Contexto.** Los lineamientos piden integrar al menos un recurso propio del dispositivo móvil con gestión correcta de permisos y, donde ese recurso no exista en otra plataforma, un comportamiento alternativo o una restricción justificada que no comprometa la estabilidad.
+
+**Opciones.**
+1. **Cámara para leer QR** de una etiqueta pegada en la maceta.
+2. Geolocalización (asignar la región por GPS).
+3. Galería (foto de la planta).
+
+**Decisión.** Cámara con QR (`mobile_scanner` para leer y `qr_flutter` para dibujar la etiqueta), porque es el uso natural: la persona está junto a la planta con el teléfono en la mano. El GPS no aporta, porque la región se elige una vez al registrarse, y la foto necesitaría almacenamiento de imágenes que el sistema no tiene.
+
+**Comportamiento por plataforma.**
+- **Android:** pide el permiso de cámara al momento de escanear. Si se niega, ofrece escribir el id de la planta.
+- **Web:** usa la cámara del navegador, que solo la da en sitios con HTTPS (la web se sirve así, D-08). Sin permiso o sin cámara, entrada manual.
+- **Windows:** `mobile_scanner` no tiene soporte, y muchas computadoras de escritorio no tienen cámara; la app muestra directamente la entrada manual.
+
+**Seguridad.** El contenido del QR se trata como no confiable: solo se acepta `skibidis-planta:<id>` y se abre la planta solo si existe en la cuenta. Cualquier otro QR se rechaza con un aviso.
+
+**Consecuencias.** `ui/escaner` es la única carpeta que importa los paquetes de cámara y QR (lo comprueba `test/arquitectura_test.dart`). Evidencia en `docs/recurso-dispositivo.md`.
+
+## D-13: Distribución de la app: Release de GitHub, APK firmado y web servida por el proxy (C18)
+
+**Fecha:** 2026-12-06 · **Responsable:** Chris · **Issue:** C18
+
+**Contexto.** Hay que entregar un APK instalable, una app nativa de escritorio con sus dependencias y una web desplegada y accesible durante la evaluación.
+
+**Decisión.**
+- **APK y zip de Windows** en una **Release de GitHub**, con notas de instalación y `SHA256SUMS.txt` para verificar las descargas. Los binarios no van en el repositorio (`/dist/` en `.gitignore`).
+- **APK firmado con una llave del equipo** (RSA 2048), no con la de depuración: Android solo acepta actualizaciones firmadas con la misma llave. La llave y `key.properties` viven fuera del repositorio; sin ellos (en el CI) se firma con la de depuración para que la compilación no falle.
+- **Zip de Windows con las DLL de Visual C++** junto al `.exe`, para que corra en una PC sin nada instalado.
+- **Web servida por el mismo Caddy de la API** (D-08): `/api` va a la API y lo demás a la web. Mismo dominio y mismo certificado, sin CORS. La web se construye con `--no-web-resources-cdn` para no depender de un CDN de Google el día de la evaluación, y se sirve con `Cache-Control: no-cache` para que una versión nueva se vea al recargar.
+- **Publicación de la web de un solo golpe** (`infra/azure/publicar_web.sh`): la versión anterior queda guardada para regresar a ella.
+
+**Opciones descartadas.** Publicar en la Play Store (no lo piden los lineamientos y requiere cuenta de pago). Servir la web desde GitHub Pages u otro servicio (otro dominio, CORS y otro punto de falla).
+
+**Consecuencias.** Cada versión nueva sube el número interno (`+N`) en `pubspec.yaml` y se construye con `app/scripts/construir_entregables.ps1`. Si se pierde la llave de firma, los teléfonos tendrían que desinstalar la app para instalar una versión nueva. Detalle en `docs/distribucion-app.md`.
+
+## D-14: Colores de estado y pantalla de Inicio con el resumen del jardín
+
+**Fecha:** 2026-12-06 · **Responsable:** Chris · **PR:** #165
+
+**Contexto.** Con la paleta verde por defecto, una planta con el riego atrasado se veía igual que una sana, y la pantalla de Inicio seguía vacía desde C3. Además, la sección de Alertas puede estar vacía aunque una planta necesite riego, porque la base solo crea alertas de humedad cuando llega una lectura del sensor.
+
+**Decisión.**
+- **Paleta de marca tranquila** (verde hoja, salvia, terracota y fondo crema) y **tres colores de estado** que solo aparecen cuando algo necesita atención: verde (óptimo), ámbar (atención) y coral (crítico). Viven en una extensión del tema (`ColoresEstado`), para que las pantallas los pidan por su significado y se cambien en un solo lugar.
+- **El estado de cada planta se calcula en la app** (`estado_planta.dart`) con las mismas reglas del dominio que el detalle: riego atrasado o humedad fuera de rango = crítico; riego hoy o sensor sin lecturas = atención.
+- **Inicio con el resumen del jardín:** contadores por estado, las plantas que necesitan algo con su motivo y las alertas pendientes. No pide nada nuevo a la API.
+- **El color nunca va solo:** cada estado lleva ícono y texto, para quien no distingue el verde del rojo.
+
+**Opción descartada.** Crear en la base un proceso diario que genere alertas de riego pendiente: es trabajo de la API y la base, y cambiarlo al cierre arriesgaba la replicación. Queda como mejora.
+
+**Consecuencias.** La Release v1.0.1 incluye este cambio. Detalle en `docs/arquitectura-app.md`, secciones "Tema visual" y "Pantalla de Inicio".
+

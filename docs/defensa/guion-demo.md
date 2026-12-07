@@ -60,7 +60,7 @@ Seguir `docs/evidencias/a12_guion.md`, paso por paso, y explicar cada uno. Resum
 
 - Integración continua en cada cambio: `ruff`, `bandit`, `pip-audit`, pruebas con cobertura mínima de 60 % que **hace fallar el CI** si baja (`docs/evidencias/b17_cobertura_falla.md`), `flutter analyze` y `flutter test`.
 - En `main`: 2935 pruebas de Python pasadas y 92 saltadas por diseño (necesitan las bases reales); en B17 el CI dio 99,68 % de cobertura (`docs/informe/python.md`).
-- Bitácora de IA, registro de decisiones (D-01 a D-10) y revisión cruzada: todo cambio entra por un pull request aprobado por otra persona.
+- Bitácora de IA, registro de decisiones (D-01 a D-14) y revisión cruzada: todo cambio entra por un pull request aprobado por otra persona.
 
 ## 7. La app y la infraestructura de seguridad (3 min, Chris)
 

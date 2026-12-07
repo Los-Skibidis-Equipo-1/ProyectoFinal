@@ -45,7 +45,7 @@ Requisitos: Flutter 3.47.0 (el mismo del CI), Android SDK, Visual Studio con "De
 3. Crear la Release `vX.Y.Z` en GitHub y subir el APK, el zip de Windows y `SHA256SUMS.txt`.
 
 **Decisiones del build:**
-- `--dart-define-from-file=config/azure.json`: la dirección de la API sale de la configuración, no del código (D-08).
+- `--dart-define-from-file=config/azure.json`: la dirección de la API sale de la configuración, no del código (C13, `docs/app-api.md`).
 - La web se construye con `--no-web-resources-cdn`, para que CanvasKit se sirva desde nuestro servidor y no desde un CDN de Google. Así no depende de un tercero durante la evaluación.
 
 ## 3. Firma del APK
