@@ -1,14 +1,14 @@
 # Uso de IA
 
-> **Estado: borrador generado con IA a partir de lo que consta en el repositorio** (`docs/bitacora-ia.md`, las evidencias y los pull requests). **Los tres integrantes deben leerlo, agregar lo que usaron y no quedó escrito, y firmar su parte.** Lo que está aquí es lo que se puede comprobar; no se agregó nada que no conste. Los lineamientos piden que este apartado diga **en qué se usó, qué funcionó, qué falló y cómo se verificó**.
+> **Estado: borrador generado con IA a partir de lo que consta en el repositorio** (`docs/bitacora-ia.md`, las evidencias y los pull requests). **Los tres integrantes deben leerlo, agregar lo que usaron y no quedó escrito, y aprobar su parte.** Las conclusiones de Alexa y de Chris (sección 7) son borradores en primera persona escritos con lo que consta en la bitácora: **cada quien las lee, las corrige y las aprueba o las reescribe con sus palabras**. Lo que está aquí es lo que se puede comprobar; no se agregó nada que no conste. Los lineamientos piden que este apartado diga **en qué se usó, qué funcionó, qué falló y cómo se verificó**.
 
 ## 1. Presentación
 
-El equipo usó un asistente de IA (Claude) durante todo el desarrollo, como permiten los lineamientos (apartado V). La IA produjo borradores de código, pruebas, scripts, configuración y documentación; **las decisiones de diseño, la verificación y la responsabilidad de lo entregado son de cada integrante**. Cada uso que produjo algo integrado quedó en la bitácora, y los commits lo marcan con una línea «IA: …».
+El equipo usó un asistente de IA (Claude) durante todo el desarrollo, con las reglas del apartado V de los lineamientos. La IA produjo borradores de código, pruebas, scripts, configuración y documentación; **las decisiones de diseño, la verificación y la responsabilidad de lo entregado son de cada integrante**. Cada uso que produjo algo integrado quedó en la bitácora, y los commits lo marcan con una línea «IA: …».
 
 ## 2. En qué se usó
 
-Al 2026-12-06, `docs/bitacora-ia.md` tiene **80 filas**: 37 de Andrea, 21 de Alexa y 22 de Chris. De los 381 commits de `main`, 203 llevan la línea «IA: …» en su mensaje.
+Al 2026-12-06, `docs/bitacora-ia.md` tiene **92 filas**: 46 de Andrea, 23 de Alexa y 24 de Chris (una fila es de Alexa y de Andrea a la vez). De los 428 commits de `main`, 220 llevan la línea «IA: …» en su mensaje.
 
 | Área | Qué se pidió a la IA | Nivel según los lineamientos |
 |---|---|---|
@@ -26,7 +26,7 @@ Qué **no** se hizo con IA: la defensa individual (se hace sin IA) y la aprobaci
 - **Probar contra el sistema real, no contra servicios falsos.** Al correr contra PostgreSQL y MongoDB de verdad aparecieron fallas que los servicios falsos no mostraban (ver sección 4). Las evidencias están en `docs/evidencias/`.
 - **Un CI que de verdad bloquea.** El CI (`pip-audit`, `ruff`, `bandit` y `pytest` con cobertura mínima de 60 %) falló a propósito con 4000 funciones sin pruebas (28.02 %) y pasó con el código real (99.68 %); ver `docs/evidencias/b17_cobertura_falla.md`.
 - **Revisión de dependencias.** Cada paquete e imagen de Docker se comprobó en su página oficial antes de usarlo (`docs/dependencias.md`), para no meter un paquete inventado o parecido.
-- **Revisión por otra persona.** Todo cambio entró por un pull request aprobado por alguien distinto de quien lo escribió; las filas de la bitácora dicen qué revisó cada quien («Revisado por Andrea…» aparece en 29 filas).
+- **Revisión por otra persona.** Todo cambio entró por un pull request aprobado por alguien distinto de quien lo escribió; las filas de la bitácora dicen qué revisó cada quien («Revisado por Andrea…» aparece en 23 filas).
 - **La IA como segunda lectura del diseño.** En B19 la IA armó la tabla de 12 amenazas de la API y, al buscar la prueba de cada una, se halló que **no había límite de intentos de inicio de sesión** (hallazgo F-01), que se corrigió.
 
 ## 4. Qué falló
@@ -48,6 +48,14 @@ Lo que falló, ya sea porque la IA lo entregó mal o incompleto o por el proceso
 | La cadena de pull requests C13 → C14 → C15 se integró en el orden equivocado y C14 y C15 no llegaron a `main` | Al comparar `main` con las ramas | Se abrió #146 para llevarlos |
 | Un escaneo de OWASP ZAP imprimió en su registro el token de una cuenta de prueba del laboratorio, y la IA lo vio | Al revisar la salida | Se filtró el registro antes de guardar la evidencia, se comprobó con búsqueda que el token no está en el repositorio y se borró el archivo temporal; es una cuenta sintética de un laboratorio local, sin datos reales (`docs/seguridad/analisis-de-riesgos.md`, tabla de la IA como riesgo) |
 | La IA afirmó que los lineamientos prohibían redactar el análisis de riesgos con su ayuda; en realidad dicen que no se permite hacerlo **sin revisión** | Al releer el texto de los lineamientos | Se corrigió y por eso los borradores de este tipo llevan la marca «pendiente de revisión» hasta que su autor/a los aprueba |
+| A10: al correr la fase `suscribir` en las tres computadoras a la vez, los tres nodos se trabaron en círculo (cada `CREATE SUBSCRIPTION` espera a que el nodo del que copia termine sus transacciones, y esa transacción era su propia suscripción) | Al instalar los nodos reales de Alexa, Andrea y Chris; el entorno de la IA no lo podía mostrar | Se cancelaron y se corrieron en orden Norte, Centro y Sur, y se documentó en el README y en el script que esa fase va una por una |
+| A17: una variable de PowerShell mal escrita en `respaldo.ps1`, que la IA no pudo correr en su entorno | Al respaldar el nodo Norte en una computadora y restaurarlo en otra | Se corrigió (`c7efb9c`) y se repitió |
+| A19: la primera corrida del ensayo de falla falló porque el `.env` de Alexa había regresado a una versión vieja (faltaba `MONGO_PASS_API`) | Al correr `ensayo_a12.ps1` | Se recuperó la versión buena desde el historial de OneDrive y se recrearon los contenedores; las dos corridas siguientes salieron completas (`docs/evidencias/a19_ensayos.md`) |
+| C11: la primera versión de `nodo.nft` usaba `flush ruleset` y borraba el NAT del DNS interno de Docker; la VPN dejó de resolver el centro. También se borraron por error el README, el compose y el `.gitignore` del nodo | Al aplicar las reglas en vivo | Se reemplazó solo la tabla `inet filtro` y se restauraron los archivos |
+| C16: al probar fail2ban, el responsable se bloqueó a sí mismo (en modo `aggressive` cada intento fallido de SSH cuenta doble) | Durante la prueba, al sacar la evidencia | Se desbloqueó con `az vm run-command` y quedó una nota en `docs/registro-seguridad.md` |
+| C17: Lynis leía la carpeta `db/` del repositorio, Suricata entraba en bucle por montar reglas en `/etc/suricata` y faltaba la capacidad `KILL` para que sshd limpiara sus procesos | Al correr todo en la VM y en el nodo | Las tres se corrigieron y se explican en `docs/hardening-ids.md` |
+| C18: `publicar_web.sh` fallaba con zips hechos en Windows | Al publicar la web en la VM | Se corrigió el script |
+| C19: el documento de pruebas por plataforma quedó con el borrador de Andrea pegado al actualizar la rama, y `docs/distribucion-app.md` citaba archivos de ejemplo que no existen | Al revisar el documento | Chris lo limpió y reescribió las filas solo con las capturas que existen |
 
 Además, varias cosas **no se pudieron probar** en el entorno de la IA y la bitácora lo dice: los scripts de PowerShell (A14, A17), las pruebas con PostgreSQL y MongoDB reales en B14 y B16 al principio, y el escaneo de la VM de Azure, que sigue pendiente. Esos puntos se probaron después en los equipos del equipo o siguen pendientes; no se dan por hechos.
 
@@ -73,9 +81,19 @@ Además, varias cosas **no se pudieron probar** en el entorno de la IA y la bit�
 
 Lo que haría distinto: ordenar mejor los pull requests desde el principio, porque encadenar uno sobre otro dejó fuera de `main` a C14 y C15 y hubo que corregirlo después. Lo que sí puedo hacer sin ayuda de la IA es explicar y modificar mi componente y diagnosticar una falla en la API.
 
-**Alexa.** (Alexa)
+**Alexa.** > Borrador en primera persona escrito con la bitácora (A1 a A20); Alexa lo aprueba o lo reescribe.
 
-**Chris.** (Chris)
+En la base de datos la IA me ahorró escribir SQL, scripts del laboratorio y documentación, pero las decisiones fueron del equipo y se apoyaron en datos medidos: la llave de fragmentación (D-01), los índices con la carga de 100 000 registros (D-05) y el costo de elegir consistencia sobre disponibilidad en la prueba de falla. Lo que más pesó fue correr todo en los nodos reales, porque ahí aparecieron cosas que el entorno de la IA no podía mostrar: al correr la fase `suscribir` en las tres computadoras a la vez los nodos se trabaron en círculo y la fase quedó documentada para correrse una por una; el script de respaldo tenía una variable de PowerShell mal escrita que solo salió al respaldar en mi computadora y restaurar en la de Andrea; y la primera corrida del ensayo de A19 falló porque mi `.env` había regresado a una versión vieja.
+
+También me equivoqué con un secreto: un comando de la IA mostró en el chat el valor de `PG_PASS_REPORTES` porque lo confundió con un dato no secreto. Lo declaré en la bitácora, evalué el riesgo como bajo (la cuenta solo lee vistas enmascaradas y solo entra por la VPN con TLS) y desde entonces la IA solo me muestra el largo de las claves. Queda pendiente cambiar esa contraseña en los tres nodos después de la entrega, y MongoDB en los nodos reales, que hoy está solo en el laboratorio.
+
+Lo que puedo hacer sin la IA es explicar mi componente y modificarlo: por qué la región es la llave, cómo se evita que haya dos primarios, qué costo tiene la réplica síncrona del directorio y cómo se lee el plan de ejecución de una consulta.
+
+**Chris.** > Borrador en primera persona escrito con la bitácora (C1 a C21); Chris lo aprueba o lo reescribe.
+
+En la app y en la infraestructura, la IA me ahorró escribir pantallas, formularios, Dockerfiles, reglas y guiones, pero no conocía el sistema real y lo que generó tuvo que compararse con él. En la app, los tipos de espacio, los tipos de alerta y la regla del próximo riego salieron distintos de los `CHECK` de la base y de `fn_proximo_riego`, y los corregí contra `db/01_esquema.sql` y `db/04_funciones.sql`. En la infraestructura, la primera versión del firewall con `flush ruleset` borró el NAT del DNS interno de Docker; al probar fail2ban me bloqueé a mí mismo; en C17 Lynis leía la carpeta `db/` del repositorio, Suricata entraba en bucle por el dueño de `/etc/suricata` y faltaba la capacidad `KILL` para sshd; y `publicar_web.sh` fallaba con zips hechos en Windows. Nada de eso lo vio la IA al escribirlo: salió al probar en la VM, en mi nodo y en el teléfono.
+
+Las pruebas en las tres plataformas (C19) encontraron lo que las pruebas automáticas con una API falsa no podían ver: el registro respondía 503 porque un nodo de datos estaba fuera de la VPN. La llave de firma del APK y sus contraseñas no pasaron por la IA. Lo que queda pendiente es guardar el token cifrado en el dispositivo, las notificaciones opcionales (C20) y el escaneo de la VM de Azure, que el equipo decidió no hacer. Lo que puedo hacer sin la IA es explicar y modificar la app (capas, navegación, almacenamiento local) y el firewall, la VPN y el SSH de mi nodo.
 
 Lo que sigue sin verificarse está dicho en la sección 4 y en los informes (la ronda de Azure, el IDOR con dos cuentas y el seguimiento del README por otra persona).
 
