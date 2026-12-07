@@ -1,6 +1,7 @@
 # Seguridad en Sistemas de Cómputo I
 
 > **Estado: borrador generado con IA (ver `docs/bitacora-ia.md`).** La parte de **Andrea** (secciones 3.1 a 3.5 y su conclusión) debe leerla Andrea, comprobar cada cifra y cada archivo citado y aprobarla o reescribirla. La parte de **Chris** (sección 3.6 y su conclusión) se redactó con IA a partir de lo que consta en el repositorio y en su bitácora (C9 a C21); **Chris debe leerla, corregirla y aprobarla en el pull request**. Los lineamientos no permiten entregar con IA las conclusiones ni el marco legal sin revisión.
+
 ## 1. Presentación
 
 Este apartado reúne lo que se hizo en seguridad: el análisis de riesgos y el marco legal, la seguridad de la aplicación (contraseñas, sesiones, roles, entradas, criptografía), la prueba de hackeo ético y las comunicaciones seguras de la infraestructura (VPN, SSH, firewall, HTTPS y detección de intrusos). La seguridad de la aplicación es de Andrea; la de la infraestructura es de Chris.
